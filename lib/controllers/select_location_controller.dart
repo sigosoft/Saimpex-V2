@@ -8,6 +8,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:saimpex_v2/controllers/home_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/api_message.dart';
 import '../core/network/dio_client.dart';
@@ -419,12 +420,20 @@ class SelectLocationController extends GetxController {
     }
   }
 
+  /// Testers outside Mauritania (e.g. India) can pick their own location on
+  /// builds that use the dev server, or with --dart-define=SAIMPEX_ANY_COUNTRY=true.
+  /// Builds for the live server keep the Mauritania-only rule.
+  static const bool allowAnyCountry =
+      bool.fromEnvironment('SAIMPEX_ANY_COUNTRY') ||
+          ApiConstants.baseUrl == 'https://dev.saimpexenterprise.com/api/';
+
   /// SAIMPEX delivers in Mauritania only (rough bounding box of the country).
   static bool isInServiceCountry(double latitude, double longitude) =>
-      latitude >= 14.6 &&
+      allowAnyCountry ||
+      (latitude >= 14.6 &&
       latitude <= 27.4 &&
       longitude >= -17.2 &&
-      longitude <= -4.7;
+      longitude <= -4.7);
 
   // Center camera back to current location
   void centerOnDefaultLocation() {
@@ -476,7 +485,7 @@ class SelectLocationController extends GetxController {
               '${selectedLatitude.toString()},${selectedLongitude.toString()}',
           'radius': '50000',
           // SAIMPEX delivers in Mauritania only ("Las Palmas" found Spain).
-          'components': 'country:mr',
+          if (!allowAnyCountry) 'components': 'country:mr',
         },
       );
       final body = asJsonMap(response.data);
@@ -501,8 +510,10 @@ class SelectLocationController extends GetxController {
 
   Future<List<Map<String, dynamic>>> _searchWithGeocoder(String query) async {
     final queries = [
-      '$query, Nouakchott, Mauritania',
-      '$query, Mauritania',
+      if (!allowAnyCountry) ...[
+        '$query, Nouakchott, Mauritania',
+        '$query, Mauritania',
+      ],
       query,
     ];
 
