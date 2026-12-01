@@ -134,6 +134,8 @@ Other values derived from `baseUrl`:
 
 **Which backend code runs on dev is unverified.** Wallet payment (type 3), addresses, favourites, loyalty and courier tracking need the backend branch `integration/v2`. If dev still runs older code, those calls fail with 404/422. Ask the backend owner what is deployed before you debug the app.
 
+**Delivery location outside Mauritania (testers abroad):** builds pointing at the dev server let you pick any location (e.g. Bangalore), and place search is not limited to Mauritania. A build for the live server keeps the Mauritania-only rule automatically. To allow any country on another server, build with `--dart-define=SAIMPEX_ANY_COUNTRY=true` (`allowAnyCountry` in `lib/controllers/select_location_controller.dart`).
+
 ### 2.4 Login for testing
 
 Login is phone + WhatsApp OTP (`customer/sendOtp`, `customer/verifyOtp`). The backend now generates a random 6-digit OTP with a 10-minute expiry. Numbers listed in the backend `OTP_TEST_NUMBERS` setting keep the fixed test code. Ask the backend owner for a test number; never put real OTPs or tokens in commits or chat. There is also a "Continue as Guest" button (`LoginController.loginAsGuest()` in `lib/controllers/login_controller.dart`).
