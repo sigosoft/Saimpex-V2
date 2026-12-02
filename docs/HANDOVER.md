@@ -134,7 +134,7 @@ Other values derived from `baseUrl`:
 
 **Which backend code runs on dev is unverified.** Wallet payment (type 3), addresses, favourites, loyalty and courier tracking need the backend branch `integration/v2`. If dev still runs older code, those calls fail with 404/422. Ask the backend owner what is deployed before you debug the app.
 
-**Delivery location outside Mauritania (testers abroad):** builds pointing at the dev server let you pick any location (e.g. Bangalore), and place search is not limited to Mauritania. A build for the live server keeps the Mauritania-only rule automatically. To allow any country on another server, build with `--dart-define=SAIMPEX_ANY_COUNTRY=true` (`allowAnyCountry` in `lib/controllers/select_location_controller.dart`).
+**Delivery location in any country (2 Dec, owner's call):** the location screen no longer limits the delivery spot to Mauritania, in any build. After login it shows the phone's own current position wherever it is, Continue accepts any point, and place search covers all countries. Replaces the earlier Mauritania-only rule (C-B22) and the dev-server / `SAIMPEX_ANY_COUNTRY` bypass. Stores still only deliver within their own radius (backend `VendorOrderRules::outsideRadiusError`), so far-away addresses simply show no nearby stores.
 
 ### 2.4 Login for testing
 

@@ -8,7 +8,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:saimpex_v2/controllers/home_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/api_message.dart';
 import '../core/network/dio_client.dart';
@@ -103,13 +102,6 @@ class SelectLocationController extends GetxController {
 
   Future<void> onContinuePressed() async {
     if (isUpdatingLocation.value) return;
-    if (!isInServiceCountry(selectedLatitude, selectedLongitude)) {
-      showAppToast(
-        'core_location_outside_service'.tr,
-        backgroundColor: Colors.redAccent,
-      );
-      return;
-    }
     _commitDeliveryAddress();
 
     if (Get.isRegistered<HomeController>()) {
@@ -369,17 +361,8 @@ class SelectLocationController extends GetxController {
 
       if (_pickedLabel != null || _isDisposed) return;
 
-      // A phone outside Mauritania (a tester abroad) must not become the
-      // delivery address: Continue after login saved India (C-B22).
-      if (!isInServiceCountry(position.latitude, position.longitude)) {
-        showAppToast(
-          'core_location_outside_service'.tr,
-          backgroundColor: Colors.redAccent,
-        );
-        _useSavedOrDefault();
-        return;
-      }
-
+      // Any country is allowed (owner's call, 2 Dec): the phone's own
+      // position is shown, wherever it is.
       final latLng = LatLng(position.latitude, position.longitude);
 
       // Update UI with address lookup
@@ -406,34 +389,6 @@ class SelectLocationController extends GetxController {
       unawaited(_animateMapTo(defaultCenter, 16));
     }
   }
-
-  /// The saved delivery spot when it is in Mauritania, else Nouakchott.
-  void _useSavedOrDefault() {
-    if (!isInServiceCountry(selectedLatitude, selectedLongitude)) {
-      _useDefaultFallback();
-      return;
-    }
-    final saved = LatLng(selectedLatitude, selectedLongitude);
-    updateAddressFromCoordinates(saved.latitude, saved.longitude);
-    if (!_isDisposed && mapController != null) {
-      unawaited(_animateMapTo(saved, 16));
-    }
-  }
-
-  /// Testers outside Mauritania (e.g. India) can pick their own location on
-  /// builds that use the dev server, or with --dart-define=SAIMPEX_ANY_COUNTRY=true.
-  /// Builds for the live server keep the Mauritania-only rule.
-  static const bool allowAnyCountry =
-      bool.fromEnvironment('SAIMPEX_ANY_COUNTRY') ||
-          ApiConstants.baseUrl == 'https://dev.saimpexenterprise.com/api/';
-
-  /// SAIMPEX delivers in Mauritania only (rough bounding box of the country).
-  static bool isInServiceCountry(double latitude, double longitude) =>
-      allowAnyCountry ||
-      (latitude >= 14.6 &&
-      latitude <= 27.4 &&
-      longitude >= -17.2 &&
-      longitude <= -4.7);
 
   // Center camera back to current location
   void centerOnDefaultLocation() {
@@ -484,8 +439,6 @@ class SelectLocationController extends GetxController {
           'location':
               '${selectedLatitude.toString()},${selectedLongitude.toString()}',
           'radius': '50000',
-          // SAIMPEX delivers in Mauritania only ("Las Palmas" found Spain).
-          if (!allowAnyCountry) 'components': 'country:mr',
         },
       );
       final body = asJsonMap(response.data);
@@ -509,13 +462,7 @@ class SelectLocationController extends GetxController {
   }
 
   Future<List<Map<String, dynamic>>> _searchWithGeocoder(String query) async {
-    final queries = [
-      if (!allowAnyCountry) ...[
-        '$query, Nouakchott, Mauritania',
-        '$query, Mauritania',
-      ],
-      query,
-    ];
+    final queries = [query];
 
     List<Location> locations = [];
     for (final searchQuery in queries) {
