@@ -400,8 +400,16 @@ class Under30MinScreen extends StatelessWidget {
                                                 size: 11,
                                               ),
                                               const SizedBox(width: 4),
+                                              // This restaurant's own time
+                                              // ("7-12 min"), not a fixed
+                                              // 30m on every card.
                                               Text(
-                                                'orders_30_min'.tr,
+                                                (item['time'] ?? '')
+                                                        .toString()
+                                                        .trim()
+                                                        .isNotEmpty
+                                                    ? item['time'].toString()
+                                                    : 'orders_30_min'.tr,
                                                 style: AppFonts.outfit(
                                                   color: Colors.white,
                                                   fontSize: 8,
