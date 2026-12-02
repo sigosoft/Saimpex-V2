@@ -153,6 +153,25 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
     return null;
   }
 
+  static bool _flag(dynamic v) => v == true || v == 'true';
+
+  /// Busy (vendors.is_busy = 1). Comes from the card that opened this page:
+  /// customer/restaurant/details has no busy or open field.
+  bool get _isTemporarilyClosed =>
+      _flag(_restaurantDetails?['isTemporarilyClosed']) ||
+      _flag(widget.restaurant['isTemporarilyClosed']);
+
+  bool get _isClosed =>
+      _flag(_restaurantDetails?['isClosed']) ||
+      _flag(widget.restaurant['isClosed']);
+
+  bool get _isNotAccepting => _isClosed || _isTemporarilyClosed;
+
+  /// Message for ADD / item tap while the store can't take orders.
+  String get _notAcceptingMessage => _isTemporarilyClosed
+      ? 'st_temporarily_closed'.tr
+      : 'st_store_not_accepting'.tr;
+
   Future<void> _loadRestaurantDetails() async {
     final restaurantId = _parsedRestaurantId;
     if (restaurantId <= 0) return;
@@ -946,6 +965,42 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                                       ],
                                     ),
                                   ],
+                                  // Same banner as the grocery store page
+                                  if (_isNotAccepting) ...[
+                                    const SizedBox(height: 14),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEE2E2),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.error_outline_rounded,
+                                            color: Color(0xFFEF4444),
+                                            size: 16,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              _isTemporarilyClosed
+                                                  ? 'st_temporarily_closed'.tr
+                                                  : 'st_currently_closed'.tr,
+                                              style: AppFonts.outfit(
+                                                color: const Color(0xFFEF4444),
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                   const SizedBox(height: 20),
                                   Row(
                                     children: [
@@ -1670,6 +1725,10 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                         GestureDetector(
                           // ADD goes straight to the customize sheet; card tap still opens details
                           onTap: () {
+                            if (_isNotAccepting) {
+                              showAppToast(_notAcceptingMessage);
+                              return;
+                            }
                             if (food['inStock'] == false) {
                               showAppToast('core_restaurant_out_of_stock'.tr);
                               return;
@@ -1684,21 +1743,31 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                             height: 28,
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF5216), Color(0xFFFFAE00)],
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                              ),
+                              gradient: _isNotAccepting
+                                  ? null
+                                  : const LinearGradient(
+                                      colors: [
+                                        Color(0xFFFF5216),
+                                        Color(0xFFFFAE00),
+                                      ],
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                    ),
+                              color: _isNotAccepting
+                                  ? const Color(0xFFA59A94)
+                                  : null,
                               borderRadius: BorderRadius.circular(14),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(
-                                    0xFFFF5216,
-                                  ).withValues(alpha: 0.2),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
+                              boxShadow: _isNotAccepting
+                                  ? null
+                                  : [
+                                      BoxShadow(
+                                        color: const Color(
+                                          0xFFFF5216,
+                                        ).withValues(alpha: 0.2),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -1710,7 +1779,11 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  food['inStock'] == false
+                                  _isTemporarilyClosed
+                                      ? 'st_unavailable_caps'.tr
+                                      : _isNotAccepting
+                                      ? 'st_closed_caps'.tr
+                                      : food['inStock'] == false
                                       ? 'core_restaurant_sold_out'.tr
                                       : 'core_restaurant_add'.tr,
                                   style: AppFonts.outfit(
@@ -1740,6 +1813,11 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
     Map<String, dynamic> food, {
     required bool fromBottomSheet,
   }) async {
+    // Card tap opens the sheet too, so block here as well as on ADD
+    if (_isNotAccepting) {
+      showAppToast(_notAcceptingMessage);
+      return;
+    }
     final detailed = await _withMenuVariants(food);
     if (!mounted || !context.mounted) return;
     return showFoodItemCustomizeSheet(

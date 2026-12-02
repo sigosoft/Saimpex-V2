@@ -347,9 +347,15 @@ class GroceryRepository {
 
     final isOpen = _asInt(raw['is_open'], fallback: 1);
     final openStatus = raw['open_status']?.toString().toUpperCase() ?? '';
-    final isClosed = isOpen == 0 || openStatus == 'CLOSED';
+    // The grocery lists send is_open = 0 / CLOSED only for a busy store
+    // (vendors.is_busy = 1), so show "Temporarily not accepting orders".
     final isTemporarilyClosed =
-        openStatus == 'BUSY' || openStatus == 'TEMPORARILY_CLOSED';
+        _asInt(raw['busy_mode']) == 1 ||
+        isOpen == 0 ||
+        openStatus == 'CLOSED' ||
+        openStatus == 'BUSY' ||
+        openStatus == 'TEMPORARILY_CLOSED';
+    const isClosed = false;
 
     return {
       'id':

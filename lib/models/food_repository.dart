@@ -649,9 +649,17 @@ class FoodRepository {
 
     final isOpen = _asInt(raw['is_open'], fallback: 1);
     final openStatus = raw['open_status']?.toString().toUpperCase() ?? '';
-    final isClosed = isOpen == 0 || openStatus == 'CLOSED';
+    // vendors.is_busy: 1 = busy, 2 = not busy. restaurantHomeV2 sends a busy
+    // restaurant as is_open = 0 / open_status CLOSED with no busy_mode, and
+    // nothing else closes a restaurant, so all of these mean "Temporarily not
+    // accepting orders", never "Closed".
     final isTemporarilyClosed =
-        openStatus == 'BUSY' || openStatus == 'TEMPORARILY_CLOSED';
+        _asInt(raw['busy_mode']) == 1 ||
+        isOpen == 0 ||
+        openStatus == 'CLOSED' ||
+        openStatus == 'BUSY' ||
+        openStatus == 'TEMPORARILY_CLOSED';
+    const isClosed = false;
 
     return {
       'id': (raw['id'] ?? raw['restaurant_id'] ?? '').toString(),

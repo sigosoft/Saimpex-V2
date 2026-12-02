@@ -1532,7 +1532,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          'st_store_not_accepting'.tr,
+                          'st_temporarily_closed'.tr,
                           style: AppFonts.outfit(),
                         ),
                         backgroundColor: const Color(0xFFEF4444),
@@ -1600,7 +1600,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    isNotAccepting ? 'st_closed_caps'.tr : 'st_add_caps'.tr,
+                    isNotAccepting ? 'st_unavailable_caps'.tr : 'st_add_caps'.tr,
                     style: AppFonts.outfit(
                       color: Colors.white,
                       fontSize: 11,
@@ -1834,7 +1834,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    'st_store_not_accepting'.tr,
+                                    'st_temporarily_closed'.tr,
                                     style: AppFonts.outfit(),
                                   ),
                                   backgroundColor: const Color(0xFFEF4444),
@@ -1879,7 +1879,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                             const SizedBox(width: 4),
                             Text(
                               isNotAccepting
-                                  ? 'st_closed_caps'.tr
+                                  ? 'st_unavailable_caps'.tr
                                   : (food['inStock'] == false
                                         ? 'st_sold_out_caps'.tr
                                         : 'st_add_caps'.tr),
@@ -2064,7 +2064,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                               ).showSnackBar(
                                                 SnackBar(
                                                   content: Text(
-                                                    'st_store_not_accepting'.tr,
+                                                    'st_temporarily_closed'.tr,
                                                     style: AppFonts.outfit(),
                                                   ),
                                                   backgroundColor: const Color(
@@ -2123,7 +2123,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                             const SizedBox(width: 8),
                                             Text(
                                               isNotAccepting
-                                                  ? 'st_closed_caps'.tr
+                                                  ? 'st_unavailable_caps'.tr
                                                   : 'st_add_to_cart_caps'.tr,
                                               style: AppFonts.outfit(
                                                 color: Colors.white,

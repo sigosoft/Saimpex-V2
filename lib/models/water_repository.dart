@@ -356,8 +356,14 @@ class WaterRepository {
 
   Map<String, dynamic> _supplier(Map<String, dynamic> item) {
     final name = _localized(item, 'name', fallback: 'Supplier');
-    final closed = item['is_open'] == 0 || item['is_open'] == false;
-    final busy = item['busy_mode'] == 2;
+    // vendors.is_busy: 1 = busy, 2 = not busy. The supplier lists send
+    // is_open = 0 only for a busy supplier (no busy_mode key), so both mean
+    // "Temporarily not accepting orders", never "Closed".
+    final busy =
+        '${item['busy_mode']}' == '1' ||
+        item['is_open'] == 0 ||
+        item['is_open'] == false;
+    const closed = false;
     final distance = double.tryParse('${item['distance_km'] ?? ''}');
     return {
       'id': '${item['id'] ?? item['vendor_id'] ?? ''}',

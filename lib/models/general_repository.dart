@@ -282,7 +282,10 @@ class GeneralRepository {
       final open = vendor['is_open'];
       final isOpen = open == null || open == 1 || open == true || open == '1';
       final distance = vendor['distance_km'];
-      final busyMode = _asInt(vendor['busy_mode']);
+      // vendors.is_busy: 1 = busy, 2 = not busy (0 on older rows). These
+      // cards get is_open = 0 only when the store is busy, so either one
+      // means "Temporarily not accepting orders", never "Closed".
+      final isBusy = _asInt(vendor['busy_mode']) == 1 || !isOpen;
       final isFav =
           vendor['is_favourite'] == 1 ||
           vendor['is_favourite'] == true ||
@@ -304,8 +307,8 @@ class GeneralRepository {
             ? offerText
             : (offer > 0 ? offLabel(_number(offer)) : ''),
         'points': points > 0 ? pointsLabel(_number(points)) : '',
-        'isClosed': !isOpen,
-        'isTemporarilyClosed': busyMode > 1,
+        'isClosed': false,
+        'isTemporarilyClosed': isBusy,
         'isFavourite': isFav,
         'image': ApiConstants.mediaUrl(vendor['image']?.toString()) ?? '',
       });
