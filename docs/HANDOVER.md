@@ -1012,3 +1012,14 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - Arabic: it was placed from the start edge (`PositionedDirectional`) while the drag added raw finger movement, so it moved the wrong way sideways in RTL. It now uses screen coordinates and follows the finger in every language.
 - Drag started over a sideways list (Trending, Under 30) used to be taken over by the list and the head jumped. The head now claims the touch as soon as the finger lands on it; a touch that doesn't move still opens the chat.
 - The "How can I help you?" bubble stays on screen: above the circle near the nav, and lined up with the near side at the left or right edge.
+
+### Reorder (2 Dec) (`lib/utils/reorder.dart`)
+- Before: Reorder on Home → Recent Orders and on the grocery screen only showed "Coming soon"; there is no reorder API.
+- Now built from existing endpoints (no new API): the old order's items come from `catalog/orderDetail` (food: `variant_id`, `options[].option_id`, `extras[].extra_id`, `quantity`) or `orderDetails` (grocery / pharmacy / water: `product_id`, `quantity`). They go back through the same add calls the store pages use (`catalog/cart/add`, `cart/grocery/add`, `cart/pharmacy/add`, `cart/water/add`), so price, stock, hidden items and busy checks stay on the server. Then the cart opens.
+- A non-empty cart is replaced only after the customer agrees (same "Replace cart item?" dialog as the store pages). Both carts are emptied (`cart/replace` + catalog lines).
+- Items the server refuses are skipped: "Some items are no longer available, the rest are in your cart"; if none can be added, the server's message (or "These items can't be ordered right now") and nothing changes.
+- The Home button shows only when the order has `can_reorder = 1` (delivered or cancelled). Uses `reorder_order_id`, `order_type`, `vendor_id` from `homeHub` `recent_orders`.
+- Grocery screen's button uses the same helper, but `groceryHomeV2` sends no recent orders today, so that list stays empty.
+- My Bookings → Reorder (services) unchanged: it opens the service's screen to book again; service bookings have no cart to refill.
+- Order types other than food, grocery, pharmacy and water (courier, express, local store, services) show "This order can't be reordered".
+- Strings: `core_reorder_done`, `core_reorder_partial`, `core_reorder_none`, `core_reorder_unsupported` (EN/FR/AR).

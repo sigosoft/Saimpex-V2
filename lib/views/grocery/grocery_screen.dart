@@ -7,6 +7,7 @@ import '../../core/network/dio_client.dart';
 import '../../core/storage/session_store.dart';
 import '../../models/grocery_repository.dart';
 import '../../utils/api_language.dart';
+import '../../utils/reorder.dart';
 import '../../utils/toast_helper.dart';
 import 'grocery_stores_screen.dart';
 import 'grocery_details_screen.dart';
@@ -16,6 +17,7 @@ import '../widgets/search_camera_button.dart';
 import '../select_location_screen.dart';
 
 import '../../utils/app_fonts.dart';
+
 class GroceryScreen extends StatefulWidget {
   const GroceryScreen({super.key});
 
@@ -1193,7 +1195,24 @@ class _GroceryScreenState extends State<GroceryScreen> {
                     ),
                     const SizedBox(height: 6),
                     GestureDetector(
-                      onTap: () => showAppToast('svc_coming_soon'.tr),
+                      onTap: () {
+                        final raw = order['raw'] is Map
+                            ? order['raw'] as Map
+                            : const {};
+                        int idOf(dynamic v) => int.tryParse('${v ?? ''}') ?? 0;
+                        reorderOrder(
+                          context,
+                          orderId: idOf(
+                            raw['reorder_order_id'] ??
+                                raw['order_id'] ??
+                                order['id'],
+                          ),
+                          // This screen only lists grocery orders.
+                          orderType: idOf(raw['order_type'] ?? 2),
+                          vendorId: idOf(raw['vendor_id']),
+                          vendorName: nameText,
+                        );
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,

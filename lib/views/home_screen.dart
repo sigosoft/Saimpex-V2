@@ -33,7 +33,7 @@ import 'pharmacy/pharmacy_items_screen.dart';
 import 'water/water_supplier_details_screen.dart';
 
 import '../utils/app_fonts.dart';
-import '../utils/toast_helper.dart';
+import '../utils/reorder.dart';
 
 class HomeScreen extends StatelessWidget {
   final bool showBottomNav;
@@ -1674,41 +1674,49 @@ class HomeScreen extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              GestureDetector(
-                onTap: () => showAppToast('svc_coming_soon'.tr),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 5,
+              // Only delivered / cancelled orders can be reordered (can_reorder).
+              if (order['canReorder'] == true)
+                GestureDetector(
+                  onTap: () => reorderOrder(
+                    Get.context!,
+                    orderId: (order['orderId'] as int?) ?? 0,
+                    orderType: (order['orderType'] as int?) ?? 0,
+                    vendorId: (order['vendorId'] as int?) ?? 0,
+                    vendorName: textOf('title'),
                   ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: const Color(0xFFFF5216),
-                      width: 1.2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xFFFF5216),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.refresh_rounded,
+                          color: Color(0xFFFF5216),
+                          size: 12,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'core_home_reorder'.tr,
+                          style: AppFonts.outfit(
+                            color: const Color(0xFFFF5216),
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.refresh_rounded,
-                        color: Color(0xFFFF5216),
-                        size: 12,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'core_home_reorder'.tr,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFFFF5216),
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-              ),
             ],
           ),
         ],

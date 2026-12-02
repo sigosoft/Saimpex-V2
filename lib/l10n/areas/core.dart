@@ -4,11 +4,14 @@ const coreStrings = <String, Map<String, String>>{
   'en': {
     'core_account_guest_name': 'Your name',
     'core_down_title': "We'll be right back",
-    'core_down_body': "SAIMPEX is under maintenance. Your orders are safe. Please try again in a few minutes.",
+    'core_down_body':
+        "SAIMPEX is under maintenance. Your orders are safe. Please try again in a few minutes.",
     'core_down_retry': "Retry",
     'core_update_title': 'Update SAIMPEX',
-    'core_update_body': 'A new version is required to keep ordering. It takes less than a minute.',
-    'core_update_body_optional': 'A new version is available. It takes less than a minute.',
+    'core_update_body':
+        'A new version is required to keep ordering. It takes less than a minute.',
+    'core_update_body_optional':
+        'A new version is available. It takes less than a minute.',
     'core_update_now': 'Update now',
     'core_update_later': 'Later',
     'core_account_about_us': 'About Us',
@@ -209,6 +212,11 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_opens_at': 'Opens @time',
     'core_home_recent_orders': 'Recent Orders',
     'core_home_reorder': 'Reorder',
+    'core_reorder_done': 'Your items are back in the cart',
+    'core_reorder_partial':
+        'Some items are no longer available, the rest are in your cart',
+    'core_reorder_none': "These items can't be ordered right now",
+    'core_reorder_unsupported': "This order can't be reordered",
     'core_home_search_allow_mic':
         'Allow microphone access to use voice search.',
     'core_home_search_hint': 'What do you need today?',
@@ -497,11 +505,14 @@ const coreStrings = <String, Map<String, String>>{
   'fr': {
     'core_account_guest_name': 'Votre nom',
     'core_down_title': "Nous revenons vite",
-    'core_down_body': "SAIMPEX est en maintenance. Vos commandes sont en sécurité. Réessayez dans quelques minutes.",
+    'core_down_body':
+        "SAIMPEX est en maintenance. Vos commandes sont en sécurité. Réessayez dans quelques minutes.",
     'core_down_retry': "Réessayer",
     'core_update_title': 'Mettre à jour SAIMPEX',
-    'core_update_body': 'Une nouvelle version est nécessaire pour continuer à commander. Cela prend moins d’une minute.',
-    'core_update_body_optional': 'Une nouvelle version est disponible. Cela prend moins d’une minute.',
+    'core_update_body':
+        'Une nouvelle version est nécessaire pour continuer à commander. Cela prend moins d’une minute.',
+    'core_update_body_optional':
+        'Une nouvelle version est disponible. Cela prend moins d’une minute.',
     'core_update_now': 'Mettre à jour',
     'core_update_later': 'Plus tard',
     'core_account_about_us': 'À propos',
@@ -711,6 +722,12 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_opens_at': 'Ouvre à @time',
     'core_home_recent_orders': 'Commandes récentes',
     'core_home_reorder': 'Recommander',
+    'core_reorder_done': 'Vos articles sont de nouveau dans le panier',
+    'core_reorder_partial':
+        'Certains articles ne sont plus disponibles, les autres sont dans votre panier',
+    'core_reorder_none':
+        'Ces articles ne peuvent pas être commandés pour le moment',
+    'core_reorder_unsupported': 'Cette commande ne peut pas être recommandée',
     'core_home_search_allow_mic':
         'Autorisez l\'accès au micro pour utiliser la recherche vocale.',
     'core_home_search_hint': 'De quoi avez-vous besoin aujourd\'hui ?',
@@ -994,7 +1011,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_status_10': 'Annulée',
     'core_cancel_reason': 'Motif : @reason',
     'core_cancel_by_store': 'Annulée par le magasin',
-    'core_cancel_not_accepted': "Le magasin n'a pas accepté la commande à temps",
+    'core_cancel_not_accepted':
+        "Le magasin n'a pas accepté la commande à temps",
     'core_tracking_no_driver': 'Aucun livreur pour cette commande',
     'core_tracking_on_the_way': 'En route',
     'core_tracking_order': 'Commande @code',
@@ -1013,10 +1031,12 @@ const coreStrings = <String, Map<String, String>>{
   'ar': {
     'core_account_guest_name': 'اسمك',
     'core_down_title': "سنعود قريبًا",
-    'core_down_body': "SAIMPEX قيد الصيانة. طلباتك في أمان. يرجى المحاولة بعد بضع دقائق.",
+    'core_down_body':
+        "SAIMPEX قيد الصيانة. طلباتك في أمان. يرجى المحاولة بعد بضع دقائق.",
     'core_down_retry': "إعادة المحاولة",
     'core_update_title': 'حدّث SAIMPEX',
-    'core_update_body': 'يلزم إصدار جديد لمتابعة الطلب. يستغرق ذلك أقل من دقيقة.',
+    'core_update_body':
+        'يلزم إصدار جديد لمتابعة الطلب. يستغرق ذلك أقل من دقيقة.',
     'core_update_body_optional': 'يتوفر إصدار جديد. يستغرق ذلك أقل من دقيقة.',
     'core_update_now': 'حدّث الآن',
     'core_update_later': 'لاحقًا',
@@ -1214,6 +1234,10 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_opens_at': 'يفتح @time',
     'core_home_recent_orders': 'الطلبات الأخيرة',
     'core_home_reorder': 'إعادة الطلب',
+    'core_reorder_done': 'أُعيدت منتجاتك إلى السلة',
+    'core_reorder_partial': 'بعض المنتجات لم تعد متوفرة، والباقي في سلتك',
+    'core_reorder_none': 'لا يمكن طلب هذه المنتجات الآن',
+    'core_reorder_unsupported': 'لا يمكن إعادة هذا الطلب',
     'core_home_search_allow_mic':
         'اسمح بالوصول إلى الميكروفون لاستخدام البحث الصوتي.',
     'core_home_search_hint': 'ماذا تحتاج اليوم؟',

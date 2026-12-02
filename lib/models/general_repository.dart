@@ -331,6 +331,11 @@ class GeneralRepository {
           : _localized(order, 'name', language);
       final summary = _localized(order, 'items_summary', language);
       orders.add({
+        // For Reorder: which order, which cart, which store.
+        'orderId': _asInt(order['reorder_order_id'] ?? order['order_id']),
+        'orderType': _asInt(order['order_type']),
+        'vendorId': _asInt(order['vendor_id']),
+        'canReorder': _asInt(order['can_reorder']) == 1,
         'title': name.isNotEmpty ? name : (order['title'] ?? '').toString(),
         'rating': order['rating']?.toString() ?? '',
         'itemPrefix': summary.isNotEmpty
