@@ -844,7 +844,10 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(height: 14),
         if (items.isNotEmpty)
           SizedBox(
-            height: under30 ? 230 : 240,
+            // The image fills what the text leaves. Under 30 cards have one
+            // text line less (time sits on the image), so their row is
+            // 25 dp shorter to give the same image height as the others.
+            height: under30 ? 215 : 240,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               itemCount: items.length,
@@ -1252,8 +1255,13 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // One line each: a long name wrapping took height
+                    // from the image (which fills the rest of the card), so
+                    // cards in a row had different image sizes.
                     Text(
                       (item['title'] ?? '').toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppFonts.outfit(
                         color: const Color(0xFF2C2520),
                         fontSize: 14,
@@ -1263,6 +1271,8 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       (item['subtitle'] ?? '').toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppFonts.outfit(
                         color: const Color(0xFF7A6A60),
                         fontSize: 10,
@@ -1953,8 +1963,12 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // One line each so every card's image is the same size
+                  // (the image fills what the text leaves).
                   Text(
                     (item['title'] ?? '').toString(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppFonts.outfit(
                       color: const Color(0xFF2C2520),
                       fontSize: 13,
@@ -1964,6 +1978,8 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     (item['subtitle'] ?? '').toString(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppFonts.outfit(
                       color: const Color(0xFF7A6A60),
                       fontSize: 10,
