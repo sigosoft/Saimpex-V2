@@ -5,6 +5,7 @@ import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/api_message.dart';
 import '../core/network/dio_client.dart';
+import '../utils/delivery_time_sort.dart';
 import '../utils/store_labels.dart';
 import '../utils/order_status_label.dart';
 import '../utils/currency.dart';
@@ -542,7 +543,10 @@ class FoodRepository {
     }
 
     final under30Raw = data['under_30_minutes'];
-    final under30 = _parseRestaurantList(under30Raw, language);
+    // Fastest first; the server orders by rating, then distance.
+    final under30 = sortByDeliveryTime(
+      _parseRestaurantList(under30Raw, language),
+    );
 
     final trendingRaw = data['trending'];
     final trending = _parseRestaurantList(trendingRaw, language);

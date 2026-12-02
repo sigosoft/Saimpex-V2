@@ -5,6 +5,7 @@ import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/api_message.dart';
 import '../core/network/dio_client.dart';
+import '../utils/delivery_time_sort.dart';
 import '../utils/store_labels.dart';
 
 class GeneralRepository {
@@ -150,7 +151,10 @@ class GeneralRepository {
       'promos': _images(data['promos']),
       'trending': _vendors(data['trending'], language),
       'recentOrders': _orders(data['recent_orders'], language),
-      'under30': _vendors(data['under_30_minutes'], language),
+      // Fastest first; the server orders by rating, then distance.
+      'under30': sortByDeliveryTime(
+        _vendors(data['under_30_minutes'], language),
+      ),
       'topGrocery': _vendors(data['top_grocery'], language),
       'trustedPharmacies': _vendors(data['trusted_pharmacies'], language),
       'topSuppliers': _vendors(data['top_rated_suppliers'], language),
@@ -297,6 +301,9 @@ class GeneralRepository {
         'subtitle': cuisine.isNotEmpty ? cuisine : category,
         'rating': vendor['rating']?.toString() ?? '',
         'time': localizedStoreText(vendor['delivery_time_text']),
+        // Numbers for sorting by time (Under 30 Minutes).
+        'delivery_time_min': vendor['delivery_time_min'],
+        'delivery_time_max': vendor['delivery_time_max'],
         // One decimal, like the store lists ("3.88" here vs "3.9" there, C-B14).
         'dist': distance == null
             ? ''
