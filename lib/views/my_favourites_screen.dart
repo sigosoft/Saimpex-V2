@@ -5,6 +5,7 @@ import '../utils/store_labels.dart';
 import '../widgets/app_back_button.dart';
 import '../controllers/home_controller.dart';
 import 'restaurant_details_screen.dart';
+import 'widgets/rating_offer_badges.dart';
 
 import '../utils/app_fonts.dart';
 
@@ -141,63 +142,13 @@ class MyFavouritesScreen extends StatelessWidget {
                   Positioned.fill(
                     child: _buildImage((item['image'] ?? '').toString()),
                   ),
+                  // ★ rating, then the offer (same as Home)
                   PositionedDirectional(
                     top: 12,
                     start: 12,
-                    child: Row(
-                      children: [
-                        if (_text(item, 'discount').isNotEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFF5216),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              _text(item, 'discount'),
-                              style: AppFonts.outfit(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        if (_text(item, 'rating').isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.star_rounded,
-                                  color: Color(0xFFFFAE00),
-                                  size: 13,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  _text(item, 'rating'),
-                                  style: AppFonts.outfit(
-                                    color: const Color(0xFF2C2520),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
+                    child: RatingOfferBadges(
+                      rating: _text(item, 'rating'),
+                      discount: _text(item, 'discount'),
                     ),
                   ),
                   PositionedDirectional(

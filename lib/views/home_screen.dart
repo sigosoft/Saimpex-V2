@@ -34,6 +34,7 @@ import 'water/water_supplier_details_screen.dart';
 
 import '../utils/app_fonts.dart';
 import '../utils/reorder.dart';
+import 'widgets/rating_offer_badges.dart';
 
 class HomeScreen extends StatelessWidget {
   final bool showBottomNav;
@@ -1044,60 +1045,6 @@ class HomeScreen extends StatelessWidget {
   }
 
   // Card view builder for food/restaurants
-  /// ★ rating, then the offer beside it (top-start of every restaurant card).
-  Widget _ratingOfferBadges(Map<String, dynamic> item) {
-    final discount = (item['discount'] ?? '').toString().trim();
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.9),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.star_rounded,
-                color: Color(0xFFFFAE00),
-                size: 10,
-              ),
-              const SizedBox(width: 2),
-              Text(
-                (item['rating'] ?? '').toString(),
-                style: AppFonts.outfit(
-                  color: Colors.black,
-                  fontSize: 9,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (discount.isNotEmpty) ...[
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE03A3A),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              discount,
-              style: AppFonts.outfit(
-                color: Colors.white,
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
   Widget _buildRestaurantCard(
     HomeController controller,
     Map<String, dynamic> item,
@@ -1160,7 +1107,7 @@ class HomeScreen extends StatelessWidget {
                 PositionedDirectional(
                   top: 10,
                   start: 10,
-                  child: _ratingOfferBadges(item),
+                  child: RatingOfferBadges.of(item),
                 ),
                 // Heart Fav Icon
                 PositionedDirectional(
@@ -1813,7 +1760,7 @@ class HomeScreen extends StatelessWidget {
                 PositionedDirectional(
                   top: 10,
                   start: 10,
-                  child: _ratingOfferBadges(item),
+                  child: RatingOfferBadges.of(item),
                 ),
                 // Bottom overlays: Left Points, Right Delivery Time
                 Positioned(
