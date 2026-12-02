@@ -1003,3 +1003,12 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - **Checked on the phone (vivo V2239, release builds, dev, test customer 95200021):** Le Méchoui du Ksar (not busy) no longer shows the busy badge; no store shows it while none is busy. Majlis set busy from the dev vendor app: Food list card says "Temporarily not accepting orders", its page (opened from that card) shows the same banner, and ADD or the item card adds nothing. Opened from search, Majlis still looks open (backend gap above). **Not yet seen on the phone:** the UNAVAILABLE button label and the busy toast wording.
 - Seen, not fixed: the closed card shows the opening time raw ("Opens 2026-12-02T00:00:00+00:00").
 
+
+### AI chat head: drag to every side (2 Dec) (`lib/views/widgets/chatbot_head.dart`)
+- Before: held 56 px off the right edge and well above the nav, so the right edge and the strip above the nav could not be reached.
+- Now: goes to the top, left and right edges, and down until its bottom edge sits **exactly on the top edge of the bottom nav** (on top of the raised Services disc when it is over the middle). It never covers the nav (owner's call, 2 Dec). The nav sizes come from `AppBottomNavBar.barHeight` / `discOverhang` / `discOuterSize`, so a nav change moves the limit with it.
+- Limits use the box the head is drawn in (Home's SafeArea), not the whole screen; the screen-based limit had let it slide out of sight at the bottom.
+- Start position unchanged: bottom-end above the nav (right in EN/FR, left in AR).
+- Arabic: it was placed from the start edge (`PositionedDirectional`) while the drag added raw finger movement, so it moved the wrong way sideways in RTL. It now uses screen coordinates and follows the finger in every language.
+- Drag started over a sideways list (Trending, Under 30) used to be taken over by the list and the head jumped. The head now claims the touch as soon as the finger lands on it; a touch that doesn't move still opens the chat.
+- The "How can I help you?" bubble stays on screen: above the circle near the nav, and lined up with the near side at the left or right edge.

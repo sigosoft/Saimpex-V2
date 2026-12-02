@@ -55,6 +55,16 @@ class AppBottomNavBar extends StatelessWidget {
   /// The ringed disc rises this far above the bar's top edge.
   static const double _discOverhang = 32;
 
+  /// For overlays that must stay clear of the nav (the AI chat head).
+  /// Height of the white bar above the system gesture/inset area.
+  static const double barHeight = _barHeight;
+
+  /// How far the Services disc rises above the bar's top edge.
+  static const double discOverhang = _discOverhang;
+
+  /// Full width of the Services disc with its ring (centered on the bar).
+  static const double discOuterSize = _servicesDiscSize + _servicesRing * 2;
+
   void _handleTap(int index) {
     if (index == selectedIndex) {
       // Re-tapping the open tab: a soft tick (Home also reloads).
