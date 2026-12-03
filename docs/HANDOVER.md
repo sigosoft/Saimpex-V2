@@ -1023,3 +1023,10 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - My Bookings → Reorder (services) unchanged: it opens the service's screen to book again; service bookings have no cart to refill.
 - Order types other than food, grocery, pharmacy and water (courier, express, local store, services) show "This order can't be reordered".
 - Strings: `core_reorder_done`, `core_reorder_partial`, `core_reorder_none`, `core_reorder_unsupported` (EN/FR/AR).
+
+### Shorebird code push (3 Dec)
+- Set up: `shorebird.yaml` (app_id, in pubspec assets), CLI logged in on the build PC, `shorebird doctor` clean.
+- **First release: 2.0.0+14**, built with `shorebird release android --flutter-version=3.44.2` (the project's Flutter; Shorebird's default 3.50.1 rewrites `pubspec.lock`). The `.aab` it builds (`build/app/outputs/bundle/release/app-release.aab`, copy in `../release-bundles/saimpex-2.0.0-14-shorebird.aab`, V1 keystore — same SHA-256 certificate as v13) **is the one to upload to Play** — patches only reach builds made by `shorebird release`.
+- Dart-only fix later: `shorebird patch android --release-version=2.0.0+14 --flutter-version=3.44.2`. Native code, plugins, assets or Android settings still need a new Play upload (new versionCode + new `shorebird release`).
+- Patches download in the background on launch and apply on the next start (`auto_update` default).
+- Published to Shorebird 3 Dec, 09:38 (release id 1037058, android active). Not yet uploaded to Play.
