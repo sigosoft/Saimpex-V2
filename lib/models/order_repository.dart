@@ -5,6 +5,7 @@ import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/api_message.dart';
 import '../core/network/dio_client.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 
 class OrderRepository {
   OrderRepository(this._client);
@@ -320,7 +321,7 @@ class OrderRepository {
   }
 
   /// The times a pre-order can be scheduled for (GET preorder/window):
-  /// `earliest` and `latest`, as local times.
+  /// `earliest` and `latest`, in Mauritania time.
   Future<({DateTime earliest, DateTime latest})> preorderWindow(
     String language,
   ) async {
@@ -334,7 +335,10 @@ class OrderRepository {
     if (earliest == null || latest == null) {
       throw ApiException('core_delivery_times_failed'.tr);
     }
-    return (earliest: earliest.toLocal(), latest: latest.toLocal());
+    return (
+      earliest: toMauritaniaTime(earliest),
+      latest: toMauritaniaTime(latest),
+    );
   }
 
   /// The customer's open pre-orders of every type, soonest first
@@ -353,15 +357,13 @@ class OrderRepository {
     ];
   }
 
-  /// [time] as ISO 8601 with the device's UTC offset, as checkout's
-  /// `scheduled_for` requires (e.g. 2026-11-02T13:30:00+00:00).
+  /// [time] as ISO 8601 in Mauritania time, as checkout's `scheduled_for`
+  /// requires (e.g. 2026-11-02T13:30:00+00:00). It used to send the phone's
+  /// offset, so "8-10 AM" from a phone set to India became 02:30 GMT.
   static String scheduledForValue(DateTime time) {
-    final local = time.toLocal();
-    final offset = local.timeZoneOffset;
-    String two(int value) => value.abs().toString().padLeft(2, '0');
-    final sign = offset.isNegative ? '-' : '+';
-    final stamp = local.toIso8601String().split('.').first;
-    return '$stamp$sign${two(offset.inHours)}:${two(offset.inMinutes % 60)}';
+    final stamp =
+        toMauritaniaTime(time).toIso8601String().split('.').first.replaceAll('Z', '');
+    return '$stamp+00:00';
   }
 
   /// Whether the customer may use Pay After Delivery (`can_use`), why not

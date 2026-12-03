@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import 'api_language.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 
 /// Store and product card labels (distance, time, offer, points) in the app's
 /// language; the numbers come from the API.
@@ -70,11 +71,13 @@ String readableDateTime(Object? raw) {
 }
 
 /// An ISO 8601 time with an offset ("2026-11-03T10:00:00+00:00") in the
-/// phone's time zone, shown like [readableDateTime]; '' when it isn't a time.
+/// Mauritania time, shown like [readableDateTime]; '' when it isn't a time.
 String readableIsoTime(Object? raw) {
   final time = DateTime.tryParse('${raw ?? ''}'.trim());
   if (time == null) return '';
-  return readableDateTime(time.toLocal().toIso8601String());
+  return readableDateTime(
+    toMauritaniaTime(time).toIso8601String().replaceAll('Z', ''),
+  );
 }
 
 // Left-to-right isolate around a time range (U+2066 … U+2069).
@@ -82,7 +85,7 @@ final _lri = String.fromCharCode(0x2066);
 final _pdi = String.fromCharCode(0x2069);
 
 /// A booking window from the API (`{start_iso, end_iso, …}`, #169) in the
-/// phone's time zone: "12 Nov 2026, 08:00 AM – 10:00 AM" (the end date is
+/// Mauritania time: "12 Nov 2026, 08:00 AM – 10:00 AM" (the end date is
 /// repeated only when it's another day). '' when there is no window.
 String readableWindow(Object? window) {
   if (window is! Map) return '';
@@ -91,8 +94,8 @@ String readableWindow(Object? window) {
   final from = readableIsoTime(window['start_iso']);
   final end = DateTime.tryParse('${window['end_iso'] ?? ''}'.trim());
   if (end == null) return '$_lri$from$_pdi';
-  final localStart = start.toLocal();
-  final localEnd = end.toLocal();
+  final localStart = toMauritaniaTime(start);
+  final localEnd = toMauritaniaTime(end);
   final sameDay = localStart.year == localEnd.year &&
       localStart.month == localEnd.month &&
       localStart.day == localEnd.day;

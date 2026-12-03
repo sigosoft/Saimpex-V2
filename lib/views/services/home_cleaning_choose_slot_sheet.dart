@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../utils/app_fonts.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 class HomeCleaningChooseSlotSheet extends StatefulWidget {
   const HomeCleaningChooseSlotSheet({super.key});
 
@@ -58,7 +59,7 @@ class _HomeCleaningChooseSlotSheetState
   @override
   void initState() {
     super.initState();
-    final today = DateTime.now();
+    final today = mauritaniaNow();
     final start = DateTime(today.year, today.month, today.day);
     _dates = List.generate(14, (i) => start.add(Duration(days: i)));
   }

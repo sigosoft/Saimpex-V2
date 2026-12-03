@@ -10,6 +10,7 @@ import 'quotation_detail_screen.dart';
 import 'widgets/pharmacy_background.dart';
 
 import '../../utils/app_fonts.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 class MyPrescriptionsScreen extends StatefulWidget {
   const MyPrescriptionsScreen({super.key});
 
@@ -70,7 +71,7 @@ class _MyPrescriptionsScreenState extends State<MyPrescriptionsScreen> {
   Duration _expiresIn(String quoteExpiresAt) {
     final expiry = DateTime.tryParse(quoteExpiresAt);
     if (expiry == null) return Duration.zero;
-    final remaining = expiry.difference(DateTime.now());
+    final remaining = toMauritaniaTime(expiry).difference(DateTime.now());
     return remaining.isNegative ? Duration.zero : remaining;
   }
 

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../core/network/api_constants.dart';
 import '../utils/api_language.dart';
 import 'service_repository.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 
 /// customer/service/booking: one service booking (car wash, home cleaning,
 /// laundry, gas) with its status timeline, parsed for the detail screens.
@@ -144,7 +145,7 @@ String formatServiceTime(String value) {
     'Nov',
     'Dec',
   ];
-  final local = time.isUtc ? time.toLocal() : time;
+  final local = toMauritaniaTime(time);
   final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
   final minute = local.minute.toString().padLeft(2, '0');
   final period = local.hour < 12 ? 'AM' : 'PM';

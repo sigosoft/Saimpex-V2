@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../utils/app_fonts.dart';
-/// A pre-order's `scheduled_for` as "Sat 02/11, 13:30" in the device's time
-/// zone, with the weekday in the app's language.
+import 'package:saimpex_v2/utils/mauritania_time.dart';
+/// A pre-order's `scheduled_for` as "Sat 02/11, 13:30" in Mauritania time, with the weekday in the app's language.
 String formatScheduledFor(String value) {
   final time = DateTime.tryParse(value);
   if (time == null) return value;
-  final local = time.toLocal();
+  final local = toMauritaniaTime(time);
   String two(int n) => n.toString().padLeft(2, '0');
   final day = 'svc_weekday_${local.weekday}'.tr;
   return '$day ${two(local.day)}/${two(local.month)}, '

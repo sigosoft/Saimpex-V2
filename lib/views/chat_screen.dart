@@ -17,6 +17,7 @@ import '../utils/api_language.dart';
 import '../widgets/app_back_button.dart';
 
 import '../utils/app_fonts.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 enum _ChatMessageType { text, voice }
 
 class _ChatMessage {
@@ -141,7 +142,7 @@ class _ChatScreenState extends State<ChatScreen> {
   String _formatTimestamp(dynamic raw) {
     if (raw == null) return _nowLabel();
     try {
-      final dt = DateTime.parse(raw.toString()).toLocal();
+      final dt = toMauritaniaTime(DateTime.parse(raw.toString()));
       final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
       final minute = dt.minute.toString().padLeft(2, '0');
       final period = dt.hour >= 12 ? 'PM' : 'AM';
