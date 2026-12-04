@@ -600,6 +600,14 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
     );
   }
 
+  /// The store's icon by order type: this screen also shows grocery, local
+  /// store and water orders, which had the pharmacy cross.
+  IconData get _storeIcon => switch (int.tryParse('${detail?['order_type']}')) {
+    2 || 11 => Icons.storefront_rounded,
+    4 => Icons.water_drop_rounded,
+    _ => Icons.local_pharmacy_rounded,
+  };
+
   Widget _buildPickupLocationCard() {
     final vendorName = order?.vendorName ?? '';
     final name = vendorName.isNotEmpty
@@ -630,11 +638,7 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
               color: const Color(0xFFFFF0EA),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
-              Icons.local_pharmacy_rounded,
-              color: Color(0xFFFF5216),
-              size: 22,
-            ),
+            child: Icon(_storeIcon, color: const Color(0xFFFF5216), size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
