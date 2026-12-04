@@ -87,6 +87,10 @@ class GeneralRepository {
           'longitude': '$longitude',
           'limit': '$limit',
         }),
+        // A 503 here means the photo search is unavailable, not that the whole
+        // service is down: the search screen shows the error itself instead
+        // of the app-wide "We'll be right back" screen (BUG-058).
+        options: Options(extra: {DioClient.ownServiceUnavailable: true}),
       ),
       language,
     );
