@@ -77,6 +77,9 @@ Future<Map<String, dynamic>?> placeServiceBooking({
     return null;
   }
 
+  // True once the booking request is on its way, so a timeout can say the
+  // booking may exist instead of "the connection is slow".
+  var booking = false;
   try {
     // Booked online but not paid yet: reopen that booking's payment page.
     final unpaid = ServiceBookingDraft.unpaidOrderId;
@@ -92,23 +95,27 @@ Future<Map<String, dynamic>?> placeServiceBooking({
       return null;
     }
 
+    booking = true;
     final result = await Get.find<ServiceRepository>().book(
       request: request,
       language: apiLanguageCode(),
     );
-    final booking = result.booking;
-    final url = paymentPageUrl(booking['payment_url']);
-    final orderId = int.tryParse('${booking['order_id'] ?? ''}');
+    final created = result.booking;
+    final url = paymentPageUrl(created['payment_url']);
+    final orderId = int.tryParse('${created['order_id'] ?? ''}');
     if (url != null && orderId != null) {
-      return await _payServiceBooking(orderId, url, booking);
+      return await _payServiceBooking(orderId, url, created);
     }
     showAppToast(
       result.message.isEmpty ? 'svc_booking_created'.tr : result.message,
       backgroundColor: const Color(0xFFFF5216),
     );
-    return booking;
+    return created;
   } on ApiException catch (error) {
-    showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    showAppToast(
+      booking && error.isTimeout ? 'svc_booking_timeout'.tr : error.message,
+      backgroundColor: const Color(0xFFEF4444),
+    );
     return null;
   }
 }

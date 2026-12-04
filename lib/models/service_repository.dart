@@ -105,7 +105,12 @@ class ServiceRepository {
       () => _client.dio.post(
         ApiConstants.serviceBook,
         data: request,
-        options: Options(contentType: Headers.jsonContentType),
+        // Creating the booking and its payment link can take a while on dev
+        // (about 25 s seen): a timeout here would hide a booking that exists.
+        options: Options(
+          contentType: Headers.jsonContentType,
+          receiveTimeout: const Duration(seconds: 90),
+        ),
       ),
       language,
     );
@@ -249,13 +254,14 @@ String startingRateLabel(String rate, String unit) {
   final amount = RegExp(r'\d+(?:[.,]\d+)?').firstMatch(rate)?.group(0);
   if (amount == null) return localizeMru(rate);
   final slash = rate.indexOf('/');
-  final u = (unit.isNotEmpty
-          ? unit
-          : slash >= 0
-          ? rate.substring(slash + 1)
-          : '')
-      .trim()
-      .toLowerCase();
+  final u =
+      (unit.isNotEmpty
+              ? unit
+              : slash >= 0
+              ? rate.substring(slash + 1)
+              : '')
+          .trim()
+          .toLowerCase();
   return switch (u) {
     '' => mruAmount(amount),
     'item' || 'piece' => 'svc_price_per_item'.trParams({'amount': amount}),

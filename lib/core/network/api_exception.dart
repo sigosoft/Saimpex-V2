@@ -4,10 +4,13 @@ import 'package:get/get.dart' show Trans;
 import 'api_message.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode});
+  const ApiException(this.message, {this.statusCode, this.isTimeout = false});
 
   final String message;
   final int? statusCode;
+
+  /// The request timed out: the server may still have handled it.
+  final bool isTimeout;
 
   factory ApiException.fromDio(DioException error, String language) {
     final statusCode = error.response?.statusCode;
@@ -31,7 +34,11 @@ class ApiException implements Exception {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return ApiException('ease_err_slow'.tr, statusCode: statusCode);
+        return ApiException(
+          'ease_err_slow'.tr,
+          statusCode: statusCode,
+          isTimeout: true,
+        );
       case DioExceptionType.connectionError:
         return ApiException('ease_err_network'.tr, statusCode: statusCode);
       default:

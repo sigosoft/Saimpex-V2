@@ -36,6 +36,8 @@ const servicesStrings = <String, Map<String, String>>{
         'Please confirm you will hand back an empty cylinder for each refill.',
     'gas_pay_cash': 'Cash on delivery',
     'gas_pay_cash_hint': 'Pay the driver when the gas arrives',
+    'svc_booking_timeout':
+        'This is taking longer than expected. Your booking may already be created: check My Bookings before trying again.',
     'svc_payment_not_completed':
         'Payment not completed. Your booking is saved: tap Pay to try again.',
     // Services hub
@@ -380,6 +382,8 @@ const servicesStrings = <String, Map<String, String>>{
         'Veuillez confirmer que vous remettrez une bouteille vide par recharge.',
     'gas_pay_cash': 'Espèces à la livraison',
     'gas_pay_cash_hint': "Payez le livreur à l'arrivée du gaz",
+    'svc_booking_timeout':
+        "Cela prend plus de temps que prévu. Votre réservation est peut-être déjà créée : vérifiez Mes réservations avant de réessayer.",
     'svc_payment_not_completed':
         "Paiement non finalisé. Votre réservation est enregistrée : appuyez sur Payer pour réessayer.",
     // Services hub
@@ -727,6 +731,8 @@ const servicesStrings = <String, Map<String, String>>{
     'gas_confirm_needed': 'يرجى تأكيد تسليم أسطوانة فارغة مقابل كل تعبئة.',
     'gas_pay_cash': 'الدفع نقدًا عند الاستلام',
     'gas_pay_cash_hint': 'ادفع للسائق عند وصول الغاز',
+    'svc_booking_timeout':
+        'يستغرق الأمر وقتًا أطول من المتوقع. ربما تم إنشاء حجزك بالفعل: تحقق من «حجوزاتي» قبل المحاولة مرة أخرى.',
     'svc_payment_not_completed':
         'لم يكتمل الدفع. تم حفظ حجزك: اضغط على «ادفع» للمحاولة مرة أخرى.',
     // Services hub
