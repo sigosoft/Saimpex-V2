@@ -3,8 +3,8 @@ import 'package:get/get.dart';
 
 import '../utils/app_fonts.dart';
 
-/// Centered dialog shown when adding an item from a different restaurant
-/// than the one already in the cart.
+/// Centered dialog shown when adding an item from a different store
+/// (restaurant, grocery, ...) than the one already in the cart.
 class ReplaceCartItemDialog extends StatelessWidget {
   final String currentCartRestaurant;
   final String newRestaurant;
@@ -31,11 +31,9 @@ class ReplaceCartItemDialog extends StatelessWidget {
     );
   }
 
-  String _displayName(String name) {
-    final trimmed = name.trim();
-    if (trimmed.toLowerCase().endsWith('restaurant')) return trimmed;
-    return 'core_replace_cart_restaurant_name'.trParams({'name': trimmed});
-  }
+  // The store's own name: it can be a restaurant, a grocery or any other
+  // store, so no "Restaurant" is added to it.
+  String _displayName(String name) => name.trim();
 
   @override
   Widget build(BuildContext context) {
