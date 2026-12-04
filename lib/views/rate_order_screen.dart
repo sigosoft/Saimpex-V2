@@ -25,6 +25,10 @@ class RateOrderScreen extends StatefulWidget {
   /// gas at home) hide the delivery card.
   final bool hasDelivery;
 
+  /// A grocery or local-store order: "Rate the store", without the food tags
+  /// (tasty food, portion).
+  final bool isStore;
+
   /// Home cleaning: the booking's assigned cleaner, rated separately.
   final Map<String, dynamic>? cleaner;
 
@@ -34,6 +38,7 @@ class RateOrderScreen extends StatefulWidget {
     this.orderId,
     this.isService = false,
     this.hasDelivery = true,
+    this.isStore = false,
     this.cleaner,
   });
 
@@ -228,6 +233,8 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
                     fallbackAsset: 'lib/assets/images/Food.png',
                     title: widget.isService
                         ? 'svc_rate_provider'.tr
+                        : widget.isStore
+                        ? 'orders_rate_store'.tr
                         : 'orders_rate_restaurant'.tr,
                     name: _vendorName,
                     rating: restaurantRating,
@@ -235,7 +242,9 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
                       setState(() => restaurantRating = value);
                     },
                     // Food tags (tasty, portion) don't fit a service.
-                    tags: widget.isService ? const [] : restaurantTags,
+                    tags: widget.isService || widget.isStore
+                        ? const []
+                        : restaurantTags,
                     selectedTags: selectedRestaurantTags,
                   ),
                   if (widget.cleaner != null) ...[

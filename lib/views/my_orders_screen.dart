@@ -493,7 +493,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         ] else if (delivered && !RatedOrders.contains(_orderId(order)))
           _buildOrderButton(
             text: 'orders_rate'.tr,
-            onTap: () => _rateOrder(_orderId(order)),
+            onTap: () => _rateOrder(_orderId(order), isStore: true),
           ),
       ],
     );
@@ -505,7 +505,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   /// Opens the rating form, unless the server already has this customer's
   /// rating for the order (rated earlier or on another phone): then it says
   /// so and the Rate button goes away.
-  Future<void> _rateOrder(int? orderId) async {
+  Future<void> _rateOrder(int? orderId, {bool isStore = false}) async {
     if (orderId != null && Get.isRegistered<OrderRepository>()) {
       try {
         final rating = await Get.find<OrderRepository>().rating(
@@ -542,7 +542,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     }
     if (!mounted) return;
     await Get.to(
-      () => RateOrderScreen(orderId: orderId, hasDelivery: !selfPickup),
+      () => RateOrderScreen(
+        orderId: orderId,
+        hasDelivery: !selfPickup,
+        isStore: isStore,
+      ),
     );
     if (mounted) setState(() {});
   }
