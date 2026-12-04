@@ -7,6 +7,7 @@ import '../../utils/api_language.dart';
 import '../../utils/toast_helper.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/item_notes.dart';
 /// Group id for the item's extras; the API gives extras no option_group_id.
 const int _extrasGroupId = -1;
 
@@ -450,6 +451,11 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
         if (_intOf(group['option_group_id']) == _extrasGroupId)
           ..._chosen(group),
     ];
+    // The note goes to the vendor and kitchen with the order (ItemNotes).
+    ItemNotes.add(
+      '${widget.food['title'] ?? widget.food['name'] ?? ''}',
+      _notesController.text,
+    );
     widget.onAddToCart(
       context,
       variantId: _intOf(_selectedVariant?['item_id']),

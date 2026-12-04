@@ -18,6 +18,7 @@ import '../../widgets/app_back_button.dart';
 import '../widgets/auto_slide_network_images.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/item_notes.dart';
 
 class GroceryDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> store;
@@ -2708,7 +2709,9 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                       ToastHelper.showError(error.message);
                                       return;
                                     }
-                                    // Shows the added amount at once; the server total replaces it below.
+                                    // The note goes to the vendor with the order (ItemNotes).
+                                  ItemNotes.add(title, notesController.text);
+                                  // Shows the added amount at once; the server total replaces it below.
                                     if (Get.isRegistered<HomeController>()) {
                                       Get.find<HomeController>()
                                               .cartAmount

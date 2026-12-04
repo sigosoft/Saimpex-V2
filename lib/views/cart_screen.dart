@@ -27,6 +27,7 @@ import 'widgets/coupons_sheet.dart';
 import 'pay_later_screen.dart';
 
 import '../utils/app_fonts.dart';
+import '../utils/item_notes.dart';
 
 class CartScreen extends StatefulWidget {
   final String? storeName;
@@ -631,7 +632,10 @@ class _CartScreenState extends State<CartScreen> {
     final location = SelectLocationController.selectedSubtitle.trim().isEmpty
         ? SelectLocationController.deliveryLabel.value
         : SelectLocationController.selectedSubtitle;
-    final note = _deliveryNoteController.text.trim();
+    // The order note plus the notes typed on the items still in the cart.
+    final note = ItemNotes.compose(_deliveryNoteController.text.trim(), [
+      for (final item in _apiItems) '${item['name'] ?? ''}',
+    ]);
     // Wallet (0) is paid from the wallet when the order is placed; Online (1)
     // opens the payment page; Cash on Delivery (2) is 1; Pay After Delivery
     // (3) is 4, which the server refuses when the customer can't use it.
@@ -747,6 +751,7 @@ class _CartScreenState extends State<CartScreen> {
     Map<String, dynamic> placed,
     int payable,
   ) async {
+    ItemNotes.clear(); // the order is placed: its notes went with it
     final checkoutMessage = '${placed['message'] ?? ''}'.trim();
     if (checkoutMessage.isNotEmpty) {
       showAppToast(checkoutMessage, backgroundColor: const Color(0xFFFF5216));
