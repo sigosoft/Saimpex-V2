@@ -9,6 +9,7 @@ import 'provider_services_mixin.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
+
 class CarWashProviderDetailScreen extends StatefulWidget {
   final Map<String, String> provider;
 
@@ -268,7 +269,14 @@ class _CarWashProviderDetailScreenState
     return GestureDetector(
       onTap: () => Get.to(
         () => ChatScreen(
-          restaurant: {'name': _name, 'title': _name, 'image': _banner},
+          // The vendor's id: without it the message reached no vendor while
+          // showing as sent here (HS-24).
+          restaurant: {
+            'vendor_id': providerCard['id'] ?? '',
+            'name': _name,
+            'title': _name,
+            'image': _banner,
+          },
         ),
       ),
       child: Container(

@@ -425,10 +425,13 @@ class _ChatScreenState extends State<ChatScreen> {
     final text = _textController.text.trim();
     if (text.isEmpty || _isSending) return;
 
+    final pending = _ChatMessage.text(
+      text: text,
+      time: _nowLabel(),
+      isMine: true,
+    );
     setState(() {
-      _messages.add(
-        _ChatMessage.text(text: text, time: _nowLabel(), isMine: true),
-      );
+      _messages.add(pending);
       _textController.clear();
       _isSending = true;
     });
@@ -449,6 +452,12 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     } catch (e) {
       if (!mounted) return;
+      // Not sent: take the bubble back and give the text back, so a failed
+      // message never looks delivered (HS-24: it stayed as if sent).
+      setState(() {
+        _messages.remove(pending);
+        if (_textController.text.isEmpty) _textController.text = text;
+      });
       final errorMsg = e is ApiException
           ? e.message
           : 'core_chat_send_failed'.tr;
