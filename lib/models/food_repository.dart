@@ -267,6 +267,10 @@ class FoodRepository {
       ),
       'isCancelled': isOrderCancelled(item['status'], statusText),
       'isDelivered': isOrderDelivered(item['status'], statusText),
+      // From the order list (backend: CustomerOrderFlags): what Reorder needs.
+      'vendorId': _asInt(item['vendor_id']),
+      'orderType': _asInt(item['order_type']),
+      'canReorder': _asInt(item['can_reorder']) == 1,
       'isSelfPickup':
           item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       'orderId': orderId,
