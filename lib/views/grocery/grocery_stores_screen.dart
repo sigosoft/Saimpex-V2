@@ -15,6 +15,7 @@ import '../../widgets/store_map_button.dart';
 import '../widgets/search_camera_button.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/store_labels.dart';
 class GroceryStoresScreen extends StatefulWidget {
   const GroceryStoresScreen({super.key});
 
@@ -861,7 +862,7 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'st_opens_at'.trParams({'time': opensAt}),
+                      'st_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
                       style: AppFonts.outfit(
                         color: Color(0xFFFFFCF8),
                         fontSize: 8,

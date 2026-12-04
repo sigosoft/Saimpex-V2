@@ -35,6 +35,7 @@ import 'water/water_supplier_details_screen.dart';
 import '../utils/app_fonts.dart';
 import '../utils/reorder.dart';
 import 'widgets/rating_offer_badges.dart';
+import '../utils/store_labels.dart';
 
 class HomeScreen extends StatelessWidget {
   final bool showBottomNav;
@@ -1316,7 +1317,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'core_home_opens_at'.trParams({'time': opensAt}),
+                      'core_home_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,

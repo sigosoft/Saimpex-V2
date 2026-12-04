@@ -24,6 +24,7 @@ import '../select_location_screen.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../utils/wallet_chip.dart';
+import '../../utils/store_labels.dart';
 
 class PharmacyScreen extends StatefulWidget {
   const PharmacyScreen({super.key});
@@ -1121,7 +1122,7 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'pw_opens_at'.trParams({'time': opensAt}),
+                      'pw_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,
