@@ -28,6 +28,7 @@ Future<void> showFoodItemCustomizeSheet({
     required String portion,
     required int price,
     required int quantity,
+    String? itemNote,
   })
   onAddToCart,
 }) {
@@ -274,6 +275,7 @@ class _FoodItemCustomizeSheet extends StatefulWidget {
     required String portion,
     required int price,
     required int quantity,
+    String? itemNote,
   })
   onAddToCart;
 
@@ -472,6 +474,8 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
         portion: _variantLabel(_selectedVariant),
         price: _unitPrice,
         quantity: _quantity,
+        // "Add Order Notes" for this dish, for the kitchen (BUG-002, backend #192).
+        itemNote: _qtyNoteController.text.trim(),
       );
     } finally {
       if (mounted) setState(() => _adding = false);
