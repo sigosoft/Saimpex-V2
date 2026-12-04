@@ -1030,3 +1030,13 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - Dart-only fix later: `shorebird patch android --release-version=2.0.0+14 --flutter-version=3.44.2`. Native code, plugins, assets or Android settings still need a new Play upload (new versionCode + new `shorebird release`).
 - Patches download in the background on launch and apply on the next start (`auto_update` default).
 - Published to Shorebird 3 Dec, 09:38 (release id 1037058, android active). Not yet uploaded to Play.
+
+### HS-04: Mauritania time everywhere (3 Dec) (`fix/mauritania-time`, [PR #73](https://github.com/sigosoft/Saimpex-V2/pull/73))
+- **Why:** the app showed server times (GMT, which is Mauritania time) in the phone's zone, so a phone on India time showed orders and bookings 5h30 off from the vendor app and admin (Asana HS-04). Worse, a pre-order picked for "8-10 AM" was sent as `08:00+05:30`, i.e. 02:30 in Nouakchott.
+- **Now:** every time is Mauritania time (`lib/utils/mauritania_time.dart`: `toMauritaniaTime`, `parseMauritaniaTime`, `mauritaniaNow`, `mauritaniaToday`). This is the same rule as the vendor app (sigosoft/Saimpex_vendor-App#154). **It replaces the "phone's time zone" behaviour of the 11 Nov order-step and laundry-window notes above.**
+- **Covers:**
+  - chat, messages, AI chat, wallet, pay later;
+  - booking detail and windows, pre-order banner, prescription expiry;
+  - "today" in the car wash / home cleaning / laundry slot sheets, laundry estimate, gas, water subscription;
+  - the pre-order window and slots (`scheduled_for` is sent with `+00:00`).
+- **Checks:** `flutter analyze --no-pub` shows no new issues. `test/mauritania_time_test.dart` has 3 tests, all passing. The debug build was installed on the M11 (phone on IST); the on-screen check is still to do.
