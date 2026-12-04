@@ -256,11 +256,18 @@ class OrderRepository {
   Future<String> cancelOrder({
     required int orderId,
     required String language,
+    // The reason the customer picked (max 255), kept in the timeline (#177).
+    String? reason,
   }) async {
+    final trimmed = reason?.trim() ?? '';
     final envelope = await _send(
       () => _client.dio.post(
         ApiConstants.cancelOrder,
-        data: {'order_id': '$orderId'},
+        data: {
+          'order_id': '$orderId',
+          if (trimmed.isNotEmpty)
+            'reason': trimmed.length > 255 ? trimmed.substring(0, 255) : trimmed,
+        },
         options: Options(contentType: Headers.jsonContentType),
       ),
       language,

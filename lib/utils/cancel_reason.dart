@@ -10,6 +10,14 @@ String cancelReasonLabel(String? remark) {
   if (lower.isEmpty || lower == 'null' || lower == 'order cancelled') {
     return '';
   }
+  // The reasons the customer picks in the cancel sheet are saved in English.
+  if (lower == 'changed my mind') return 'core_cancel_reason_changed_mind'.tr;
+  if (lower == 'found a better price') {
+    return 'core_cancel_reason_better_price'.tr;
+  }
+  if (lower == 'wait time too long') {
+    return 'core_cancel_reason_wait_too_long'.tr;
+  }
   if (lower.contains('not accepted by vendor')) {
     return 'core_cancel_not_accepted'.tr;
   }
