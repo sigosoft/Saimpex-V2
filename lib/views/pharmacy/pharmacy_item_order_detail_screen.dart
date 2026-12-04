@@ -265,25 +265,41 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
                 ),
               ),
             ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: isDelivery
-                    ? Row(
-                        children: [
-                          Expanded(child: _buildCancelButton(context)),
-                          const SizedBox(width: 12),
-                          Expanded(child: _buildTrackButton()),
-                        ],
-                      )
-                    : _buildCancelButton(context),
+            // The server refuses a cancel once the order is picked up (7+),
+            // delivered or cancelled, so the button is hidden from then on;
+            // Track goes too when the order is finished.
+            if (_canCancel || (isDelivery && _canTrack))
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: _buildActions(context),
+                ),
               ),
-            ),
           ],
         ),
       ),
     );
+  }
+
+  bool get _canCancel => order == null || order!.status < 7;
+  bool get _canTrack => order == null || !order!.isFinished;
+
+  Widget _buildActions(BuildContext context) {
+    final cancel = _canCancel;
+    final track = isDelivery && _canTrack;
+    if (cancel && track) {
+      return Row(
+        children: [
+          Expanded(child: _buildCancelButton(context)),
+          const SizedBox(width: 12),
+          Expanded(child: _buildTrackButton()),
+        ],
+      );
+    }
+    if (cancel) return _buildCancelButton(context);
+    if (track) return _buildTrackButton();
+    return const SizedBox.shrink();
   }
 
   Widget _buildCancelButton(BuildContext context) {
