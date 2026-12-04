@@ -71,10 +71,12 @@ String readableDateTime(Object? raw) {
 
 /// An ISO 8601 time with an offset ("2026-11-03T10:00:00+00:00") in the
 /// phone's time zone, shown like [readableDateTime]; '' when it isn't a time.
-String readableIsoTime(Object? raw) {
+String readableIsoTime(Object? raw, {bool utc = false}) {
   final time = DateTime.tryParse('${raw ?? ''}'.trim());
   if (time == null) return '';
-  return readableDateTime(time.toLocal().toIso8601String());
+  // [utc]: Mauritania time (UTC), whatever the phone's time zone is.
+  final shown = utc ? time.toUtc() : time.toLocal();
+  return readableDateTime(shown.toIso8601String());
 }
 
 // Left-to-right isolate around a time range (U+2066 … U+2069).
@@ -88,15 +90,16 @@ String readableWindow(Object? window) {
   if (window is! Map) return '';
   final start = DateTime.tryParse('${window['start_iso'] ?? ''}'.trim());
   if (start == null) return '';
-  final from = readableIsoTime(window['start_iso']);
+  // Booking slots are shown in Mauritania time (UTC), not the phone's zone.
+  final from = readableIsoTime(window['start_iso'], utc: true);
   final end = DateTime.tryParse('${window['end_iso'] ?? ''}'.trim());
   if (end == null) return '$_lri$from$_pdi';
-  final localStart = start.toLocal();
-  final localEnd = end.toLocal();
+  final localStart = start.toUtc();
+  final localEnd = end.toUtc();
   final sameDay = localStart.year == localEnd.year &&
       localStart.month == localEnd.month &&
       localStart.day == localEnd.day;
-  final to = readableIsoTime(window['end_iso']);
+  final to = readableIsoTime(window['end_iso'], utc: true);
   // Kept left to right (Unicode isolate): in Arabic the times and "–" were
   // reordered ("PM – 04:00 PM 02:00").
   return '$_lri$from – ${sameDay ? to.split(', ').last : to}$_pdi';

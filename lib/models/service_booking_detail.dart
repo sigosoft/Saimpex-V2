@@ -144,7 +144,9 @@ String formatServiceTime(String value) {
     'Nov',
     'Dec',
   ];
-  final local = time.isUtc ? time.toLocal() : time;
+  // Mauritania time (UTC) whatever the phone's zone: a time with an offset is
+  // already UTC here, and one without is the server's own clock time.
+  final local = time;
   final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
   final minute = local.minute.toString().padLeft(2, '0');
   final period = local.hour < 12 ? 'AM' : 'PM';
