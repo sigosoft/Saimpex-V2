@@ -876,8 +876,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       showPrescription:
           order['isPrescription'] == true &&
           '${order['fileName'] ?? ''}'.isNotEmpty,
+      // No Track on a delivered or cancelled order, nor on a prescription.
       showTrack:
-          order['isCancelled'] != true && order['isPrescription'] != true,
+          order['isCancelled'] != true &&
+          order['isDelivered'] != true &&
+          order['isPrescription'] != true,
     );
   }
 
