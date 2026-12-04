@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../utils/app_fonts.dart';
+import 'service_booking_submit.dart';
+
 class CarWashChooseSlotSheet extends StatefulWidget {
   const CarWashChooseSlotSheet({super.key});
 
@@ -61,7 +63,7 @@ class _CarWashChooseSlotSheetState extends State<CarWashChooseSlotSheet> {
   @override
   void initState() {
     super.initState();
-    final today = DateTime.now();
+    final today = mauritaniaNow();
     final start = DateTime(today.year, today.month, today.day);
     _dates = List.generate(14, (i) => start.add(Duration(days: i)));
   }
@@ -373,44 +375,53 @@ class _CarWashChooseSlotSheetState extends State<CarWashChooseSlotSheet> {
 
   Widget _timeChip(int index) {
     final selected = _selectedSlotIndex == index;
-    return GestureDetector(
-      onTap: () => setState(() {
-        _selectedSlotIndex = index;
-        _warningMessage = null;
-      }),
-      child: Container(
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(
-            color: selected ? const Color(0xFFFF5216) : const Color(0xFFE8E4E0),
-            width: selected ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.access_time_rounded,
-              color: Color(0xFFFF5216),
-              size: 16,
+    // A slot that has already started in Mauritania time can't be booked.
+    final passed = serviceSlotPassed(_dates[_selectedDateIndex], _slots[index]);
+    return Opacity(
+      opacity: passed ? 0.4 : 1,
+      child: GestureDetector(
+        onTap: passed
+            ? null
+            : () => setState(() {
+                _selectedSlotIndex = index;
+                _warningMessage = null;
+              }),
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(
+              color: selected
+                  ? const Color(0xFFFF5216)
+                  : const Color(0xFFE8E4E0),
+              width: selected ? 1.5 : 1,
             ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                _slots[index],
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppFonts.outfit(
-                  color: const Color(0xFF1A1A1A),
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.access_time_rounded,
+                color: Color(0xFFFF5216),
+                size: 16,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  _slots[index],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF1A1A1A),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
