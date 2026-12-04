@@ -10,6 +10,7 @@ import 'car_wash_choose_slot_sheet.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
+
 class _VehicleWashConfig {
   int selectedService = 0;
   final Set<int> selectedAddons = {};
@@ -361,12 +362,15 @@ class _CarWashChooseWashServicesScreenState
             if (i > 0) const SizedBox(height: 10),
             _buildServiceCard(vehicle, config, i),
           ],
-          const SizedBox(height: 18),
-          _sectionTitle('svc_addon_services'.tr),
-          const SizedBox(height: 10),
-          for (var i = 0; i < _addons.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            _buildAddonCard(config, i),
+          // The heading only shows when the provider has add-ons to list.
+          if (_addons.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            _sectionTitle('svc_addon_services'.tr),
+            const SizedBox(height: 10),
+            for (var i = 0; i < _addons.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              _buildAddonCard(config, i),
+            ],
           ],
           const SizedBox(height: 18),
           _sectionTitle('svc_special_notes'.tr),
