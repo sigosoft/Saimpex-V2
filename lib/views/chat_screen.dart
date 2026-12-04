@@ -141,7 +141,8 @@ class _ChatScreenState extends State<ChatScreen> {
   String _formatTimestamp(dynamic raw) {
     if (raw == null) return _nowLabel();
     try {
-      final dt = DateTime.parse(raw.toString()).toLocal();
+      // Mauritania time (UTC), as bookings and orders show it.
+      final dt = DateTime.parse(raw.toString()).toUtc();
       final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
       final minute = dt.minute.toString().padLeft(2, '0');
       final period = dt.hour >= 12 ? 'PM' : 'AM';
