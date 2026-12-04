@@ -232,6 +232,15 @@ class PushNotifications {
           ),
         );
         return;
+      case 7 || 8 || 9 || 10:
+        // Service bookings (laundry, car wash, home cleaning, gas) are listed
+        // on the Bookings tab, not on Orders.
+        if (Get.isRegistered<HomeController>()) {
+          Get.find<HomeController>().selectNavigation(
+            HomeController.navBookings,
+          );
+        }
+        return;
     }
     if (Get.isRegistered<HomeController>()) {
       Get.find<HomeController>().selectNavigation(HomeController.navOrders);
