@@ -1,6 +1,7 @@
 import 'dart:io';
 import '../../widgets/app_back_button.dart';
 import '../widgets/country_code_picker.dart';
+import '../../constants/country_codes.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -59,6 +60,13 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
         : null;
     if (user != null && user.mobile.trim().isNotEmpty) {
       contactController.text = user.mobile.trim();
+      // With the country code of that number, not always +222 (a +91 account
+      // got '+222 8113005545').
+      final code = user.countryCode?.trim() ?? '';
+      if (code.isNotEmpty) {
+        countryCode = code.startsWith('+') ? code : '+$code';
+        countryFlag = flagForCountryCode(countryCode);
+      }
     }
     _loadPharmacies();
   }
@@ -655,7 +663,8 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['pdf'],
+        // The form says JPG, PNG and PDF (the server takes 10 MB each).
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
         allowMultiple: false,
         withData: true,
       );
@@ -681,9 +690,11 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
       setState(() {
         uploadedPath = path;
         uploadedLabel = name;
-        uploadedIsImage = false;
+        uploadedIsImage = !name.toLowerCase().endsWith('.pdf');
       });
-      _showToast('pw_pdf_uploaded'.tr);
+      _showToast(
+        uploadedIsImage ? 'pw_image_uploaded'.tr : 'pw_pdf_uploaded'.tr,
+      );
     } catch (_) {
       _showToast('pw_file_picker_restart'.tr, isError: true);
     } finally {
