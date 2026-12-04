@@ -324,6 +324,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_otp_continue': 'Continue',
     'core_otp_enter_code': 'Please enter the 6-digit verification code',
     'core_otp_not_received': 'Didn\'t receive the code?',
+    'core_otp_resent': 'A new code was sent to @number.',
     'core_otp_phone_missing': 'Phone number is missing. Go back and try again.',
     'core_otp_resend': 'Resend Code',
     'core_otp_resend_in': 'Resend Code (@time)',
@@ -840,6 +841,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_otp_enter_code':
         'Veuillez saisir le code de vérification à 6 chiffres',
     'core_otp_not_received': 'Vous n\'avez pas reçu le code ?',
+    'core_otp_resent': 'Un nouveau code a été envoyé au @number.',
     'core_otp_phone_missing':
         'Numéro de téléphone manquant. Revenez en arrière et réessayez.',
     'core_otp_resend': 'Renvoyer le code',
@@ -1343,6 +1345,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_otp_continue': 'متابعة',
     'core_otp_enter_code': 'يرجى إدخال رمز التحقق المكون من 6 أرقام',
     'core_otp_not_received': 'لم يصلك الرمز؟',
+    'core_otp_resent': 'تم إرسال رمز جديد إلى @number.',
     'core_otp_phone_missing': 'رقم الهاتف غير موجود. ارجع وحاول مرة أخرى.',
     'core_otp_resend': 'إعادة إرسال الرمز',
     'core_otp_resend_in': 'إعادة إرسال الرمز (@time)',

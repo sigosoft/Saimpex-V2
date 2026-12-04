@@ -103,7 +103,13 @@ class OtpController extends GetxController {
       }
       focusNodes.first.requestFocus();
       startTimer();
-      showAppToast(message, backgroundColor: AppColors.primaryOrange);
+      // Say a new code went out (the server's message can be empty).
+      showAppToast(
+        message.trim().isEmpty
+            ? 'core_otp_resent'.trParams({'number': args.displayNumber})
+            : message,
+        backgroundColor: AppColors.primaryOrange,
+      );
     } on ApiException catch (error) {
       showAppToast(error.message);
     } finally {
