@@ -391,6 +391,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_rewards_earned_mru': 'Earned MRU',
     'core_rewards_enter_code_title': 'Enter a referral code',
     'core_rewards_have_code': 'Have a referral code? Enter it',
+    'core_rewards_code_copied': 'Referral code copied.',
     'core_rewards_invite_copied': 'Invite copied. Paste it to your friends.',
     'core_rewards_invite_earn': 'Invite & Earn',
     'core_rewards_invite_message':
@@ -909,6 +910,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_rewards_earned_mru': 'MRU gagnés',
     'core_rewards_enter_code_title': 'Saisir un code de parrainage',
     'core_rewards_have_code': 'Vous avez un code de parrainage ? Saisissez-le',
+    'core_rewards_code_copied': 'Code de parrainage copié.',
     'core_rewards_invite_copied':
         'Invitation copiée. Collez-la dans un message à vos amis.',
     'core_rewards_invite_earn': 'Invitez et gagnez',
@@ -1408,6 +1410,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_rewards_earned_mru': 'أوقية مكتسبة',
     'core_rewards_enter_code_title': 'أدخل رمز الإحالة',
     'core_rewards_have_code': 'لديك رمز إحالة؟ أدخله',
+    'core_rewards_code_copied': 'تم نسخ رمز الإحالة.',
     'core_rewards_invite_copied': 'تم نسخ الدعوة. الصقها وأرسلها إلى أصدقائك.',
     'core_rewards_invite_earn': 'ادعُ واربح',
     'core_rewards_invite_message':
