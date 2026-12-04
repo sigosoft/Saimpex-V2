@@ -15,3 +15,18 @@ String orderStatusLabel(
       ? 'core_status_$code'.tr
       : fallback;
 }
+
+/// True only for a delivered order (status 9). The numeric status decides; the
+/// text is a fallback and must not match "Out for delivery" / "On the way".
+bool isOrderDelivered(Object? status, String statusText) {
+  final code = int.tryParse('${status ?? ''}');
+  if (code != null) return code == 9;
+  return statusText.toLowerCase().contains('delivered');
+}
+
+/// True for a cancelled order (status 10), by number first, then by text.
+bool isOrderCancelled(Object? status, String statusText) {
+  final code = int.tryParse('${status ?? ''}');
+  if (code != null) return code == 10;
+  return statusText.toLowerCase().contains('cancel');
+}
