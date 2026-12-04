@@ -25,6 +25,10 @@ class LoginScreen extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: AppColors.backgroundDark,
+        // The form pads its own bottom by the keyboard height. Letting the
+        // Scaffold shrink the body too moved the background and sheet every
+        // time the keyboard opened or closed, and counted the keyboard twice.
+        resizeToAvoidBottomInset: false,
         body: orientation == Orientation.portrait
             ? _buildPortraitLayout(context, controller)
             : _buildLandscapeLayout(context, controller),
@@ -214,7 +218,12 @@ class LoginScreen extends StatelessWidget {
             child: SafeArea(
               left: false,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(32),
+                padding: EdgeInsets.fromLTRB(
+                  32,
+                  32,
+                  32,
+                  32 + MediaQuery.of(context).viewInsets.bottom,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
