@@ -357,7 +357,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_redeem_reward_value': 'REWARD VALUE',
     'core_redeem_whats_inside': 'What\'s inside',
     'core_replace_cart_body':
-        'Your cart has dishes from @from. Do you want to replace them with dishes from @to?',
+        'Your cart has items from @from. Do you want to replace them with items from @to?',
     'core_replace_cart_no': 'No',
     'core_replace_cart_restaurant_name': '@name Restaurant',
     'core_replace_cart_title': 'Replace cart item?',
@@ -877,7 +877,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_redeem_reward_value': 'VALEUR DE LA RÉCOMPENSE',
     'core_redeem_whats_inside': 'Contenu',
     'core_replace_cart_body':
-        'Votre panier contient des plats de @from. Voulez-vous les remplacer par des plats de @to ?',
+        'Votre panier contient des articles de @from. Voulez-vous les remplacer par des articles de @to ?',
     'core_replace_cart_no': 'Non',
     'core_replace_cart_restaurant_name': 'Restaurant @name',
     'core_replace_cart_title': 'Remplacer le panier ?',
@@ -1378,7 +1378,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_redeem_reward_value': 'قيمة المكافأة',
     'core_redeem_whats_inside': 'المحتويات',
     'core_replace_cart_body':
-        'سلتك تحتوي على أطباق من @from. هل تريد استبدالها بأطباق من @to؟',
+        'سلتك تحتوي على منتجات من @from. هل تريد استبدالها بمنتجات من @to؟',
     'core_replace_cart_no': 'لا',
     'core_replace_cart_restaurant_name': 'مطعم @name',
     'core_replace_cart_title': 'استبدال محتوى السلة؟',
