@@ -560,7 +560,8 @@ class _GroceryScreenState extends State<GroceryScreen> {
         ],
       ),
       child: SizedBox(
-        height: 86,
+        // Tall enough for a two-line label ("Fruits & Vegetables").
+        height: 100,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
@@ -657,9 +658,12 @@ class _GroceryScreenState extends State<GroceryScreen> {
                                 ? 'st_all'.tr
                                 : (sub['label'] ?? '').toString(),
                             textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.visible,
+                            // Two lines so a name like "Fruits & Vegetables" is
+                            // shown in full instead of being cut at "Fruits &".
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: AppFonts.outfit(
+                              height: 1.15,
                               color: isSelected
                                   ? const Color(0xFFFF5216)
                                   : const Color(0xFF3A312C),

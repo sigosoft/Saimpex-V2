@@ -716,16 +716,20 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
                     alignment: Alignment.bottomCenter,
                     // One line at a fixed height, so the name stays below
                     // the picture in every language (Cairo is taller).
-                    child: Text(
-                      cat['label']?.toString() ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: AppFonts.outfit(
-                        color: isAll ? Colors.white : const Color(0xFF2C2520),
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        height: 1.2,
+                    // Scaled down to fit when long ("Prescription Medicines"),
+                    // so the whole name shows instead of "Prescription Medi...".
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        cat['label']?.toString() ?? '',
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        style: AppFonts.outfit(
+                          color: isAll ? Colors.white : const Color(0xFF2C2520),
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          height: 1.2,
+                        ),
                       ),
                     ),
                   ),
@@ -1122,7 +1126,9 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'pw_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
+                      'pw_opens_at'.trParams({
+                        'time': openingTimeLabel(opensAt),
+                      }),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,
