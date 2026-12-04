@@ -19,6 +19,7 @@ import '../widgets/search_camera_button.dart';
 import '../../utils/app_fonts.dart';
 import '../../utils/wallet_chip.dart';
 import '../../utils/store_labels.dart';
+
 class LocalStoreScreen extends StatefulWidget {
   const LocalStoreScreen({super.key});
 
@@ -108,6 +109,8 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
   ];
 
   List<Map<String, dynamic>> nearbyStores = const [];
+  // "See All" next to Local Stores Nearby jumps to the full list below.
+  final _browseAllKey = GlobalKey();
   List<Map<String, dynamic>> allStores = const [];
   bool _storesLoading = true;
 
@@ -645,7 +648,19 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                const SeeAllButton(),
+                                SeeAllButton(
+                                  onTap: () {
+                                    final target = _browseAllKey.currentContext;
+                                    if (target == null) return;
+                                    Scrollable.ensureVisible(
+                                      target,
+                                      duration: const Duration(
+                                        milliseconds: 350,
+                                      ),
+                                      curve: Curves.easeOut,
+                                    );
+                                  },
+                                ),
                               ],
                             ),
                           ),
@@ -673,6 +688,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
 
                           // 7. "Browse All Stores" Header
                           Padding(
+                            key: _browseAllKey,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1086,7 +1102,9 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'st_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
+                      'st_opens_at'.trParams({
+                        'time': openingTimeLabel(opensAt),
+                      }),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,
