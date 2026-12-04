@@ -207,7 +207,7 @@ const ordersStrings = <String, Map<String, String>>{
     'orders_day_sat': 'Sat',
     'orders_day_sun': 'Sun',
     'orders_slot_8_10': '8-10 AM',
-    'orders_slot_10_12': '10-12 PM',
+    'orders_slot_10_12': '10 AM-12 PM',
     'orders_slot_2_4': '2-4 PM',
     'orders_slot_4_6': '4-6 PM',
     'orders_slot_6_8': '6-8 PM',
