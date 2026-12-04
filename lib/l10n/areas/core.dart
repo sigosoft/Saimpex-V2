@@ -74,6 +74,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_reason_changed_mind': 'Changed my mind',
     'core_cancel_reason_other': 'Other',
     'core_cancel_reason_wait_too_long': 'Wait time too long',
+    'core_cancel_other_hint': 'Tell us why you are cancelling',
+    'core_cancel_other_required': 'Please write a few words about the reason',
     'core_cancel_select_reason': 'Please select a reason to cancel',
     'core_cancelled_back_home': 'Back to Home',
     'core_cancelled_message':
@@ -580,6 +582,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_reason_changed_mind': 'J\'ai changé d\'avis',
     'core_cancel_reason_other': 'Autre',
     'core_cancel_reason_wait_too_long': 'Temps d\'attente trop long',
+    'core_cancel_other_hint': 'Dites-nous pourquoi vous annulez',
+    'core_cancel_other_required': 'Veuillez écrire quelques mots sur le motif',
     'core_cancel_select_reason': 'Veuillez choisir un motif d\'annulation',
     'core_cancelled_back_home': 'Retour à l\'accueil',
     'core_cancelled_message':
@@ -1101,6 +1105,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_reason_changed_mind': 'غيّرت رأيي',
     'core_cancel_reason_other': 'سبب آخر',
     'core_cancel_reason_wait_too_long': 'وقت الانتظار طويل جدًا',
+    'core_cancel_other_hint': 'أخبرنا لماذا تلغي الطلب',
+    'core_cancel_other_required': 'يرجى كتابة بضع كلمات عن السبب',
     'core_cancel_select_reason': 'يرجى اختيار سبب الإلغاء',
     'core_cancelled_back_home': 'العودة إلى الرئيسية',
     'core_cancelled_message':

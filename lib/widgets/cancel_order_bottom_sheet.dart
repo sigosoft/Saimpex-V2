@@ -23,12 +23,22 @@ void showCancelOrderBottomSheet(
 }) {
   int selectedReasonIndex = -1;
   var cancelling = false;
+  final otherController = TextEditingController();
   const cancelReasons = [
     'core_cancel_reason_changed_mind',
     'core_cancel_reason_better_price',
     'core_cancel_reason_wait_too_long',
     'core_cancel_reason_other',
   ];
+  // What is saved with the cancellation (read by Admin and shown back in
+  // the app's language by cancelReasonLabel); "Other" sends the typed text.
+  const reasonTexts = [
+    'Changed my mind',
+    'Found a better price',
+    'Wait time too long',
+    '',
+  ];
+  const otherIndex = 3;
 
   showModalBottomSheet(
     context: context,
@@ -40,7 +50,10 @@ void showCancelOrderBottomSheet(
           final bottomPad = MediaQuery.viewPaddingOf(context).bottom;
 
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 0),
+            // Lifts the sheet above the keyboard while typing the reason.
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -197,6 +210,34 @@ void showCancelOrderBottomSheet(
                                 );
                               },
                             ),
+                            if (selectedReasonIndex == otherIndex) ...[
+                              const SizedBox(height: 12),
+                              TextField(
+                                controller: otherController,
+                                maxLength: 255,
+                                maxLines: 3,
+                                minLines: 2,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                style: AppFonts.outfit(
+                                  color: const Color(0xFF2C2520),
+                                  fontSize: 14,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'core_cancel_other_hint'.tr,
+                                  hintStyle: AppFonts.outfit(
+                                    color: const Color(0xFFA59A94),
+                                    fontSize: 13,
+                                  ),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 20),
                             Row(
                               children: [
@@ -263,6 +304,20 @@ void showCancelOrderBottomSheet(
                                             );
                                             return;
                                           }
+                                          final reason =
+                                              selectedReasonIndex == otherIndex
+                                              ? otherController.text.trim()
+                                              : reasonTexts[selectedReasonIndex];
+                                          // "Other" needs a few words.
+                                          if (reason.isEmpty) {
+                                            showAppToast(
+                                              'core_cancel_other_required'.tr,
+                                              backgroundColor: const Color(
+                                                0xFFEF4444,
+                                              ),
+                                            );
+                                            return;
+                                          }
                                           setModalState(
                                             () => cancelling = true,
                                           );
@@ -270,6 +325,7 @@ void showCancelOrderBottomSheet(
                                               await (onConfirm ??
                                                   () => _cancelOrderById(
                                                     apiOrderId,
+                                                    reason,
                                                   ))();
                                           if (!context.mounted) return;
                                           setModalState(
@@ -333,7 +389,7 @@ void showCancelOrderBottomSheet(
   );
 }
 
-Future<bool> _cancelOrderById(int? orderId) async {
+Future<bool> _cancelOrderById(int? orderId, String reason) async {
   if (orderId == null || orderId < 1 || !Get.isRegistered<OrderRepository>()) {
     showAppToast(
       'core_cancel_order_unavailable'.tr,
@@ -347,6 +403,7 @@ Future<bool> _cancelOrderById(int? orderId) async {
     await Get.find<OrderRepository>().cancelOrder(
       orderId: orderId,
       language: apiLanguageCode(),
+      reason: reason,
     );
     return true;
   } on ApiException catch (error) {
