@@ -79,6 +79,18 @@ String readableIsoTime(Object? raw, {bool utc = false}) {
   return readableDateTime(shown.toIso8601String());
 }
 
+/// The "opens at" text of a closed store. The API sends a clock time
+/// ("10 AM") or, for a store closed until another day, an ISO time such as
+/// "2026-12-03T00:00:00+00:00": that one is shown as "03 Dec 2026, 12:00 AM" in
+/// Mauritania time (UTC) instead of the raw text. Anything else is unchanged.
+String openingTimeLabel(String raw) {
+  final text = raw.trim();
+  if (!RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(text)) return text;
+  final time = DateTime.tryParse(text);
+  if (time == null) return text;
+  return readableDateTime(time.toUtc().toIso8601String());
+}
+
 // Left-to-right isolate around a time range (U+2066 … U+2069).
 final _lri = String.fromCharCode(0x2066);
 final _pdi = String.fromCharCode(0x2069);

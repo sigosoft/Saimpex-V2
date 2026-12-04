@@ -18,6 +18,7 @@ import 'store_map_screen.dart';
 import 'under_30_min_screen.dart';
 
 import '../utils/app_fonts.dart';
+import '../utils/store_labels.dart';
 
 class CategoryScreen extends StatefulWidget {
   final String categoryName;
@@ -1303,7 +1304,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'core_category_opens_at'.trParams({'time': opensAt}),
+                      'core_category_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,

@@ -20,6 +20,7 @@ import '../../utils/toast_helper.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../utils/wallet_chip.dart';
+import '../../utils/store_labels.dart';
 
 class WaterScreen extends StatefulWidget {
   const WaterScreen({super.key});
@@ -1128,7 +1129,7 @@ class _WaterScreenState extends State<WaterScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'pw_opens_at'.trParams({'time': opensAt}),
+                      'pw_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,

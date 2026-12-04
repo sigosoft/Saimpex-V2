@@ -1086,7 +1086,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'st_opens_at'.trParams({'time': opensAt}),
+                      'st_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,
