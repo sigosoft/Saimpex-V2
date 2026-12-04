@@ -54,6 +54,8 @@ class CourierRepository {
     required String language,
     String packageSize = '',
     String packageDescription = '',
+    // ISO 8601 with offset, inside GET preorder/window (#184); null = now.
+    String? scheduledFor,
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
@@ -65,6 +67,7 @@ class CourierRepository {
           'payment_type': paymentType,
           'pickup': pickup.toJson(),
           'dropoff': dropoff.toJson(),
+          'scheduled_for': ?scheduledFor,
         },
         options: Options(contentType: Headers.jsonContentType),
       ),
