@@ -1154,14 +1154,22 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                restaurantName,
-                style: AppFonts.outfit(
-                  color: const Color(0xFF2C2520),
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
+              // Expanded: a long name or address wraps inside the card (two
+              // lines, then "...") instead of running past the screen edge
+              // and pushing the status badge out.
+              Expanded(
+                child: Text(
+                  restaurantName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF2C2520),
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
