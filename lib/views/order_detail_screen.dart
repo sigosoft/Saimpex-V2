@@ -38,6 +38,9 @@ class OrderDetailScreen extends StatelessWidget {
     final status = int.tryParse('${detail['status'] ?? ''}');
     final isCancelled = status == 10;
     final isFinished = status == 9 || isCancelled;
+    // The backend refuses a cancel once the driver has picked the order up
+    // (status 7 or later), so the button is hidden from that point.
+    final canCancel = status == null || status < 7;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -471,6 +474,8 @@ class OrderDetailScreen extends StatelessWidget {
                     // None once the order is delivered or cancelled.
                     if (isFinished)
                       const SizedBox.shrink()
+                    else if (isSelfPickup && !canCancel)
+                      const SizedBox.shrink()
                     else if (isSelfPickup)
                       GestureDetector(
                         onTap: () {
@@ -502,35 +507,37 @@ class OrderDetailScreen extends StatelessWidget {
                     else
                       Row(
                         children: [
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                showCancelOrderBottomSheet(
-                                  context,
-                                  orderId: orderId,
-                                  apiOrderId: apiOrderId,
-                                  paid: _paid,
-                                );
-                              },
-                              child: Container(
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF6ECE5),
-                                  borderRadius: BorderRadius.circular(24),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  'cancel'.tr,
-                                  style: AppFonts.outfit(
-                                    color: const Color(0xFF2C2520),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
+                          if (canCancel) ...[
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () {
+                                  showCancelOrderBottomSheet(
+                                    context,
+                                    orderId: orderId,
+                                    apiOrderId: apiOrderId,
+                                    paid: _paid,
+                                  );
+                                },
+                                child: Container(
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF6ECE5),
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    'cancel'.tr,
+                                    style: AppFonts.outfit(
+                                      color: const Color(0xFF2C2520),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 14),
+                            const SizedBox(width: 14),
+                          ],
                           Expanded(
                             child: GestureDetector(
                               onTap: () {
