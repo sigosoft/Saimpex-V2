@@ -87,7 +87,7 @@ class _PharmacyTrackOrderScreenState extends State<PharmacyTrackOrderScreen>
       _polylines = {
         Polyline(
           polylineId: const PolylineId('delivery_route'),
-          points: _curvedRoute(pharmacyLoc, riderLoc, homeLoc),
+          points: routePoints(_curvedRoute(pharmacyLoc, riderLoc, homeLoc)),
           color: const Color(0xFF3E342F),
           width: 4,
           geodesic: false,

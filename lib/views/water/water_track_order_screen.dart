@@ -101,7 +101,7 @@ class _WaterTrackOrderScreenState extends State<WaterTrackOrderScreen>
       _polylines = {
         Polyline(
           polylineId: const PolylineId('delivery_route'),
-          points: _curvedRoute(storeLoc, riderLoc, homeLoc),
+          points: routePoints(_curvedRoute(storeLoc, riderLoc, homeLoc)),
           color: const Color(0xFF3E342F),
           width: 4,
           geodesic: false,

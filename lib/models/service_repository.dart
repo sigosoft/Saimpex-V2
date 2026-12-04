@@ -202,6 +202,10 @@ class ServiceRepository {
           });
     return {
       'id': text(row['id']),
+      // For "Get Directions" (the provider list sends them).
+      'latitude': text(row['latitude']),
+      'longitude': text(row['longitude']),
+      'address': text(row['address']),
       'name': text(row['name']).isEmpty ? 'Provider' : text(row['name']),
       'rating': rating > 0 ? rating.toStringAsFixed(1) : 'core_new'.tr,
       'distance': distance,

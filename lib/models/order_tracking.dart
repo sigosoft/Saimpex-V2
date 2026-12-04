@@ -9,6 +9,7 @@ import '../core/network/api_exception.dart';
 import '../utils/api_language.dart';
 import '../utils/cancel_reason.dart';
 import '../utils/order_status_label.dart';
+import '../utils/polyline_codec.dart';
 import '../utils/store_labels.dart';
 import 'order_repository.dart';
 
@@ -192,6 +193,46 @@ mixin OrderTrackingMixin<T extends StatefulWidget> on State<T> {
   /// Called after each successful load so the screen can move its pins.
   void onTrackingUpdated(OrderTracking tracking);
 
+  /// Real road path from the server (Google Routes API with live traffic),
+  /// or null: the screen then draws its own line between the pins.
+  List<LatLng>? roadRoute;
+  DateTime? _roadRouteAt;
+  bool _loadingRoadRoute = false;
+
+  /// Points for the route line: the road path when there is one.
+  List<LatLng> routePoints(List<LatLng> fallback) {
+    final road = roadRoute;
+    return road != null && road.length > 1 ? road : fallback;
+  }
+
+  /// At most once a minute (the server caches it as long). Any failure,
+  /// including a server without `customer/orderRoute` yet, keeps the line.
+  Future<void> _loadRoadRoute(int orderId) async {
+    final last = _roadRouteAt;
+    if (_loadingRoadRoute || (last != null && DateTime.now().difference(last) < const Duration(seconds: 60))) {
+      return;
+    }
+    _loadingRoadRoute = true;
+    _roadRouteAt = DateTime.now();
+    try {
+      final data = await Get.find<OrderRepository>().orderRoute(
+        orderId: orderId,
+        language: apiLanguageCode(),
+      );
+      final route = data['route'];
+      final encoded = route is Map ? '${route['encoded_polyline'] ?? ''}' : '';
+      final points = decodePolyline(encoded);
+      if (!mounted || points.length < 2) return;
+      roadRoute = points;
+      final current = tracking;
+      if (current != null) onTrackingUpdated(current);
+    } catch (_) {
+      // Keep the drawn line.
+    } finally {
+      _loadingRoadRoute = false;
+    }
+  }
+
   void startTracking(int? orderId) {
     if (orderId == null || orderId < 1) {
       setState(() => trackingError = 'core_live_tracking_unavailable'.tr);
@@ -221,6 +262,7 @@ mixin OrderTrackingMixin<T extends StatefulWidget> on State<T> {
         trackingError = null;
       });
       onTrackingUpdated(next);
+      if (!next.isFinished) _loadRoadRoute(orderId);
     } on ApiException catch (error) {
       if (!mounted) return;
       // Keep showing the last good data; only report when there is none.

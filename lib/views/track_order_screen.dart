@@ -88,7 +88,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
       _polylines = {
         Polyline(
           polylineId: const PolylineId('delivery_route'),
-          points: _curvedRoute(restaurantLoc, riderLoc, homeLoc),
+          points: routePoints(_curvedRoute(restaurantLoc, riderLoc, homeLoc)),
           color: const Color(0xFF3E342F),
           width: 4,
           geodesic: false,
