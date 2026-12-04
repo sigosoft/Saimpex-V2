@@ -20,6 +20,10 @@ class HomeScannerScreen extends StatefulWidget {
 class _HomeScannerScreenState extends State<HomeScannerScreen> {
   CameraController? _controller;
   final ImagePicker _picker = ImagePicker();
+
+  /// Gallery and camera-app photos are full size (often several MB); the server
+  /// refuses large uploads (413) and resizes to 1568 px for recognition anyway.
+  static const double _maxPhotoEdge = 1568;
   bool _disposed = false;
   bool _taking = false;
   String? _lastPath;
@@ -67,6 +71,8 @@ class _HomeScannerScreenState extends State<HomeScannerScreen> {
       final photo = await _picker.pickImage(
         source: ImageSource.camera,
         imageQuality: 85,
+        maxWidth: _maxPhotoEdge,
+        maxHeight: _maxPhotoEdge,
       );
       if (photo == null || !mounted) return;
       setState(() => _lastPath = photo.path);
@@ -91,6 +97,8 @@ class _HomeScannerScreenState extends State<HomeScannerScreen> {
     final photo = await _picker.pickImage(
       source: ImageSource.gallery,
       imageQuality: 85,
+      maxWidth: _maxPhotoEdge,
+      maxHeight: _maxPhotoEdge,
     );
     if (photo == null || !mounted) return;
     setState(() => _lastPath = photo.path);
