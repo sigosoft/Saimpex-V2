@@ -129,6 +129,12 @@ class LoginScreen extends StatelessWidget {
                           hintText: 'core_login_whatsapp_hint'.tr,
                           controller: controller.phoneController,
                           keyboardType: TextInputType.phone,
+                          // Digits only: letters were accepted, then dropped
+                          // silently when the code was sent.
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(15),
+                          ],
                           prefix: _buildCountrySelector(context, controller),
                         ),
                         const SizedBox(height: 32),
@@ -287,6 +293,10 @@ class LoginScreen extends StatelessWidget {
                       hintText: 'core_login_whatsapp_hint'.tr,
                       controller: controller.phoneController,
                       keyboardType: TextInputType.phone,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(15),
+                      ],
                       prefix: _buildCountrySelector(context, controller),
                     ),
                     const SizedBox(height: 24),
