@@ -398,8 +398,10 @@ class ServicesScreen extends StatelessWidget {
   Widget _buildCategoryGrid(BuildContext context) {
     // The first frame can have a 0 width; a negative tile width then broke
     // the whole tree in debug builds (red `_dependents.isEmpty` screen).
-    final itemWidth =
-        ((MediaQuery.sizeOf(context).width - 32 - 30) / 4).clamp(0.0, 200.0);
+    final itemWidth = ((MediaQuery.sizeOf(context).width - 32 - 30) / 4).clamp(
+      0.0,
+      200.0,
+    );
 
     return Wrap(
       spacing: 10,
@@ -471,6 +473,11 @@ class ServicesScreen extends StatelessWidget {
   }
 
   Widget _buildEmergencyHeader() {
+    // "24/7 AVAILABLE" only when an emergency service can be opened; while
+    // every one of them is "Coming soon" the badge was misleading.
+    final anyAvailable = _emergencyServices.any(
+      (service) => !_comingSoon(service.title),
+    );
     return Row(
       children: [
         Expanded(
@@ -479,23 +486,24 @@ class ServicesScreen extends StatelessWidget {
             style: AppTextStyles.title(),
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF0E6),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFFFDDCF)),
-          ),
-          child: Text(
-            'svc_available_24_7'.tr,
-            style: AppFonts.outfit(
-              color: const Color(0xFFFF5216),
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.3,
+        if (anyAvailable)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF0E6),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFFFDDCF)),
+            ),
+            child: Text(
+              'svc_available_24_7'.tr,
+              style: AppFonts.outfit(
+                color: const Color(0xFFFF5216),
+                fontSize: 9.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.3,
+              ),
             ),
           ),
-        ),
       ],
     );
   }
