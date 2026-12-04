@@ -6,6 +6,7 @@ import '../../models/courier_repository.dart';
 import '../../models/order_repository.dart';
 import '../../utils/api_language.dart';
 import '../../utils/payment_page.dart';
+import '../../utils/store_labels.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/app_back_button.dart';
 
@@ -95,6 +96,13 @@ class _CourierReviewBookingScreenState
   }
 
   bool _placingBooking = false;
+
+  // The receiver can be changed here (Edit); starts as picked on the details screen.
+  late String _recipientName = widget.recipientName;
+  late String _recipientPhone = widget.recipientPhone;
+
+  // Pickup time chosen with Schedule for Later; null books for now.
+  DateTime? _scheduledFor;
   final int redeemedPointsDiscount = 0;
   final int tax = 0;
   // Booked with online payment but not paid yet: paying again reuses this
@@ -165,7 +173,7 @@ class _CourierReviewBookingScreenState
           address: widget.dropOffAddress,
           latitude: widget.dropOffLatitude,
           longitude: widget.dropOffLongitude,
-          contactName: widget.recipientName,
+          contactName: _recipientName,
           contactPhone: _formattedPhone,
         ),
         isExpress: widget.isExpress,
@@ -173,6 +181,9 @@ class _CourierReviewBookingScreenState
         language: apiLanguageCode(),
         packageSize: widget.packageSize,
         packageDescription: widget.packageDescription,
+        scheduledFor: _scheduledFor == null
+            ? null
+            : OrderRepository.scheduledForValue(_scheduledFor!),
       );
       if (!mounted) return;
       showAppToast(result.message, backgroundColor: const Color(0xFFFF5216));
@@ -211,11 +222,147 @@ class _CourierReviewBookingScreenState
   }
 
   String get _formattedPhone {
-    final phone = widget.recipientPhone.trim();
+    final phone = _recipientPhone.trim();
     // Numbers from the details screen already carry their country code
     if (phone.startsWith('+')) return phone;
     if (phone.startsWith('222')) return '+$phone';
     return '+222 $phone';
+  }
+
+  /// Edit: change the receiver's name and phone, kept for this booking.
+  Future<void> _editReceiver() async {
+    final nameController = TextEditingController(text: _recipientName);
+    final phoneController = TextEditingController(text: _formattedPhone);
+    final saved = await Get.dialog<({String name, String phone})>(
+      AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(
+          'st_edit_receiver_title'.tr,
+          style: AppFonts.outfit(fontWeight: FontWeight.w800, fontSize: 17),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameController,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: 'st_recipient_name'.tr,
+                hintText: 'st_recipient_name_hint'.tr,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(labelText: 'st_receiver_phone'.tr),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text('cancel'.tr, style: AppFonts.outfit()),
+          ),
+          TextButton(
+            onPressed: () {
+              final name = nameController.text.trim();
+              final phone = phoneController.text.trim();
+              if (name.isEmpty || phone.isEmpty) {
+                showAppToast(
+                  'st_recipient_required'.tr,
+                  backgroundColor: const Color(0xFFEF4444),
+                );
+                return;
+              }
+              // Mauritanian numbers have 8 digits; others 6 to 15.
+              final digits = phone.replaceAll(RegExp(r'\D'), '');
+              final isMauritanian =
+                  !phone.startsWith('+') || phone.startsWith('+222');
+              final local = phone.startsWith('+222')
+                  ? digits.substring(3)
+                  : digits;
+              final valid = isMauritanian
+                  ? local.length == 8
+                  : digits.length >= 6 && digits.length <= 15;
+              if (!valid || !RegExp(r'^\+?[\d\s]+$').hasMatch(phone)) {
+                showAppToast(
+                  'st_recipient_phone_invalid'.tr,
+                  backgroundColor: const Color(0xFFEF4444),
+                );
+                return;
+              }
+              Get.back(result: (name: name, phone: phone));
+            },
+            child: Text(
+              'st_save'.tr,
+              style: AppFonts.outfit(
+                color: const Color(0xFFFF5216),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (saved == null || !mounted) return;
+    setState(() {
+      _recipientName = saved.name;
+      _recipientPhone = saved.phone;
+    });
+  }
+
+  /// Schedule for Later: pick a pickup date and time inside the server's
+  /// pre-order window (GET preorder/window), the same window as food.
+  Future<void> _pickSchedule() async {
+    final ({DateTime earliest, DateTime latest}) window;
+    try {
+      window = await Get.find<OrderRepository>().preorderWindow(
+        apiLanguageCode(),
+      );
+    } on ApiException catch (error) {
+      showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+      return;
+    }
+    if (!mounted) return;
+    final current = _scheduledFor ?? window.earliest;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current.isBefore(window.earliest)
+          ? window.earliest
+          : current,
+      firstDate: DateTime(
+        window.earliest.year,
+        window.earliest.month,
+        window.earliest.day,
+      ),
+      lastDate: window.latest,
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(current),
+    );
+    if (time == null || !mounted) return;
+    final picked = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    if (picked.isBefore(window.earliest) || picked.isAfter(window.latest)) {
+      showAppToast(
+        'st_schedule_outside'.trParams({
+          'from': readableDateTime(window.earliest.toIso8601String()),
+          'to': readableDateTime(window.latest.toIso8601String()),
+        }),
+        backgroundColor: const Color(0xFFEF4444),
+      );
+      return;
+    }
+    setState(() => _scheduledFor = picked);
   }
 
   @override
@@ -459,12 +606,19 @@ class _CourierReviewBookingScreenState
                   ),
                 ),
               ),
-              Text(
-                'st_edit'.tr,
-                style: AppFonts.outfit(
-                  color: const Color(0xFFFF5216),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _editReceiver,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 0, 6),
+                  child: Text(
+                    'st_edit'.tr,
+                    style: AppFonts.outfit(
+                      color: const Color(0xFFFF5216),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -479,7 +633,7 @@ class _CourierReviewBookingScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.recipientName,
+                      _recipientName,
                       style: AppFonts.outfit(
                         color: const Color(0xFF2C2520),
                         fontSize: 14,
@@ -671,59 +825,80 @@ class _CourierReviewBookingScreenState
   }
 
   Widget _buildScheduleCard() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE8F8EE),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFBBEAC5), width: 0.8),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              color: Color(0xFFCEF5DA),
-              shape: BoxShape.circle,
+    final scheduled = _scheduledFor;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _pickSchedule,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE8F8EE),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFBBEAC5), width: 0.8),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                color: Color(0xFFCEF5DA),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.calendar_month_outlined,
+                color: Color(0xFF00B25C),
+                size: 16,
+              ),
             ),
-            child: const Icon(
-              Icons.calendar_month_outlined,
-              color: Color(0xFF00B25C),
-              size: 16,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'st_schedule_later'.tr,
+                    style: AppFonts.outfit(
+                      color: const Color(0xFF0E5A2A),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    scheduled == null
+                        ? 'st_select_pickup_time'.tr
+                        : readableDateTime(scheduled.toIso8601String()),
+                    style: AppFonts.outfit(
+                      color: const Color(0xFF3BA162),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'st_schedule_later'.tr,
-                  style: AppFonts.outfit(
-                    color: const Color(0xFF0E5A2A),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
+            if (scheduled == null)
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: Color(0xFF00B25C),
+                size: 20,
+              )
+            else
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _scheduledFor = null),
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Icon(
+                    Icons.close_rounded,
+                    color: Color(0xFF00B25C),
+                    size: 20,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'st_select_pickup_time'.tr,
-                  style: AppFonts.outfit(
-                    color: const Color(0xFF3BA162),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: Color(0xFF00B25C),
-            size: 20,
-          ),
-        ],
+              ),
+          ],
+        ),
       ),
     );
   }
