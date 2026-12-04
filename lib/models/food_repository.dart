@@ -246,7 +246,6 @@ class FoodRepository {
     final statusText = (item['status_text'] ?? item['status'] ?? '')
         .toString()
         .trim();
-    final lower = statusText.toLowerCase();
     // Shown as the order code (e.g. ORD-001307); the numeric id stays in numericOrderId.
     final code = item['order_code']?.toString().trim() ?? '';
     final orderId = code.isNotEmpty
@@ -266,8 +265,8 @@ class FoodRepository {
         selfPickup:
             item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       ),
-      'isCancelled': lower.contains('cancel'),
-      'isDelivered': lower.contains('deliver'),
+      'isCancelled': isOrderCancelled(item['status'], statusText),
+      'isDelivered': isOrderDelivered(item['status'], statusText),
       'isSelfPickup':
           item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       'orderId': orderId,

@@ -494,8 +494,8 @@ class WaterRepository {
             '${item['is_self_pickup']}' == '1' ||
             item['is_self_pickup'] == true,
       ),
-      'isCancelled': status.toLowerCase().contains('cancel'),
-      'isDelivered': status.toLowerCase().contains('deliver'),
+      'isCancelled': isOrderCancelled(item['status'], status),
+      'isDelivered': isOrderDelivered(item['status'], status),
       'total': mruAmount(total.round()),
       'itemsCount': _asInt(item['items_count']),
     };

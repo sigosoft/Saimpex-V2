@@ -420,10 +420,9 @@ class GroceryRepository {
       if (m == null) continue;
       final name = _localized(m, 'name', language);
       final storeName = _localized(m, 'store_name', language);
-      final price =
-          m['price_text'] != null
-              ? localizeMru('${m['price_text']}')
-              : (m['price'] != null ? mruAmount(m['price']) : '');
+      final price = m['price_text'] != null
+          ? localizeMru('${m['price_text']}')
+          : (m['price'] != null ? mruAmount(m['price']) : '');
       list.add({
         'id': (m['id'] ?? m['product_id'] ?? '').toString(),
         'name': name.isNotEmpty ? name : (m['title'] ?? '').toString(),
@@ -803,7 +802,6 @@ class GroceryRepository {
     final statusText = (item['status_text'] ?? item['status'] ?? '')
         .toString()
         .trim();
-    final lower = statusText.toLowerCase();
     final code = item['order_code']?.toString().trim() ?? '';
     final orderId = code.isNotEmpty
         ? code
@@ -827,8 +825,8 @@ class GroceryRepository {
         selfPickup:
             item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       ),
-      'isCancelled': lower.contains('cancel'),
-      'isDelivered': lower.contains('deliver'),
+      'isCancelled': isOrderCancelled(item['status'], statusText),
+      'isDelivered': isOrderDelivered(item['status'], statusText),
       'isSelfPickup':
           item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       'orderId': orderId,
