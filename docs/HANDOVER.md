@@ -1031,3 +1031,13 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - Patches download in the background on launch and apply on the next start (`auto_update` default).
 - Published to Shorebird 3 Dec, 09:38 (release id 1037058, android active). Not yet uploaded to Play.
 - **Patch tested end to end (3 Dec):** patch 1 (Profile version line "V2.0.0 · patch test") published to the **staging** track only, installed on the vivo with `shorebird preview --release-version=2.0.0+14 --track=staging --ks=<V1 keystore> --ks-key-alias=myflutterkey --ks-pass=file:… --ks-key-pass=file:…` (without `--ks` the APK is unsigned and Android refuses it). The app downloaded patch 1 (219 KB) on the first start and ran it on the next start; the line changed with no reinstall. Stable has no patch; the test text is not in the code. Note: `shorebird patch` takes the Flutter version from the release, it has no `--flutter-version` option.
+
+### HS-04, the rest: pre-orders and remaining times (4 Dec) (`fix/mauritania-time`, [PR #73](https://github.com/sigosoft/Saimpex-V2/pull/73))
+- **Builds on Sharvin's HS-04 commits** (c4a37a5: booking detail, windows, chat; 6a6b415: slot pickers).
+- **Pre-order fix:** a phone on India time sent "8-10 AM" as `08:00+05:30`, i.e. 02:30 in Nouakchott. The window and slots are now Mauritania time, and `scheduled_for` is sent with `+00:00` (`OrderRepository.scheduledForValue`).
+- **Also on Mauritania time:**
+  - messages list, AI chat, wallet, pay later;
+  - pre-order banner, prescription expiry and "submitted at";
+  - "today" for gas, water subscription and the laundry estimate.
+- **Helper:** `lib/utils/mauritania_time.dart` (`toMauritaniaTime`, `parseMauritaniaTime`, `mauritaniaNow`, `mauritaniaToday`). Its `mauritaniaNow` has the same fields as the one in `service_booking_submit.dart`; a file importing both must use only one.
+- **Checks:** `flutter analyze --no-pub` shows the same 5 issues as `main`. `test/mauritania_time_test.dart` has 3 tests, all passing. Not yet checked on a phone.

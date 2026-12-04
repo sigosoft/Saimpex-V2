@@ -222,7 +222,7 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
     final d = _slotDate.add(const Duration(days: 1));
     final dayLabel = 'svc_tomorrow'.tr;
     // Prefer tomorrow label when next day; otherwise date
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final tomorrow = mauritaniaNow().add(const Duration(days: 1));
     final isTomorrow =
         d.year == tomorrow.year &&
         d.month == tomorrow.month &&

@@ -3438,8 +3438,9 @@ class _CartScreenState extends State<CartScreen> {
       )
         day,
     ];
+    // Mauritania time (UTC), like the window, whatever zone the phone is in.
     DateTime slotStart(DateTime day, String slot) =>
-        DateTime(day.year, day.month, day.day, _slotStartHours[slot]!);
+        DateTime.utc(day.year, day.month, day.day, _slotStartHours[slot]!);
     bool slotOpen(DateTime day, String slot) {
       final start = slotStart(day, slot);
       return !start.isBefore(window.earliest) && !start.isAfter(window.latest);
