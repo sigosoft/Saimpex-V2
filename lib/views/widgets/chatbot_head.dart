@@ -194,10 +194,11 @@ class _ChatBotHeadState extends State<ChatBotHead>
     HapticFeedback.lightImpact();
     _idleTimer?.cancel();
 
-    if (_isShrunk) {
-      _restore();
-      return;
-    }
+    // A tap on the shrunk (idle) head brings it back to full size and opens
+    // the chat in the same tap; it used to only grow, which looked like the
+    // button did nothing.
+    if (_isShrunk) _restore();
+    _idleTimer?.cancel(); // _restore restarts it; the chat is about to open
 
     if (!mounted) return;
 
