@@ -83,6 +83,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
         'Call me before suggesting an alternative medicine',
     'pw_photo_captured': 'Prescription photo captured',
     'pw_could_not_read_file': 'Could not read selected file',
+    'pw_image_uploaded': 'Prescription image uploaded',
     'pw_pdf_uploaded': 'Prescription PDF uploaded',
     'pw_file_picker_restart':
         'Unable to open file picker. Please fully restart the app and try again.',
@@ -374,6 +375,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
         'M\'appeler avant de proposer un médicament de substitution',
     'pw_photo_captured': 'Photo de l\'ordonnance prise',
     'pw_could_not_read_file': 'Impossible de lire le fichier sélectionné',
+    'pw_image_uploaded': "Image de l'ordonnance importée",
     'pw_pdf_uploaded': 'PDF de l\'ordonnance importé',
     'pw_file_picker_restart':
         'Impossible d\'ouvrir le sélecteur de fichiers. Veuillez redémarrer complètement l\'application et réessayer.',
@@ -671,6 +673,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_call_before_alternative': 'اتصل بي قبل اقتراح دواء بديل',
     'pw_photo_captured': 'تم التقاط صورة الوصفة الطبية',
     'pw_could_not_read_file': 'تعذّرت قراءة الملف المحدد',
+    'pw_image_uploaded': 'تم رفع صورة الوصفة الطبية',
     'pw_pdf_uploaded': 'تم رفع ملف PDF للوصفة الطبية',
     'pw_file_picker_restart':
         'تعذّر فتح منتقي الملفات. يرجى إعادة تشغيل التطبيق بالكامل والمحاولة مرة أخرى.',
