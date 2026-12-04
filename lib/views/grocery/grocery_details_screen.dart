@@ -29,6 +29,10 @@ class GroceryDetailsScreen extends StatefulWidget {
 }
 
 class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
+  // True while the size/quantity sheet is open over the product sheet: the
+  // product sheet hides its own close button so only one X is on screen.
+  final ValueNotifier<bool> _sizeSheetOpen = ValueNotifier<bool>(false);
+
   int activeSubcategoryIndex = 0;
   List<Map<String, dynamic>> _subcategories = [];
   int? _activeSubCategoryId;
@@ -2185,41 +2189,48 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                   ),
                 ),
 
-                Positioned(
-                  top: -56,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(
-                              0xFFFF5216,
-                            ).withValues(alpha: 0.35),
-                            width: 1.2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
+                ValueListenableBuilder<bool>(
+                  valueListenable: _sizeSheetOpen,
+                  builder: (context, sizeSheetOpen, _) => sizeSheetOpen
+                      ? const SizedBox.shrink()
+                      : Positioned(
+                          top: -56,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: GestureDetector(
+                              onTap: () => Navigator.pop(context),
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(
+                                      0xFFFF5216,
+                                    ).withValues(alpha: 0.35),
+                                    width: 1.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.close_rounded,
+                                  color: Color(0xFFFF5216),
+                                  size: 22,
+                                ),
+                              ),
                             ),
-                          ],
+                          ),
                         ),
-                        child: const Icon(
-                          Icons.close_rounded,
-                          color: Color(0xFFFF5216),
-                          size: 22,
-                        ),
-                      ),
-                    ),
-                  ),
                 ),
               ],
             );
@@ -2289,6 +2300,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
 
     final title = (food['title'] ?? '').toString();
 
+    if (fromBottomSheet) _sizeSheetOpen.value = true;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -2846,7 +2858,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() => _sizeSheetOpen.value = false);
   }
 }
 
