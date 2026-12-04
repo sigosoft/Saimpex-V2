@@ -110,6 +110,8 @@ class ApiConstants {
   static String payAfterDeliveryPay(int orderId) =>
       'customer/payAfterDelivery/orders/$orderId/pay';
   static const String trackOrder = 'customer/trackOrder';
+  /// Road path for the tracking map (Routes API, API doc §6.61).
+  static const String orderRoute = 'customer/orderRoute';
   static const String coupons = 'customer/coupons';
   static const String applyCoupon = 'customer/applyCoupon';
   static const String rating = 'customer/rating';

@@ -457,6 +457,22 @@ class OrderRepository {
     return data;
   }
 
+  /// Road path for the tracking map: `{order_id, route}`, where `route` is
+  /// `{encoded_polyline, distance_meters, duration_seconds}` or null.
+  Future<Map<String, dynamic>> orderRoute({
+    required int orderId,
+    required String language,
+  }) async {
+    final envelope = await _send(
+      () => _client.dio.get(
+        ApiConstants.orderRoute,
+        queryParameters: {'order_id': orderId},
+      ),
+      language,
+    );
+    return asJsonMap(envelope.data) ?? <String, dynamic>{};
+  }
+
   Future<List<Map<String, dynamic>>> coupons(String language) async {
     final envelope = await _send(
       () => _client.dio.get(ApiConstants.coupons),
