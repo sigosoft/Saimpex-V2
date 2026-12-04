@@ -14,6 +14,7 @@ import '../../utils/toast_helper.dart';
 import '../../widgets/no_payment_method_note.dart';
 
 import '../../utils/app_fonts.dart';
+
 /// Display text for a home-cleaning space, extra or pest label. The labels
 /// stay English in the booking data (they are matched against the catalog);
 /// only what is shown is translated.
@@ -303,17 +304,9 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
     return '${d.day} ${_months[d.month - 1].tr} ${d.year}, $_slotLabel';
   }
 
-  String _slotRangeFromLabel(String label) {
-    final match = RegExp(
-      r'(\d+)\s*-\s*(\d+)\s*(AM|PM)',
-      caseSensitive: false,
-    ).firstMatch(label);
-    if (match == null) return label;
-    final start = match.group(1)!;
-    final end = match.group(2)!;
-    final period = match.group(3)!.toUpperCase();
-    return '$start:00 $period - $end:00 $period';
-  }
+  // "10-12 PM" is 10 AM to noon; the shared formatter keeps the start in the
+  // morning so the booking is not sent as 22:00.
+  String _slotRangeFromLabel(String label) => formatServiceSlotLabel(label);
 
   Future<void> _changeSlot() async {
     final result = await HomeCleaningChooseSlotSheet.show(context);
