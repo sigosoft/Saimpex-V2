@@ -149,20 +149,13 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
     }
   }
 
+  /// Copies the referral code only, with no label or message around it.
   void _copyInvite() {
-    final code = '${_referral['code'] ?? ''}';
+    final code = '${_referral['code'] ?? ''}'.trim();
     if (code.isEmpty) return;
-    final amount = _num(_referral['reward_amount']).round();
-    Clipboard.setData(
-      ClipboardData(
-        text: 'core_rewards_invite_message'.trParams({
-          'code': code,
-          'amount': '$amount',
-        }),
-      ),
-    );
+    Clipboard.setData(ClipboardData(text: code));
     showAppToast(
-      'core_rewards_invite_copied'.tr,
+      'core_rewards_code_copied'.tr,
       backgroundColor: const Color(0xFFFF5216),
     );
   }
