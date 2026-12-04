@@ -12,6 +12,7 @@ import '../../utils/toast_helper.dart';
 import '../../utils/wallet_balance.dart';
 
 import '../../utils/app_fonts.dart';
+
 /// Places the booking for the service picked on the provider screen
 /// ([ServiceBookingDraft]) through customer/service/book. Returns the created
 /// booking, or null after showing why it failed.
@@ -472,4 +473,21 @@ String formatServiceSlotLabel(String label) {
   final startMinute = match.group(2) ?? '00';
   final endMinute = match.group(4) ?? '00';
   return '$startHour:$startMinute $startPeriod - $endHour:$endMinute $period';
+}
+
+/// The clock in Mauritania (UTC) as a plain date and time, whatever the
+/// phone's time zone: slots are on the server's clock, so "today" and "has
+/// this slot passed" must use it too.
+DateTime mauritaniaNow() {
+  final now = DateTime.now().toUtc();
+  return DateTime(now.year, now.month, now.day, now.hour, now.minute);
+}
+
+/// True when the slot [label] on [day] has already started in Mauritania time,
+/// so it can no longer be booked.
+bool serviceSlotPassed(DateTime day, String label) {
+  final window = serviceSlotWindow(day, label);
+  if (window == null) return false;
+  final start = DateTime.tryParse(window.$1.replaceFirst(' ', 'T'));
+  return start != null && !start.isAfter(mauritaniaNow());
 }
