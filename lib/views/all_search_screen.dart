@@ -16,6 +16,7 @@ import 'restaurant_details_screen.dart';
 import 'water/water_supplier_details_screen.dart';
 
 import '../utils/app_fonts.dart';
+
 /// Home search across every category: typed or voice text with GET
 /// customer/search, or a photo with image-recognition/analyze. Stores that
 /// deliver to the selected location, nearest first, grouped by category,
@@ -120,17 +121,31 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
     };
   }
 
-  static void _openStore(String vertical, Map<String, dynamic> card) {
+  /// Opens the store. [product] (a product row's name) opens it searched for
+  /// that product, so only it shows instead of the whole menu.
+  static void _openStore(
+    String vertical,
+    Map<String, dynamic> card, {
+    String? product,
+  }) {
     switch (vertical) {
       case 'food':
-        Get.to(() => RestaurantDetailsScreen(restaurant: card));
+        Get.to(
+          () =>
+              RestaurantDetailsScreen(restaurant: card, initialSearch: product),
+        );
       case 'grocery':
       case 'local_store':
-        Get.to(() => GroceryDetailsScreen(store: card));
+        Get.to(() => GroceryDetailsScreen(store: card, initialSearch: product));
       case 'pharmacy':
-        Get.to(() => PharmacyItemsScreen(store: card));
+        Get.to(() => PharmacyItemsScreen(store: card, initialSearch: product));
       case 'water':
-        Get.to(() => WaterSupplierDetailsScreen(supplier: card));
+        Get.to(
+          () => WaterSupplierDetailsScreen(
+            supplier: card,
+            initialSearch: product,
+          ),
+        );
     }
   }
 
@@ -176,7 +191,8 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
           ),
         );
       }
-      // Products open their store, where the customer adds them to the cart.
+      // Products open their store searched for that product (only it shows),
+      // where the customer adds it to the cart.
       final products = <Map<String, dynamic>>[];
       for (final product in result.products) {
         final store = product['store'] is Map
@@ -207,6 +223,7 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
             open: (row) => _openStore(
               '${row['vertical']}',
               Map<String, dynamic>.from(row['store'] as Map),
+              product: '${row['title'] ?? ''}',
             ),
           ),
         );
@@ -275,10 +292,7 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
                       autofocus: widget.initialKeyword.isEmpty,
                       textInputAction: TextInputAction.search,
                       onSubmitted: (_) => _search(),
-                      style: AppFonts.outfit(
-                        color: Colors.black,
-                        fontSize: 13,
-                      ),
+                      style: AppFonts.outfit(color: Colors.black, fontSize: 13),
                       decoration: InputDecoration(
                         hintText: 'search_hint'.tr,
                         hintStyle: AppFonts.outfit(
