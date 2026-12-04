@@ -24,7 +24,15 @@ import '../utils/app_fonts.dart';
 class RestaurantDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> restaurant;
 
-  const RestaurantDetailsScreen({super.key, required this.restaurant});
+  /// Text to search for when the screen opens: a product picked from the app
+  /// search, so the store shows only that product (clearing it shows all).
+  final String? initialSearch;
+
+  const RestaurantDetailsScreen({
+    super.key,
+    required this.restaurant,
+    this.initialSearch,
+  });
 
   @override
   State<RestaurantDetailsScreen> createState() =>
@@ -312,6 +320,11 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_handleScroll);
+    final initial = widget.initialSearch?.trim() ?? '';
+    if (initial.isNotEmpty) {
+      searchController.text = initial;
+      _searchQuery = initial;
+    }
     _loadRestaurantDetails();
     _loadSubcategories();
     _refreshCartTotals();

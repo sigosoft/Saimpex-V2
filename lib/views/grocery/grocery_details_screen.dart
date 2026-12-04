@@ -23,7 +23,15 @@ import '../../utils/item_notes.dart';
 class GroceryDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> store;
 
-  const GroceryDetailsScreen({super.key, required this.store});
+  /// Text to search for when the screen opens: a product picked from the app
+  /// search, so the store shows only that product (clearing it shows all).
+  final String? initialSearch;
+
+  const GroceryDetailsScreen({
+    super.key,
+    required this.store,
+    this.initialSearch,
+  });
 
   @override
   State<GroceryDetailsScreen> createState() => _GroceryDetailsScreenState();
@@ -76,6 +84,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_handleScroll);
+    searchController.text = widget.initialSearch?.trim() ?? '';
     _loadInitialData();
   }
 
@@ -460,6 +469,11 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                 controller: searchController,
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _loadGroceryItems(),
+                // Clearing the box (e.g. the product opened from the app
+                // search) shows the whole store again.
+                onChanged: (value) {
+                  if (value.trim().isEmpty) _loadGroceryItems();
+                },
                 decoration: InputDecoration(
                   hintText: 'st_find_in_store'.tr,
                   hintStyle: AppFonts.outfit(
@@ -2710,8 +2724,8 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                       return;
                                     }
                                     // The note goes to the vendor with the order (ItemNotes).
-                                  ItemNotes.add(title, notesController.text);
-                                  // Shows the added amount at once; the server total replaces it below.
+                                    ItemNotes.add(title, notesController.text);
+                                    // Shows the added amount at once; the server total replaces it below.
                                     if (Get.isRegistered<HomeController>()) {
                                       Get.find<HomeController>()
                                               .cartAmount

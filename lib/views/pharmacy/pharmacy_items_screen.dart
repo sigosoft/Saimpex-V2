@@ -21,16 +21,22 @@ import 'widgets/pharmacy_subcategory_icon.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
+
 class PharmacyItemsScreen extends StatefulWidget {
   final Map<String, dynamic> store;
   final int initialSubcategoryIndex;
   final int? initialCategoryId;
+
+  /// Text to search for when the screen opens: a product picked from the app
+  /// search, so the store shows only that product (clearing it shows all).
+  final String? initialSearch;
 
   const PharmacyItemsScreen({
     super.key,
     required this.store,
     this.initialSubcategoryIndex = 0,
     this.initialCategoryId,
+    this.initialSearch,
   });
 
   @override
@@ -67,6 +73,7 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
       _selectedCategoryId = initialCategory;
     }
     _scrollController.addListener(_handleScroll);
+    searchController.text = widget.initialSearch?.trim() ?? '';
     if (_pharmacyId != null) {
       subcategories = [];
       menuItems = [];

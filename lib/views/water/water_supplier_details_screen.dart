@@ -23,7 +23,15 @@ import '../../utils/app_fonts.dart';
 class WaterSupplierDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> supplier;
 
-  const WaterSupplierDetailsScreen({super.key, required this.supplier});
+  /// Text to search for when the screen opens: a product picked from the app
+  /// search, so the store shows only that product (clearing it shows all).
+  final String? initialSearch;
+
+  const WaterSupplierDetailsScreen({
+    super.key,
+    required this.supplier,
+    this.initialSearch,
+  });
 
   @override
   State<WaterSupplierDetailsScreen> createState() =>
@@ -49,6 +57,20 @@ class _WaterSupplierDetailsScreenState
   static const double _stickyExtent = 56;
 
   List<Map<String, dynamic>> products = const [];
+
+  void _onSearchChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// The supplier's products whose name contains the search text.
+  List<Map<String, dynamic>> get _visibleProducts {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return products;
+    return products
+        .where((p) => '${p['title'] ?? ''}'.toLowerCase().contains(query))
+        .toList();
+  }
+
   bool _productsLoading = true;
 
   /// Products with a subscription plan; Subscribe shows only on those.
@@ -88,6 +110,8 @@ class _WaterSupplierDetailsScreenState
   void initState() {
     super.initState();
     _scrollController.addListener(_handleScroll);
+    _searchController.text = widget.initialSearch?.trim() ?? '';
+    _searchController.addListener(_onSearchChanged);
     _loadProducts();
   }
 
@@ -112,6 +136,7 @@ class _WaterSupplierDetailsScreenState
   void dispose() {
     _scrollController.removeListener(_handleScroll);
     _scrollController.dispose();
+    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -544,7 +569,7 @@ class _WaterSupplierDetailsScreenState
                                 color: Color(0xFFFF5216),
                               ),
                             )
-                          : products.isEmpty
+                          : _visibleProducts.isEmpty
                           ? Center(
                               child: Text(
                                 'pw_no_products_available'.tr,
@@ -556,7 +581,7 @@ class _WaterSupplierDetailsScreenState
                           : GridView.builder(
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
-                              itemCount: products.length,
+                              itemCount: _visibleProducts.length,
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
@@ -565,7 +590,7 @@ class _WaterSupplierDetailsScreenState
                                     childAspectRatio: 0.68,
                                   ),
                               itemBuilder: (context, index) {
-                                final item = products[index];
+                                final item = _visibleProducts[index];
                                 return _buildProductCard(item);
                               },
                             ),
