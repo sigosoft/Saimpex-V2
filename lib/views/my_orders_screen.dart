@@ -21,6 +21,7 @@ import '../models/pharmacy_repository.dart';
 import '../models/water_repository.dart';
 import '../utils/api_language.dart';
 import '../utils/rated_orders.dart';
+import '../utils/reorder.dart';
 import '../utils/toast_helper.dart';
 import '../controllers/home_controller.dart';
 import '../constants/text_styles.dart';
@@ -490,14 +491,42 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             text: 'orders_track_order_btn'.tr,
             onTap: () => _trackRestaurantOrder(order),
           ),
-        ] else if (delivered && !RatedOrders.contains(_orderId(order)))
-          _buildOrderButton(
-            text: 'orders_rate'.tr,
-            onTap: () => _rateOrder(_orderId(order), isStore: true),
-          ),
+        ] else ...[
+          if (delivered && !RatedOrders.contains(_orderId(order)))
+            _buildOrderButton(
+              text: 'orders_rate'.tr,
+              onTap: () => _rateOrder(_orderId(order), isStore: true),
+            ),
+          if (_canReorder(order)) ...[
+            if (delivered && !RatedOrders.contains(_orderId(order)))
+              const SizedBox(width: 12),
+            _reorderButton(order),
+          ],
+        ],
       ],
     );
   }
+
+  /// Reorder needs the vendor and order type the order lists now return.
+  bool _canReorder(Map<String, dynamic> order) =>
+      order['canReorder'] == true &&
+      order['vendorId'] is int &&
+      (order['vendorId'] as int) > 0 &&
+      order['orderType'] is int &&
+      (order['orderType'] as int) > 0 &&
+      _orderId(order) != null;
+
+  /// Puts the order's items back in the cart (utils/reorder.dart).
+  Widget _reorderButton(Map<String, dynamic> order) => _buildOrderButton(
+    text: 'orders_reorder'.tr,
+    onTap: () => reorderOrder(
+      context,
+      orderId: _orderId(order) ?? 0,
+      orderType: order['orderType'] as int,
+      vendorId: order['vendorId'] as int,
+      vendorName: '${order['restaurantName'] ?? ''}',
+    ),
+  );
 
   static int? _orderId(Map<String, dynamic> order) =>
       order['numericOrderId'] as int?;
@@ -646,6 +675,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             text: 'orders_track_order_btn'.tr,
             onTap: () => _trackRestaurantOrder(order),
           ),
+        ],
+        if (_canReorder(order)) ...[
+          if (delivered && !RatedOrders.contains(_orderId(order)))
+            const SizedBox(width: 12),
+          _reorderButton(order),
         ],
       ],
     );
