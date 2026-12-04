@@ -33,44 +33,57 @@ class CarWashScreen extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFFFAF6F0),
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.only(bottom: 120 + bottomInset),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildBannerSection(),
-                    const SizedBox(height: 36),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildPageTitle(),
-                          const SizedBox(height: 16),
-                          _buildSearchBar(),
-                          const SizedBox(height: 22),
-                          _buildNearbySection(),
-                        ],
+        body: _ScrollScrim(
+          builder: (context, controller, scrolled) => Stack(
+            children: [
+              Positioned.fill(
+                child: SingleChildScrollView(
+                  controller: controller,
+                  physics: const BouncingScrollPhysics(),
+                  padding: EdgeInsets.only(bottom: 120 + bottomInset),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildBannerSection(),
+                      const SizedBox(height: 36),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildPageTitle(),
+                            const SizedBox(height: 16),
+                            _buildSearchBar(),
+                            const SizedBox(height: 22),
+                            _buildNearbySection(),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppBottomNavBar(
-                selectedIndex: HomeController.navServices,
-                onTap: BottomNavRouter.go,
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: AppBottomNavBar(
+                  selectedIndex: HomeController.navServices,
+                  onTap: BottomNavRouter.go,
+                ),
               ),
-            ),
-          ],
+              // Once the page scrolls, a band the height of the status bar keeps
+              // the content from showing through behind the clock and icons.
+              if (scrolled)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: MediaQuery.viewPaddingOf(context).top,
+                  child: const ColoredBox(color: Color(0xFFFAF6F0)),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -571,4 +584,43 @@ class CarWashScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Gives [builder] a scroll controller and whether the page has scrolled.
+class _ScrollScrim extends StatefulWidget {
+  const _ScrollScrim({required this.builder});
+
+  final Widget Function(
+    BuildContext context,
+    ScrollController controller,
+    bool scrolled,
+  )
+  builder;
+
+  @override
+  State<_ScrollScrim> createState() => _ScrollScrimState();
+}
+
+class _ScrollScrimState extends State<_ScrollScrim> {
+  final _controller = ScrollController();
+  bool _scrolled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() {
+      final scrolled = _controller.hasClients && _controller.offset > 8;
+      if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(context, _controller, _scrolled);
 }
