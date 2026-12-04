@@ -474,8 +474,12 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
         portion: _variantLabel(_selectedVariant),
         price: _unitPrice,
         quantity: _quantity,
-        // "Add Order Notes" for this dish, for the kitchen (BUG-002, backend #192).
-        itemNote: _qtyNoteController.text.trim(),
+        // "Add Order Notes" (and the quantity remark, if any) for this dish, for
+        // the kitchen and the vendor (BUG-002, backend #192).
+        itemNote: [
+          _notesController.text.trim(),
+          _qtyNoteController.text.trim(),
+        ].where((t) => t.isNotEmpty).join(' · '),
       );
     } finally {
       if (mounted) setState(() => _adding = false);
