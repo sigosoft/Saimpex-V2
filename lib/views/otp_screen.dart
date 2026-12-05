@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../constants/colors.dart';
 import '../../controllers/otp_controller.dart';
 import '../widgets/app_back_button.dart';
 import 'widgets/otp_code_row.dart';
 
 import '../utils/app_fonts.dart';
+
 class OtpScreen extends StatelessWidget {
   const OtpScreen({super.key});
 
@@ -63,10 +63,9 @@ class OtpScreen extends StatelessWidget {
                     // Heading
                     Text(
                       'core_otp_title'.tr,
-                      style: GoogleFonts.playfairDisplay(
-                        color: const Color(0xFF2C2520),
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
+                      style: AppFonts.heading(
+                        color: const Color(0xFF1C1C17),
+                        fontSize: 25,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -126,10 +125,9 @@ class OtpScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   'core_otp_title'.tr,
-                  style: GoogleFonts.playfairDisplay(
-                    color: const Color(0xFF2C2520),
+                  style: AppFonts.heading(
+                    color: const Color(0xFF1C1C17),
                     fontSize: 22,
-                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 8),
