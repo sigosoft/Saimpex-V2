@@ -787,12 +787,25 @@ class _WaterSupplierDetailsScreenState
   /// An add request is running: a second tap on ADD is ignored until it ends.
   bool _adding = false;
 
+  bool get _supplierNotAccepting =>
+      widget.supplier['isClosed'] == true ||
+      widget.supplier['isTemporarilyClosed'] == true;
+
   /// The product whose ADD is running, for its spinner.
   int? _addingProductId;
 
   Widget _buildProductCard(Map<String, dynamic> item) {
     Future<void> handleAdd() async {
       if (_adding || !Get.isRegistered<WaterRepository>()) return;
+      // A closed or busy supplier takes no new items (R2-BUG-050), like the
+      // restaurant, grocery and pharmacy pages.
+      if (_supplierNotAccepting) {
+        showAppToast(
+          'pw_temporarily_not_accepting_orders'.tr,
+          backgroundColor: const Color(0xFFEF4444),
+        );
+        return;
+      }
       final productId = int.tryParse('${item['productId']}') ?? 0;
       if (productId == 0) {
         // Sample items on this screen have no server id, so they can't be ordered yet
@@ -1082,11 +1095,19 @@ class _WaterSupplierDetailsScreenState
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF5216), Color(0xFFFFAE00)],
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                              ),
+                              gradient: _supplierNotAccepting
+                                  ? null
+                                  : const LinearGradient(
+                                      colors: [
+                                        Color(0xFFFF5216),
+                                        Color(0xFFFFAE00),
+                                      ],
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                    ),
+                              color: _supplierNotAccepting
+                                  ? const Color(0xFFA59A94)
+                                  : null,
                               borderRadius: BorderRadius.circular(14),
                               boxShadow: [
                                 BoxShadow(
@@ -1122,7 +1143,9 @@ class _WaterSupplierDetailsScreenState
                                       ),
                                       const SizedBox(width: 3),
                                       Text(
-                                        'pw_add_caps'.tr,
+                                        _supplierNotAccepting
+                                            ? 'pw_closed_caps'.tr
+                                            : 'pw_add_caps'.tr,
                                         style: AppFonts.outfit(
                                           color: Colors.white,
                                           fontSize: 9,
