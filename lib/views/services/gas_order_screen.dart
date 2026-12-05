@@ -126,7 +126,7 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
     if (_noPaymentMethod) return 'payment_no_method'.tr;
     if (!_returnsEmpty) return 'gas_confirm_needed'.tr;
     if (_slotDate == null || _slotLabel == null) return 'gas_pick_time'.tr;
-    if (_quote == null) return _quoteError;
+    if (_quote == null) return _quoteError ?? 'svc_getting_price'.tr;
     return null;
   }
 
