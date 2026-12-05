@@ -792,11 +792,15 @@ class _CartScreenState extends State<CartScreen> {
     }
     if (!mounted) return;
     final orderId = _positiveId(placed['order_id'] ?? placed['id']);
+    // Cash on Delivery (2) and Pay After Delivery (3) place the order
+    // directly: the payment page opens for online payment only (P001).
+    final paidLater = selectedPaymentIndex == 2 || selectedPaymentIndex == 3;
     final needsOnlinePayment =
-        selectedPaymentIndex == 1 ||
-        placed['payment_required'] == true ||
-        placed['payment_required'] == 1 ||
-        checkoutMessage.toLowerCase().contains('complete online payment');
+        !paidLater &&
+        (selectedPaymentIndex == 1 ||
+            placed['payment_required'] == true ||
+            placed['payment_required'] == 1 ||
+            checkoutMessage.toLowerCase().contains('complete online payment'));
     final url =
         paymentUrl ??
         (needsOnlinePayment && orderId != null
