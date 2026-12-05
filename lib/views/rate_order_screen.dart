@@ -32,6 +32,10 @@ class RateOrderScreen extends StatefulWidget {
   /// Home cleaning: the booking's assigned cleaner, rated separately.
   final Map<String, dynamic>? cleaner;
 
+  /// The provider's name from the booking card, shown until (or when)
+  /// the rating call doesn't name the vendor (BUG-097).
+  final String providerName;
+
   const RateOrderScreen({
     super.key,
     this.reviewTarget,
@@ -40,6 +44,7 @@ class RateOrderScreen extends StatefulWidget {
     this.hasDelivery = true,
     this.isStore = false,
     this.cleaner,
+    this.providerName = '',
   });
 
   @override
@@ -117,6 +122,9 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
   final TextEditingController _reviewController = TextEditingController();
   bool _submitting = false;
 
+  /// Submit was tapped without a provider/store rating: say so on the form.
+  bool _showRateHint = false;
+
   Future<void> _submit() async {
     if (_submitting) return;
     final orderId = widget.orderId;
@@ -130,6 +138,7 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
       return;
     }
     if (restaurantRating < 1) {
+      setState(() => _showRateHint = true);
       showAppToast(
         'orders_rate_store_first'.tr,
         backgroundColor: const Color(0xFFEF4444),
@@ -230,16 +239,24 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
                 children: [
                   _buildExperienceCard(
                     imageUrl: _vendorImage,
-                    fallbackAsset: 'lib/assets/images/Food.png',
+                    // A service booking isn't food (BUG-097).
+                    fallbackAsset: widget.isService
+                        ? 'lib/assets/images/Home_cleaning.png'
+                        : 'lib/assets/images/Food.png',
                     title: widget.isService
                         ? 'svc_rate_provider'.tr
                         : widget.isStore
                         ? 'orders_rate_store'.tr
                         : 'orders_rate_restaurant'.tr,
-                    name: _vendorName,
+                    name: _vendorName.isNotEmpty
+                        ? _vendorName
+                        : widget.providerName,
                     rating: restaurantRating,
                     onRatingChanged: (value) {
-                      setState(() => restaurantRating = value);
+                      setState(() {
+                        restaurantRating = value;
+                        _showRateHint = false;
+                      });
                     },
                     // Food tags (tasty, portion) don't fit a service.
                     tags: widget.isService || widget.isStore
@@ -247,6 +264,21 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
                         : restaurantTags,
                     selectedTags: selectedRestaurantTags,
                   ),
+                  if (_showRateHint)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 6,
+                        top: 8,
+                      ),
+                      child: Text(
+                        'orders_rate_store_first'.tr,
+                        style: AppFonts.outfit(
+                          color: const Color(0xFFEF4444),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   if (widget.cleaner != null) ...[
                     const SizedBox(height: 14),
                     _buildExperienceCard(
