@@ -2073,19 +2073,26 @@ class _HomeAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final home = Get.find<HomeController>();
-    return Obx(() {
-      final imageUrl = ApiConstants.mediaUrl(home.profileImage.value);
-      if (imageUrl == null) return const _HomePersonIcon();
-      return ClipOval(
-        child: Image.network(
-          imageUrl,
-          width: 36,
-          height: 36,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => const _HomePersonIcon(),
-        ),
-      );
-    });
+    // The avatar opens the Account tab. A tab switch, not a pushed screen, so
+    // repeated taps cannot stack copies of the page (guests get the login
+    // sheet from selectNavigation).
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => home.selectNavigation(HomeController.navProfile),
+      child: Obx(() {
+        final imageUrl = ApiConstants.mediaUrl(home.profileImage.value);
+        if (imageUrl == null) return const _HomePersonIcon();
+        return ClipOval(
+          child: Image.network(
+            imageUrl,
+            width: 36,
+            height: 36,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const _HomePersonIcon(),
+          ),
+        );
+      }),
+    );
   }
 }
 
