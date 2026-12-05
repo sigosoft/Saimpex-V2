@@ -272,6 +272,7 @@ const coreStrings = <String, Map<String, String>>{
         'Location permissions are permanently denied. Please enable them in settings.',
     'core_location_search_hint': 'Search for area, street name.....',
     'core_location_select_failed': 'Could not select this address',
+    'core_location_no_address': 'No address found at this pin. Move it to a street or a place.',
     'core_location_selected_location': 'Selected Location',
     'core_location_services_disabled':
         'Location services are disabled. Please enable GPS.',
@@ -796,6 +797,7 @@ const coreStrings = <String, Map<String, String>>{
         'Les autorisations de localisation sont définitivement refusées. Veuillez les activer dans les paramètres.',
     'core_location_search_hint': 'Rechercher un quartier, une rue...',
     'core_location_select_failed': 'Impossible de sélectionner cette adresse',
+    'core_location_no_address': "Aucune adresse trouvée à cet endroit. Déplacez le repère vers une rue ou un lieu.",
     'core_location_selected_location': 'Position sélectionnée',
     'core_location_services_disabled':
         'Les services de localisation sont désactivés. Veuillez activer le GPS.',
@@ -1313,6 +1315,7 @@ const coreStrings = <String, Map<String, String>>{
         'تم رفض أذونات الموقع نهائيًا. يرجى تفعيلها من الإعدادات.',
     'core_location_search_hint': 'ابحث عن حي أو اسم شارع...',
     'core_location_select_failed': 'تعذر اختيار هذا العنوان',
+    'core_location_no_address': 'لا يوجد عنوان في هذا الموقع. حرّك الدبوس إلى شارع أو مكان.',
     'core_location_selected_location': 'الموقع المحدد',
     'core_location_services_disabled': 'خدمات الموقع معطلة. يرجى تفعيل GPS.',
     'core_location_title': 'اختر موقع التوصيل',
