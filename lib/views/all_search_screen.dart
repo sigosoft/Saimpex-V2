@@ -325,11 +325,15 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            _controller.text.trim().isEmpty
-                ? 'search_prompt'.tr
-                : 'search_no_results'.trParams({
+            _controller.text.trim().isNotEmpty
+                ? 'search_no_results'.trParams({
                     'query': _controller.text.trim(),
-                  }),
+                  })
+                // A photo search that found nothing said "Type what you are
+                // looking for", as if no search had run.
+                : widget.imagePath != null
+                ? 'search_image_no_results'.tr
+                : 'search_prompt'.tr,
             textAlign: TextAlign.center,
             style: AppFonts.outfit(
               color: const Color(0xFF8C7D73),
