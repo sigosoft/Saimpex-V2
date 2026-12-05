@@ -281,6 +281,14 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
                       _buildFromClearRow(),
                       const SizedBox(height: 12),
                       _buildServiceCard(),
+                      // Every garment that will be booked, so nothing old
+                      // goes unnoticed (HS-22).
+                      if (widget.garments.isNotEmpty) ...[
+                        const SizedBox(height: 22),
+                        _sectionTitle('svc_items_in_booking'.tr),
+                        const SizedBox(height: 12),
+                        _buildGarmentLines(),
+                      ],
                       if (_speed != null) ...[
                         const SizedBox(height: 22),
                         _sectionTitle('svc_delivery_speed'.tr),
@@ -402,6 +410,57 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
         color: const Color(0xFF1A1A1A),
         fontSize: 15.5,
         fontWeight: FontWeight.w800,
+      ),
+    );
+  }
+
+  /// The garments with their quantity, priced from the server's quote lines
+  /// once it has answered.
+  Widget _buildGarmentLines() {
+    final prices = <String, num>{
+      for (final line in (_quote?['lines'] as List? ?? const []))
+        if (line is Map && line['kind'] == 'garment')
+          '${line['name']}'.toLowerCase():
+              (num.tryParse('${line['price'] ?? ''}') ?? 0) *
+              (num.tryParse('${line['quantity'] ?? ''}') ?? 1),
+    };
+    TextStyle style(FontWeight weight) => AppFonts.outfit(
+      color: const Color(0xFF1A1A1A),
+      fontSize: 13.5,
+      fontWeight: weight,
+    );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          for (final garment in widget.garments)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${garment['name']} × ${garment['quantity']}',
+                      style: style(FontWeight.w600),
+                    ),
+                  ),
+                  if (prices['${garment['name']}'.toLowerCase()] != null)
+                    Text(
+                      'mru'.trParams({
+                        'amount':
+                            '${prices['${garment['name']}'.toLowerCase()]!.round()}',
+                      }),
+                      style: style(FontWeight.w700),
+                    ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
