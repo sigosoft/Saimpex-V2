@@ -857,6 +857,14 @@ class _AccountScreenState extends State<AccountScreen> {
         'icon': Icons.info_outline_rounded,
         'isLogout': false,
       },
+      // App-store requirement: account deletion must be easy to find. It was
+      // only in the hidden three-dots popup.
+      {
+        'label': 'Delete Account',
+        'text': 'core_account_delete_account'.tr,
+        'icon': Icons.delete_outline_rounded,
+        'isLogout': false,
+      },
       {
         'label': 'Logout',
         'text': 'core_account_logout'.tr,
@@ -914,6 +922,8 @@ class _AccountScreenState extends State<AccountScreen> {
                         isAboutUs: true,
                       ),
                     );
+                  } else if (item['label'] == 'Delete Account') {
+                    _openDeleteConfirmSheet();
                   }
                 },
                 borderRadius: BorderRadius.vertical(
