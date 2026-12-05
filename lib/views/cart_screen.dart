@@ -73,6 +73,9 @@ class _CartScreenState extends State<CartScreen> {
   int? _summaryItemTotal;
   int? _summaryDelivery;
   int? _summaryTax;
+
+  /// The coupon's discount from the checkout summary (`coupon_discount`).
+  int _summaryCoupon = 0;
   int? _summaryToPay;
   // The store's minimum order and what the cart is short of it, from the
   // checkout summary (0 shortfall = the order can be placed).
@@ -414,6 +417,7 @@ class _CartScreenState extends State<CartScreen> {
         _summaryItemTotal = money(data['sub_total']);
         _summaryDelivery = money(data['delivery_charge']);
         _summaryTax = money(data['tax']);
+        _summaryCoupon = money(data['coupon_discount']) ?? 0;
         _summaryToPay = money(data['grand_total']);
         _minOrderValue = money(data['min_order_value']) ?? 0;
         _minOrderShortfall = money(data['min_order_shortfall']) ?? 0;
@@ -430,6 +434,7 @@ class _CartScreenState extends State<CartScreen> {
       _summaryItemTotal = money(data['item_total'] ?? data['sub_total']);
       _summaryDelivery = money(data['delivery_fee']);
       _summaryTax = money(data['tax']);
+      _summaryCoupon = money(data['coupon_discount']) ?? 0;
       _summaryToPay = money(data['to_pay'] ?? data['payable']);
       _minOrderValue = money(data['min_order_value']) ?? 0;
       _minOrderShortfall = money(data['min_order_shortfall']) ?? 0;
@@ -3026,6 +3031,33 @@ class _CartScreenState extends State<CartScreen> {
                                   ),
                                 ],
                               ),
+                              // The coupon's discount, so the rows add up to To pay.
+                              if (_appliedCoupon.isNotEmpty &&
+                                  _summaryCoupon > 0) ...[
+                                const SizedBox(height: 10),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'orders_coupon_discount'.tr,
+                                      style: AppFonts.outfit(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    Text(
+                                      '-${'mru'.trParams({'amount': '$_summaryCoupon'})}',
+                                      style: AppFonts.outfit(
+                                        color: const Color(0xFFFF5216),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               if (usePoints && pointsOff > 0) ...[
                                 const SizedBox(height: 10),
                                 Row(
