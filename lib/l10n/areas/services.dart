@@ -43,6 +43,7 @@ const servicesStrings = <String, Map<String, String>>{
     'svc_unpaid_body':
         'This booking is not paid yet. Pay online to confirm it with the provider.',
     'svc_payment_received': 'Payment received',
+    'svc_getting_price': 'Getting the price… please wait a moment.',
     'svc_payment_not_completed':
         'Payment not completed. Your booking is saved: tap Pay to try again.',
     // Services hub
@@ -396,6 +397,7 @@ const servicesStrings = <String, Map<String, String>>{
     'svc_unpaid_body':
         'Cette réservation n\'est pas encore payée. Payez en ligne pour la confirmer auprès du prestataire.',
     'svc_payment_received': 'Paiement reçu',
+    'svc_getting_price': 'Calcul du prix… veuillez patienter un instant.',
     'svc_payment_not_completed':
         "Paiement non finalisé. Votre réservation est enregistrée : appuyez sur Payer pour réessayer.",
     // Services hub
@@ -753,6 +755,7 @@ const servicesStrings = <String, Map<String, String>>{
     'svc_unpaid_body':
         'هذا الحجز غير مدفوع بعد. ادفع عبر الإنترنت لتأكيده لدى مقدم الخدمة.',
     'svc_payment_received': 'تم استلام الدفع',
+    'svc_getting_price': 'جارٍ حساب السعر… يرجى الانتظار قليلاً.',
     'svc_payment_not_completed':
         'لم يكتمل الدفع. تم حفظ حجزك: اضغط على «ادفع» للمحاولة مرة أخرى.',
     // Services hub

@@ -117,6 +117,13 @@ Future<Map<String, dynamic>?> placeServiceBooking({
       backgroundColor: const Color(0xFFEF4444),
     );
     return null;
+  } catch (_) {
+    // Anything else (BUG-048): never leave the customer on a silent Pay.
+    showAppToast(
+      booking ? 'svc_booking_timeout'.tr : 'ease_err_generic'.tr,
+      backgroundColor: const Color(0xFFEF4444),
+    );
+    return null;
   }
 }
 

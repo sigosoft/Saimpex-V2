@@ -142,9 +142,11 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
     }
     if (_booking) return;
     if (_quote == null) {
-      if (_quoteError != null) {
-        showAppToast(_quoteError!, backgroundColor: const Color(0xFFEF4444));
-      }
+      // Pay tapped before the price arrived: say so instead of doing nothing.
+      showAppToast(
+        _quoteError ?? 'svc_getting_price'.tr,
+        backgroundColor: const Color(0xFFEF4444),
+      );
       return;
     }
     setState(() => _booking = true);
