@@ -7,6 +7,7 @@ import '../main_shell_screen.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
+
 class HomeCleaningBookingSuccessScreen extends StatelessWidget {
   const HomeCleaningBookingSuccessScreen({super.key});
 
@@ -36,110 +37,120 @@ class HomeCleaningBookingSuccessScreen extends StatelessWidget {
         systemNavigationBarColor: Color(0xFFFAF6F0),
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
-      child: Scaffold(
-        backgroundColor: const Color(0xFFFAF6F0),
-        body: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + bottomInset),
-            child: Column(
-              children: [
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: AppBackButton(onTap: () => Get.back()),
-                ),
-                const Spacer(),
-                Image.asset(
-                  'lib/assets/images/Success.png',
-                  width: 96,
-                  height: 96,
-                  errorBuilder: (_, _, _) => Container(
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _goHome();
+        },
+        child: Scaffold(
+          backgroundColor: const Color(0xFFFAF6F0),
+          body: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + bottomInset),
+              child: Column(
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    // Back leaves the finished booking: returning to the
+                    // picker would book its old items again (HS-22).
+                    child: AppBackButton(onTap: _goHome),
+                  ),
+                  const Spacer(),
+                  Image.asset(
+                    'lib/assets/images/Success.png',
                     width: 96,
                     height: 96,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFF5216),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check_rounded,
-                      color: Colors.white,
-                      size: 52,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 22),
-                Text(
-                  'svc_booking_confirmed'.tr,
-                  textAlign: TextAlign.center,
-                  style: AppFonts.outfit(
-                    color: const Color(0xFF1B2B4A),
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Spacer(),
-                Row(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: _goHome,
-                        child: Container(
-                          height: 50,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(30),
-                            border: Border.all(color: const Color(0xFFE8DFD6)),
-                          ),
-                          child: Text(
-                            'svc_back_to_home'.tr,
-                            style: AppFonts.outfit(
-                              color: const Color(0xFFFF5216),
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
+                    errorBuilder: (_, _, _) => Container(
+                      width: 96,
+                      height: 96,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFF5216),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        color: Colors.white,
+                        size: 52,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: _goBookings,
-                        child: Container(
-                          height: 50,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(30),
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFF5216), Color(0xFFFFAE00)],
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(
-                                  0xFFFF5216,
-                                ).withValues(alpha: 0.28),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Text(
-                            'svc_view_bookings'.tr,
-                            style: AppFonts.outfit(
+                  ),
+                  const SizedBox(height: 22),
+                  Text(
+                    'svc_booking_confirmed'.tr,
+                    textAlign: TextAlign.center,
+                    style: AppFonts.outfit(
+                      color: const Color(0xFF1B2B4A),
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: _goHome,
+                          child: Container(
+                            height: 50,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
                               color: Colors.white,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
+                              borderRadius: BorderRadius.circular(30),
+                              border: Border.all(
+                                color: const Color(0xFFE8DFD6),
+                              ),
+                            ),
+                            child: Text(
+                              'svc_back_to_home'.tr,
+                              style: AppFonts.outfit(
+                                color: const Color(0xFFFF5216),
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: _goBookings,
+                          child: Container(
+                            height: 50,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(30),
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFF5216), Color(0xFFFFAE00)],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFFFF5216,
+                                  ).withValues(alpha: 0.28),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              'svc_view_bookings'.tr,
+                              style: AppFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
