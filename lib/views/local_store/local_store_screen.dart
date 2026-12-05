@@ -17,6 +17,7 @@ import '../../widgets/see_all_button.dart';
 import '../widgets/search_camera_button.dart';
 
 import '../../utils/app_fonts.dart';
+import '../widgets/rating_offer_badges.dart';
 import '../../utils/wallet_chip.dart';
 import '../../utils/store_labels.dart';
 
@@ -864,60 +865,13 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                     ),
                   ),
 
-                // Top Left Badges (Discount + Rating)
+                // Top Left Badges (Rating, then the offer)
                 PositionedDirectional(
                   top: 8,
                   start: 8,
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF5216),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          store['discount'],
-                          style: AppFonts.outfit(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.star_rounded,
-                              color: Color(0xFFFFAE00),
-                              size: 12,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              ratingLabel(store['rating']),
-                              style: AppFonts.outfit(
-                                color: const Color(0xFF2C2520),
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  child: RatingOfferBadges(
+                    rating: ratingLabel(store['rating']),
+                    discount: '${store['discount'] ?? ''}'.trim(),
                   ),
                 ),
 
@@ -1179,60 +1133,13 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                   ),
                 ),
 
-                // Top Left Badges (Discount + Rating)
+                // Top Left Badges (Rating, then the offer)
                 PositionedDirectional(
                   top: 10,
                   start: 10,
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF5216),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          store['discount'],
-                          style: AppFonts.outfit(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.star_rounded,
-                              color: Color(0xFFFFAE00),
-                              size: 13,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              ratingLabel(store['rating']),
-                              style: AppFonts.outfit(
-                                color: const Color(0xFF2C2520),
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  child: RatingOfferBadges(
+                    rating: ratingLabel(store['rating']),
+                    discount: '${store['discount'] ?? ''}'.trim(),
                   ),
                 ),
 

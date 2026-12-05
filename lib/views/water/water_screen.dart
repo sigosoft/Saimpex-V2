@@ -19,6 +19,7 @@ import '../../utils/api_language.dart';
 import '../../utils/toast_helper.dart';
 
 import '../../utils/app_fonts.dart';
+import '../widgets/rating_offer_badges.dart';
 import '../../utils/wallet_chip.dart';
 import '../../utils/store_labels.dart';
 
@@ -870,65 +871,11 @@ class _WaterScreenState extends State<WaterScreen> {
                       ),
                     ),
 
-                  // Discount Tag (Top-left); hidden without an offer (an
-                  // empty orange pill showed, W-10).
-                  if ('${item['discount'] ?? ''}'.trim().isNotEmpty)
-                    PositionedDirectional(
-                      top: 8,
-                      start: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF5216),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          item['discount'] as String,
-                          style: AppFonts.outfit(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                  // Rating Tag; takes the corner when there is no offer.
+                  // Rating first, then the offer (same as every store card).
                   PositionedDirectional(
                     top: 8,
-                    start: '${item['discount'] ?? ''}'.trim().isEmpty ? 8 : 72,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            color: Color(0xFFFFB800),
-                            size: 14,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            item['rating'] as String,
-                            style: AppFonts.outfit(
-                              color: const Color(0xFF1A1A1A),
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    start: 8,
+                    child: RatingOfferBadges.of(item),
                   ),
 
                   // Favorite Icon (Top-right)
