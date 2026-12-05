@@ -403,21 +403,28 @@ List<Map<String, dynamic>> _catalogRows(
   final raw = ServiceBookingDraft.item[catalogKey];
   if (raw is! List || rows.isEmpty) return const [];
   final byName = <String, String>{};
+  final byId = <String, String>{};
   for (final entry in raw) {
     final name = entry is Map ? '${entry['name'] ?? ''}'.trim() : '$entry';
-    if (name.isNotEmpty) byName[name.toLowerCase()] = name;
+    if (name.isEmpty) continue;
+    byName[name.toLowerCase()] = name;
+    final id = entry is Map ? '${entry['id'] ?? ''}' : '';
+    if (id.isNotEmpty) byId[id] = name;
   }
   final matched = <Map<String, dynamic>>[];
   for (final row in rows) {
-    final name = '${row['name'] ?? ''}'.trim().toLowerCase();
-    final catalogName = byName[name];
+    // The catalog id first (names can be shown translated), then the name.
+    final id = '${row['id'] ?? ''}';
+    final byIdName = id.isEmpty ? null : byId[id];
+    final catalogName =
+        byIdName ?? byName['${row['name'] ?? ''}'.trim().toLowerCase()];
     if (catalogName == null) continue;
     final quantity = row['quantity'];
-    matched.add({
-      ...row,
-      'name': catalogName,
-      if (quantity is num && quantity > 0) 'quantity': quantity,
-    });
+    final copy = <String, dynamic>{...row, 'name': catalogName};
+    // An id that isn't this catalog's would make the server match another row.
+    if (byIdName == null) copy.remove('id');
+    if (quantity is num && quantity > 0) copy['quantity'] = quantity;
+    matched.add(copy);
   }
   return matched;
 }
