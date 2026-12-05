@@ -38,6 +38,11 @@ const servicesStrings = <String, Map<String, String>>{
     'gas_pay_cash_hint': 'Pay the driver when the gas arrives',
     'svc_booking_timeout':
         'This is taking longer than expected. Your booking may already be created: check My Bookings before trying again.',
+    'svc_pay_now': 'Pay now',
+    'svc_unpaid_title': 'Payment not completed',
+    'svc_unpaid_body':
+        'This booking is not paid yet. Pay online to confirm it with the provider.',
+    'svc_payment_received': 'Payment received',
     'svc_payment_not_completed':
         'Payment not completed. Your booking is saved: tap Pay to try again.',
     // Services hub
@@ -386,6 +391,11 @@ const servicesStrings = <String, Map<String, String>>{
     'gas_pay_cash_hint': "Payez le livreur à l'arrivée du gaz",
     'svc_booking_timeout':
         "Cela prend plus de temps que prévu. Votre réservation est peut-être déjà créée : vérifiez Mes réservations avant de réessayer.",
+    'svc_pay_now': 'Payer maintenant',
+    'svc_unpaid_title': 'Paiement non effectué',
+    'svc_unpaid_body':
+        'Cette réservation n\'est pas encore payée. Payez en ligne pour la confirmer auprès du prestataire.',
+    'svc_payment_received': 'Paiement reçu',
     'svc_payment_not_completed':
         "Paiement non finalisé. Votre réservation est enregistrée : appuyez sur Payer pour réessayer.",
     // Services hub
@@ -738,6 +748,11 @@ const servicesStrings = <String, Map<String, String>>{
     'gas_pay_cash_hint': 'ادفع للسائق عند وصول الغاز',
     'svc_booking_timeout':
         'يستغرق الأمر وقتًا أطول من المتوقع. ربما تم إنشاء حجزك بالفعل: تحقق من «حجوزاتي» قبل المحاولة مرة أخرى.',
+    'svc_pay_now': 'ادفع الآن',
+    'svc_unpaid_title': 'لم يكتمل الدفع',
+    'svc_unpaid_body':
+        'هذا الحجز غير مدفوع بعد. ادفع عبر الإنترنت لتأكيده لدى مقدم الخدمة.',
+    'svc_payment_received': 'تم استلام الدفع',
     'svc_payment_not_completed':
         'لم يكتمل الدفع. تم حفظ حجزك: اضغط على «ادفع» للمحاولة مرة أخرى.',
     // Services hub

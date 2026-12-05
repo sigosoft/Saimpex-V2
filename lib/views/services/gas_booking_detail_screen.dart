@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/service_booking_detail.dart';
+import 'service_pay_now_card.dart';
 import '../../utils/app_fonts.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/app_back_button.dart';
@@ -293,6 +294,10 @@ class _GasBookingDetailScreenState extends State<GasBookingDetailScreen> {
               if (cancelled) _step('svc_gas_cancelled'.tr, _time(10), true),
             ]),
             const SizedBox(height: 12),
+            if (ServicePayNowCard.shows(detail)) ...[
+              ServicePayNowCard(detail: detail!, onPaid: _load),
+              const SizedBox(height: 12),
+            ],
             _card([
               _row(
                 'svc_gas_payment'.tr,

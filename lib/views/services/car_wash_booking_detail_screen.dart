@@ -4,12 +4,14 @@ import 'package:get/get.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/service_booking_detail.dart';
+import 'service_pay_now_card.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/help_sheet.dart';
 
 import '../../utils/app_fonts.dart';
+
 class CarWashBookingDetailScreen extends StatefulWidget {
   final Map<String, dynamic> booking;
 
@@ -199,6 +201,10 @@ class _CarWashBookingDetailScreenState
                           const SizedBox(height: 10),
                         if (_slot.isNotEmpty) _buildSlotCard(),
                         const SizedBox(height: 22),
+                      ],
+                      if (ServicePayNowCard.shows(_detail)) ...[
+                        ServicePayNowCard(detail: _detail!, onPaid: _load),
+                        const SizedBox(height: 16),
                       ],
                       _buildPaymentDetails(),
                     ],

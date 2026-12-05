@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/service_booking_detail.dart';
+import 'service_pay_now_card.dart';
 import '../../models/service_repository.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
@@ -12,6 +13,7 @@ import '../../widgets/app_back_button.dart';
 import 'home_cleaning_cart_screen.dart' show homeCleaningLabelText;
 
 import '../../utils/app_fonts.dart';
+
 /// Home cleaning and gas booking details from customer/service/booking.
 class HomeCleaningBookingDetailScreen extends StatefulWidget {
   final Map<String, dynamic> booking;
@@ -219,6 +221,10 @@ class _HomeCleaningBookingDetailScreenState
                       ],
                       if (detail != null) ...[
                         const SizedBox(height: 22),
+                        if (ServicePayNowCard.shows(detail)) ...[
+                          ServicePayNowCard(detail: detail, onPaid: _load),
+                          const SizedBox(height: 16),
+                        ],
                         _buildPaymentDetails(detail),
                       ],
                     ],

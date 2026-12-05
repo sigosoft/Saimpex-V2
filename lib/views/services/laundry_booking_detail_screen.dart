@@ -4,12 +4,14 @@ import 'package:get/get.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/service_booking_detail.dart';
+import 'service_pay_now_card.dart';
 import '../../utils/store_labels.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
 import '../help_support_screen.dart';
 
 import '../../utils/app_fonts.dart';
+
 class LaundryBookingDetailScreen extends StatefulWidget {
   final Map<String, dynamic> booking;
 
@@ -279,6 +281,10 @@ class _LaundryBookingDetailScreenState
                       ],
                       if (_detail != null) ...[
                         const SizedBox(height: 20),
+                        if (ServicePayNowCard.shows(_detail)) ...[
+                          ServicePayNowCard(detail: _detail!, onPaid: _load),
+                          const SizedBox(height: 16),
+                        ],
                         _buildPaymentDetails(_detail!),
                       ],
                     ],
