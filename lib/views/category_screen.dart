@@ -47,6 +47,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
   List<Map<String, dynamic>> subcategories = const [];
 
   bool _restaurantsLoading = false;
+
+  /// A keyword or quick filter is active: the list shows only the results
+  /// (the "Under 30 minutes" section would otherwise stay as it was, which
+  /// looked like the search did nothing).
+  bool _isSearching = false;
   List<Map<String, dynamic>> items = const [];
   List<Map<String, dynamic>> under30Restaurants = const [];
   List<Map<String, dynamic>> mapStores = const [];
@@ -90,6 +95,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
     // A keyword or quick filter goes through the search API; otherwise the home feed loads
     final searching = keyword.trim().isNotEmpty || filters.isNotEmpty;
+    if (mounted) setState(() => _isSearching = searching);
     if (searching) {
       try {
         final found = await Get.find<FoodRepository>().searchRestaurants(
@@ -644,11 +650,29 @@ class _CategoryScreenState extends State<CategoryScreen> {
                         ),
                       )
                     else ...[
-                      if (!widget.showUnder30Minutes) ...[
+                      if (!widget.showUnder30Minutes || _isSearching) ...[
                         const SizedBox(height: 12),
                         _buildTrendingSectionHeader(showSeeAll: false),
                         const SizedBox(height: 12),
-                        if (items.isEmpty)
+                        if (items.isEmpty && _isSearching)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 28,
+                            ),
+                            child: Center(
+                              child: Text(
+                                'core_category_no_results'.tr,
+                                textAlign: TextAlign.center,
+                                style: AppFonts.outfit(
+                                  color: const Color(0xFFA59A94),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          )
+                        else if (items.isEmpty)
                           _buildNoDataPlaceholder(
                             trendingTitle.isNotEmpty
                                 ? trendingTitle
@@ -1304,7 +1328,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'core_category_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
+                      'core_category_opens_at'.trParams({
+                        'time': openingTimeLabel(opensAt),
+                      }),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,
