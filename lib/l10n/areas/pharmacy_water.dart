@@ -62,6 +62,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_prescription_unclear_info':
         'Prescription unclear or missing something? The pharmacist will contact you directly to confirm details.',
     'pw_step_prescription_sent': 'Prescription Sent',
+    'pw_rx_review_completed': 'Review completed',
     'pw_step_under_review': 'Under Review',
     'pw_step_quotation_ready': 'Quotation Ready',
     'pw_step_preparing': 'Preparing',
@@ -353,6 +354,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_prescription_unclear_info':
         'Ordonnance illisible ou incomplète ? Le pharmacien vous contactera directement pour confirmer les détails.',
     'pw_step_prescription_sent': 'Ordonnance envoyée',
+    'pw_rx_review_completed': 'Examen terminé',
     'pw_step_under_review': 'En cours d\'examen',
     'pw_step_quotation_ready': 'Devis prêt',
     'pw_step_preparing': 'En préparation',
@@ -653,6 +655,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_prescription_unclear_info':
         'هل الوصفة غير واضحة أو ينقصها شيء؟ سيتواصل معك الصيدلي مباشرةً لتأكيد التفاصيل.',
     'pw_step_prescription_sent': 'تم إرسال الوصفة',
+    'pw_rx_review_completed': 'اكتملت المراجعة',
     'pw_step_under_review': 'قيد المراجعة',
     'pw_step_quotation_ready': 'عرض السعر جاهز',
     'pw_step_preparing': 'قيد التحضير',
