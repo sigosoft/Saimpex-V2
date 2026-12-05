@@ -18,6 +18,8 @@ import 'widgets/pharmacy_background.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../utils/currency.dart';
+import '../../utils/store_labels.dart';
+
 /// Asks the customer to confirm, then declines the quotation on the server.
 /// Returns true once it is declined.
 Future<bool> declineQuotation(BuildContext context, int prescriptionId) async {
@@ -28,10 +30,7 @@ Future<bool> declineQuotation(BuildContext context, int prescriptionId) async {
         'pw_decline_quotation_q'.tr,
         style: AppFonts.outfit(fontWeight: FontWeight.w800),
       ),
-      content: Text(
-        'pw_decline_quotation_body'.tr,
-        style: AppFonts.outfit(),
-      ),
+      content: Text('pw_decline_quotation_body'.tr, style: AppFonts.outfit()),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),
@@ -94,6 +93,11 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   var _paying = false;
   // Server status of the prescription (uploaded, quoted, accepted, ...)
   String _status = '';
+
+  /// Step times from the prescription (R3-BUG-008): sent, review, quote.
+  String _sentAt = '';
+  String _reviewAt = '';
+  String _quotedAt = '';
   String _pharmacyName = '';
   String _fileName = '';
   String _amountText = '';
@@ -182,6 +186,13 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       }
       setState(() {
         _status = '${data['status'] ?? ''}'.trim();
+        String time(Object? value) =>
+            '${value ?? ''}'.trim() == 'null' ? '' : '${value ?? ''}'.trim();
+        _sentAt = time(data['created_at']);
+        _reviewAt = time(data['review_started_at']).isNotEmpty
+            ? time(data['review_started_at'])
+            : time(data['reviewed_at']);
+        _quotedAt = time(data['quoted_at']);
         _pendingAlternatives =
             int.tryParse('${data['pending_alternatives'] ?? 0}') ?? 0;
         if (pharmacy.isNotEmpty) _pharmacyName = pharmacy;
@@ -1021,29 +1032,40 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   }
 
   Widget _buildOrderStatusCard() {
-    const steps = [
+    // Real times and progress from the prescription (R3-BUG-008); these were
+    // fixed "22 Oct 2023" texts. The time goes on a second line, as before.
+    String shown(String iso) => readableIsoTime(iso).replaceFirst(', ', ',\n');
+    const reviewed = {
+      'under_review',
+      'reviewed',
+      'quoted',
+      'accepted',
+      'ordered',
+    };
+    const quoted = {'quoted', 'accepted', 'ordered'};
+    final steps = [
       _StatusStep(
         label: 'pw_step2_prescription_sent',
-        time: '22 Oct 2023,\n10:30 AM',
+        time: shown(_sentAt),
         done: true,
         icon: Icons.check_rounded,
       ),
       _StatusStep(
         label: 'pw_step2_under_review',
-        time: '22 Oct 2023,\n10:35 AM',
-        done: true,
+        time: shown(_reviewAt),
+        done: reviewed.contains(_status) || _reviewAt.isNotEmpty,
         icon: Icons.description_outlined,
       ),
       _StatusStep(
         label: 'pw_step2_quotation_ready',
-        time: '22 Oct 2023,\n10:40 AM',
-        done: true,
+        time: shown(_quotedAt),
+        done: quoted.contains(_status) || _quotedAt.isNotEmpty,
         icon: Icons.request_quote_outlined,
       ),
       _StatusStep(
         label: 'pw_step2_review_pay',
         time: '',
-        done: false,
+        done: _status == 'ordered',
         icon: Icons.check_rounded,
       ),
     ];
