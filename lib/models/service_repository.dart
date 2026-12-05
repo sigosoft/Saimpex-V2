@@ -240,11 +240,20 @@ class ServiceRepository {
   ) async {
     try {
       final response = await call();
-      return ApiEnvelope.parse(
-        response.data,
-        language,
-        statusCode: response.statusCode,
-      );
+      try {
+        return ApiEnvelope.parse(
+          response.data,
+          language,
+          statusCode: response.statusCode,
+        );
+      } on FormatException catch (error) {
+        // A refusal sent with status false (HS-18): show the server's reason
+        // through the screens' ApiException handling instead of escaping it.
+        throw ApiException(
+          error.message.isEmpty ? 'core_request_failed'.tr : error.message,
+          statusCode: response.statusCode,
+        );
+      }
     } on DioException catch (error) {
       throw ApiException.fromDio(error, language);
     }

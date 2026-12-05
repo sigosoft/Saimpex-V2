@@ -144,6 +144,9 @@ class _CarWashCartScreenState extends State<CarWashCartScreen> {
       });
     } on ApiException catch (error) {
       if (mounted) setState(() => _quoteError = error.message);
+    } catch (_) {
+      // Any other failure: say so instead of leaving the price on '...'.
+      if (mounted) setState(() => _quoteError = 'ease_err_generic'.tr);
     }
   }
 
