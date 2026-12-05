@@ -2300,6 +2300,8 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
 
     int selectedQuantityIndex = 0;
     int quantity = 1;
+    // True while the add request runs: spinner on the button, no second tap.
+    bool adding = false;
     final TextEditingController notesController = TextEditingController();
     final quantityController = TextEditingController();
 
@@ -2326,6 +2328,16 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
+            Future<void> runAdd(Future<void> Function() task) async {
+              if (adding) return;
+              setModalState(() => adding = true);
+              try {
+                await task();
+              } finally {
+                if (context.mounted) setModalState(() => adding = false);
+              }
+            }
+
             // Picking a size can lower the limit: keep the quantity within it
             // and the quantity field and the stepper on the same number.
             void selectVariant(int value) {
@@ -2693,7 +2705,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                               const SizedBox(width: 14),
                               Expanded(
                                 child: GestureDetector(
-                                  onTap: () async {
+                                  onTap: () => runAdd(() async {
                                     final variant =
                                         variants[selectedQuantityIndex];
                                     if (variant['inStock'] != true) {
@@ -2783,7 +2795,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                         duration: const Duration(seconds: 2),
                                       ),
                                     );
-                                  },
+                                  }),
                                   child: Container(
                                     height: 44,
                                     decoration: BoxDecoration(
@@ -2806,26 +2818,37 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                         ),
                                       ],
                                     ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        const Icon(
-                                          Icons.shopping_cart_outlined,
-                                          color: Colors.white,
-                                          size: 16,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          'st_add_caps'.tr,
-                                          style: AppFonts.outfit(
-                                            color: Colors.white,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
+                                    child: adding
+                                        ? const Center(
+                                            child: SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2.5,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          )
+                                        : Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              const Icon(
+                                                Icons.shopping_cart_outlined,
+                                                color: Colors.white,
+                                                size: 16,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                'st_add_caps'.tr,
+                                                style: AppFonts.outfit(
+                                                  color: Colors.white,
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ),
-                                      ],
-                                    ),
                                   ),
                                 ),
                               ),

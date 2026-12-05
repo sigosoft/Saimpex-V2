@@ -784,9 +784,12 @@ class _WaterSupplierDetailsScreenState
     );
   }
 
+  /// An add request is running: a second tap on ADD is ignored until it ends.
+  bool _adding = false;
+
   Widget _buildProductCard(Map<String, dynamic> item) {
     Future<void> handleAdd() async {
-      if (!Get.isRegistered<WaterRepository>()) return;
+      if (_adding || !Get.isRegistered<WaterRepository>()) return;
       final productId = int.tryParse('${item['productId']}') ?? 0;
       if (productId == 0) {
         // Sample items on this screen have no server id, so they can't be ordered yet
@@ -796,6 +799,7 @@ class _WaterSupplierDetailsScreenState
         );
         return;
       }
+      _adding = true;
       try {
         // Save the item on the server first; only update the local cart bar after success
         await Get.find<WaterRepository>().addToCart(
@@ -807,6 +811,8 @@ class _WaterSupplierDetailsScreenState
         if (!mounted) return;
         showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
         return;
+      } finally {
+        _adding = false;
       }
       if (!mounted) return;
       setState(() {
