@@ -10,6 +10,7 @@ import '../controllers/home_controller.dart';
 import '../core/network/api_exception.dart';
 import '../models/service_repository.dart';
 import '../utils/api_language.dart';
+import '../utils/rated_orders.dart';
 import '../utils/toast_helper.dart';
 import 'rate_order_screen.dart';
 import 'services/car_wash_screen.dart';
@@ -78,6 +79,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
       });
     }
     _load();
+    // Bookings already rated on this phone hide Rate (BUG-097).
+    RatedOrders.load().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -559,36 +564,44 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Get.to(
-                        () => RateOrderScreen(
-                          orderId: booking['apiOrderId'] as int?,
-                          isService: true,
-                          // Laundry is collected and returned by a driver.
-                          hasDelivery: booking['category'] == 'Laundry',
-                          cleaner: booking['cleaner'] as Map<String, dynamic>?,
-                        ),
-                      ),
-                      child: Container(
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF3EBE3),
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: Text(
-                          'orders_rate'.tr,
-                          style: AppFonts.outfit(
-                            color: const Color(0xFF2C2520),
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
+                  // Hidden once this booking was rated (BUG-097).
+                  if (!RatedOrders.contains(booking['apiOrderId'] as int?)) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () =>
+                            Get.to(
+                              () => RateOrderScreen(
+                                orderId: booking['apiOrderId'] as int?,
+                                isService: true,
+                                providerName: '${booking['provider'] ?? ''}',
+                                // Laundry is collected and returned by a driver.
+                                hasDelivery: booking['category'] == 'Laundry',
+                                cleaner:
+                                    booking['cleaner'] as Map<String, dynamic>?,
+                              ),
+                            )?.then((_) {
+                              if (mounted) setState(() {});
+                            }),
+                        child: Container(
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF3EBE3),
+                            borderRadius: BorderRadius.circular(22),
+                          ),
+                          child: Text(
+                            'orders_rate'.tr,
+                            style: AppFonts.outfit(
+                              color: const Color(0xFF2C2520),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ] else ...[
