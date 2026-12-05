@@ -102,6 +102,15 @@ class SelectLocationController extends GetxController {
 
   Future<void> onContinuePressed() async {
     if (isUpdatingLocation.value) return;
+    // A pin with no address (in the sea, say) was saved as 'Selected Location'
+    // and became the delivery location without a word (R2-BUG-018/043).
+    if (_noAddressFound && _pickedLabel == null) {
+      showAppToast(
+        'core_location_no_address'.tr,
+        backgroundColor: const Color(0xFFEF4444),
+      );
+      return;
+    }
     _commitDeliveryAddress();
 
     if (Get.isRegistered<HomeController>()) {
@@ -273,11 +282,16 @@ class SelectLocationController extends GetxController {
           .join(', ');
 
   // Convert GPS coordinates into a human-readable street name/city name
+  /// The geocoder found no address at the pin (open sea, empty land), as
+  /// opposed to failing: such a pin is not offered as a delivery address.
+  bool _noAddressFound = false;
+
   Future<void> updateAddressFromCoordinates(
     double latitude,
     double longitude,
   ) async {
     final request = ++_addressRequest;
+    _noAddressFound = false;
     selectedLatitude = latitude;
     selectedLongitude = longitude;
     if (_pickedLabel != null) return;
@@ -307,6 +321,7 @@ class SelectLocationController extends GetxController {
         String subtitle = _addressText(place);
 
         if (subtitle.isEmpty) {
+          _noAddressFound = true;
           subtitle =
               'Lat: ${latitude.toStringAsFixed(6)}, Lng: ${longitude.toStringAsFixed(6)}';
         }
@@ -318,6 +333,7 @@ class SelectLocationController extends GetxController {
       if (_isDisposed || request != _addressRequest || _pickedLabel != null) {
         return;
       }
+      _noAddressFound = e is NoResultFoundException;
       addressTitle.value = 'Selected Location';
       addressSubtitle.value =
           'Lat: ${latitude.toStringAsFixed(6)}, Lng: ${longitude.toStringAsFixed(6)}';
