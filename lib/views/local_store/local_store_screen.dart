@@ -14,6 +14,7 @@ import '../../utils/toast_helper.dart';
 import '../grocery/grocery_details_screen.dart';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/store_map_button.dart';
+import '../store_map_screen.dart';
 import '../../widgets/see_all_button.dart';
 import '../widgets/search_camera_button.dart';
 
@@ -114,6 +115,23 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
   // "See All" next to Local Stores Nearby jumps to the full list below.
   final _browseAllKey = GlobalKey();
   List<Map<String, dynamic>> allStores = const [];
+
+  /// The stores matching the search box (name or category), or all.
+  List<Map<String, dynamic>> _matching(List<Map<String, dynamic>> stores) {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return stores;
+    return [
+      for (final store in stores)
+        if ('${store['name'] ?? ''} ${store['category'] ?? ''}'
+            .toLowerCase()
+            .contains(query))
+          store,
+    ];
+  }
+
+  List<Map<String, dynamic>> get _shownAll => _matching(allStores);
+
+  List<Map<String, dynamic>> get _shownNearby => _matching(nearbyStores);
   bool _storesLoading = true;
 
   Future<void> _loadStores() async {
@@ -213,6 +231,9 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
             Expanded(
               child: TextField(
                 controller: _searchController,
+                textInputAction: TextInputAction.search,
+                // Filters the stores below by name or category (it did nothing).
+                onChanged: (_) => setState(() {}),
                 style: AppFonts.outfit(
                   color: const Color(0xFF2C2520),
                   fontSize: 13,
@@ -695,9 +716,9 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                               ),
-                              itemCount: nearbyStores.length,
+                              itemCount: _shownNearby.length,
                               itemBuilder: (context, index) {
-                                final store = nearbyStores[index];
+                                final store = _shownNearby[index];
                                 return _buildHorizontalStoreCard(store);
                               },
                             ),
@@ -720,7 +741,19 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                const StoreMapButton(),
+                                StoreMapButton(
+                                  // The listed stores on a map; a pin opens
+                                  // the store (the button did nothing).
+                                  onTap: () => Get.to(
+                                    () => StoreMapScreen(
+                                      stores: allStores,
+                                      onOpen: (store) => Get.to(
+                                        () =>
+                                            GroceryDetailsScreen(store: store),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -728,7 +761,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                           const SizedBox(height: 14),
 
                           // Browse All Stores Vertical List
-                          if (_storesLoading || allStores.isEmpty)
+                          if (_storesLoading || _shownAll.isEmpty)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 28),
                               child: Center(
@@ -754,9 +787,9 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                               child: ListView.builder(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
-                                itemCount: allStores.length,
+                                itemCount: _shownAll.length,
                                 itemBuilder: (context, index) {
-                                  final store = allStores[index];
+                                  final store = _shownAll[index];
                                   return _buildVerticalStoreCard(store);
                                 },
                               ),
