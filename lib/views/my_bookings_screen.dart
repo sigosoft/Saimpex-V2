@@ -216,6 +216,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
       'rooms': text(row['summary']),
       'price': 'mru'.trParams({'amount': '${total.round()}'}),
       'canCancel': row['can_cancel'] == true,
+      // Rated on any phone (backend #265), besides RatedOrders on this one.
+      'isRated': row['is_rated'] == true,
       'notes': text(row['notes']),
       'payment': text(row['payment_type_label']),
       // Home cleaning: the assigned cleaner, rated apart from the business.
@@ -565,7 +567,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                     ),
                   ),
                   // Hidden once this booking was rated (BUG-097).
-                  if (!RatedOrders.contains(booking['apiOrderId'] as int?)) ...[
+                  if (booking['isRated'] != true &&
+                      !RatedOrders.contains(booking['apiOrderId'] as int?)) ...[
                     const SizedBox(width: 12),
                     Expanded(
                       child: GestureDetector(
