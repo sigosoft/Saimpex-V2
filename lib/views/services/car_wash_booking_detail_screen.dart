@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/service_booking_detail.dart';
+import 'service_cancelled_card.dart';
 import 'service_pay_now_card.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
@@ -201,6 +202,10 @@ class _CarWashBookingDetailScreenState
                           const SizedBox(height: 10),
                         if (_slot.isNotEmpty) _buildSlotCard(),
                         const SizedBox(height: 22),
+                      ],
+                      if (ServiceCancelledCard.shows(_detail)) ...[
+                        ServiceCancelledCard(detail: _detail!),
+                        const SizedBox(height: 16),
                       ],
                       if (ServicePayNowCard.shows(_detail)) ...[
                         ServicePayNowCard(detail: _detail!, onPaid: _load),
@@ -836,6 +841,10 @@ class _CarWashBookingDetailScreenState
     } else if (detail.isPaid) {
       bottomLabel = 'svc_total_paid'.tr;
       bottomValue = serviceMru(detail.totalPaid);
+    } else if (detail.isCancelled) {
+      // Nothing to pay on a cancelled booking (HS-21).
+      bottomLabel = 'svc_total'.tr;
+      bottomValue = serviceMru(detail.total);
     } else {
       bottomLabel = 'svc_to_pay'.tr;
       bottomValue = serviceMru(detail.total);

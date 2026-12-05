@@ -451,453 +451,455 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     final categoryColor = Color(booking['categoryColor'] as int? ?? 0xFFFF5216);
     final hasBalanceDue = booking['hasBalanceDue'] == true;
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header: Provider Name & Status Badge
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  booking['provider'] as String? ?? '',
-                  style: AppTextStyles.title(),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: _statusBg(statusText),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  isCompleted
-                      ? 'orders_status_completed'.tr
-                      : '${booking['statusLabel'] ?? statusText}',
-                  style: AppFonts.outfit(
-                    color: _statusFg(statusText),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: categoryColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 5),
-              Text(
-                _categoryLabel(category),
-                style: AppFonts.outfit(
-                  color: categoryColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Divider(height: 1, color: Color(0xFFEDE6DF)),
-          const SizedBox(height: 10),
-
-          if (isCompleted) ...[
-            Text(
-              '${booking['service']} · ${booking['price']} · #${booking['id']}',
-              style: AppTextStyles.subtitle().copyWith(fontSize: 12.5),
+    // The whole card opens the booking, also a cancelled one, where the
+    // reason is shown (HS-21).
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openDetails(booking),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
-            const SizedBox(height: 16),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header: Provider Name & Status Badge
             Row(
               children: [
                 Expanded(
-                  child: GestureDetector(
-                    onTap: () => _reorder(booking),
-                    child: Container(
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3EBE3),
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: Text(
-                        'orders_reorder'.tr,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFF2C2520),
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
+                  child: Text(
+                    booking['provider'] as String? ?? '',
+                    style: AppTextStyles.title(),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => Get.to(
-                      () => RateOrderScreen(
-                        orderId: booking['apiOrderId'] as int?,
-                        isService: true,
-                        // Laundry is collected and returned by a driver.
-                        hasDelivery: booking['category'] == 'Laundry',
-                        cleaner: booking['cleaner'] as Map<String, dynamic>?,
-                      ),
-                    ),
-                    child: Container(
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3EBE3),
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: Text(
-                        'orders_rate'.tr,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFF2C2520),
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _statusBg(statusText),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    isCompleted
+                        ? 'orders_status_completed'.tr
+                        : '${booking['statusLabel'] ?? statusText}',
+                    style: AppFonts.outfit(
+                      color: _statusFg(statusText),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.3,
                     ),
                   ),
                 ),
               ],
             ),
-          ] else ...[
-            Text(
-              booking['service'] as String? ?? 'Regular Cleaning',
-              style: AppFonts.outfit(
-                color: const Color(0xFF2C2520),
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-              ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: categoryColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  _categoryLabel(category),
+                  style: AppFonts.outfit(
+                    color: categoryColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.calendar_month_rounded,
-                  color: Color(0xFFFF5216),
-                  size: 16,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    booking['datetime'] as String? ??
-                        'Today, 15 Aug 2026, 2:00–4:00 PM',
-                    style: AppFonts.outfit(
-                      color: const Color(0xFF5A5048),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
+            const Divider(height: 1, color: Color(0xFFEDE6DF)),
+            const SizedBox(height: 10),
+
+            if (isCompleted) ...[
+              Text(
+                '${booking['service']} · ${booking['price']} · #${booking['id']}',
+                style: AppTextStyles.subtitle().copyWith(fontSize: 12.5),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => _reorder(booking),
+                      child: Container(
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3EBE3),
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: Text(
+                          'orders_reorder'.tr,
+                          style: AppFonts.outfit(
+                            color: const Color(0xFF2C2520),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.location_on_outlined,
-                  color: Color(0xFFFF5216),
-                  size: 16,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    booking['location'] as String? ?? '',
-                    style: AppFonts.outfit(
-                      color: const Color(0xFF5A5048),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Get.to(
+                        () => RateOrderScreen(
+                          orderId: booking['apiOrderId'] as int?,
+                          isService: true,
+                          // Laundry is collected and returned by a driver.
+                          hasDelivery: booking['category'] == 'Laundry',
+                          cleaner: booking['cleaner'] as Map<String, dynamic>?,
+                        ),
+                      ),
+                      child: Container(
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3EBE3),
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: Text(
+                          'orders_rate'.tr,
+                          style: AppFonts.outfit(
+                            color: const Color(0xFF2C2520),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
+                ],
+              ),
+            ] else ...[
+              Text(
+                booking['service'] as String? ?? 'Regular Cleaning',
+                style: AppFonts.outfit(
+                  color: const Color(0xFF2C2520),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            if (hasBalanceDue) ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF6F4F1),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+              ),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.calendar_month_rounded,
+                    color: Color(0xFFFF5216),
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      booking['datetime'] as String? ??
+                          'Today, 15 Aug 2026, 2:00–4:00 PM',
+                      style: AppFonts.outfit(
+                        color: const Color(0xFF5A5048),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
                       ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFE8DD),
-                        borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.location_on_outlined,
+                    color: Color(0xFFFF5216),
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      booking['location'] as String? ?? '',
+                      style: AppFonts.outfit(
+                        color: const Color(0xFF5A5048),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              if (hasBalanceDue) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF6F4F1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFE8DD),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFF5216),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'orders_balance_due_badge'.tr,
+                              style: AppFonts.outfit(
+                                color: const Color(0xFFFF5216),
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Container(
-                            width: 5,
-                            height: 5,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFFF5216),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
                           Text(
-                            'orders_balance_due_badge'.tr,
-                            style: AppFonts.outfit(
-                              color: const Color(0xFFFF5216),
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'orders_estimated_weight'.trParams({
-                            'weight': '${booking['estimatedWeight'] ?? ''}',
-                          }),
-                          style: AppFonts.outfit(
-                            color: const Color(0xFF7A6A60),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        Text(
-                          '${booking['estimatedPrice'] ?? ''}',
-                          style: AppFonts.outfit(
-                            color: const Color(0xFF7A6A60),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        RichText(
-                          text: TextSpan(
+                            'orders_estimated_weight'.trParams({
+                              'weight': '${booking['estimatedWeight'] ?? ''}',
+                            }),
                             style: AppFonts.outfit(
                               color: const Color(0xFF7A6A60),
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
-                            children: [
-                              TextSpan(text: 'orders_actual_weight'.tr),
-                              TextSpan(
-                                text:
-                                    '${booking['actualWeight'] ?? ''} ${'svc_kg'.tr}',
-                                style: AppFonts.outfit(
-                                  color: const Color(0xFFFF5216),
-                                  fontWeight: FontWeight.w800,
-                                ),
+                          ),
+                          Text(
+                            '${booking['estimatedPrice'] ?? ''}',
+                            style: AppFonts.outfit(
+                              color: const Color(0xFF7A6A60),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          RichText(
+                            text: TextSpan(
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF7A6A60),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
                               ),
-                            ],
+                              children: [
+                                TextSpan(text: 'orders_actual_weight'.tr),
+                                TextSpan(
+                                  text:
+                                      '${booking['actualWeight'] ?? ''} ${'svc_kg'.tr}',
+                                  style: AppFonts.outfit(
+                                    color: const Color(0xFFFF5216),
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                          Text(
+                            '${booking['actualPrice'] ?? ''}',
+                            style: AppFonts.outfit(
+                              color: const Color(0xFF2C2520),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF0EA),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'orders_balance_due'.tr,
+                            style: AppFonts.outfit(
+                              color: const Color(0xFF2C2520),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'orders_balance_due_hint'.tr,
+                            style: AppFonts.outfit(
+                              color: const Color(0xFF7A6A60),
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        '${booking['balanceDue'] ?? ''}',
+                        style: AppFonts.outfit(
+                          color: const Color(0xFFFF5216),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
                         ),
-                        Text(
-                          '${booking['actualPrice'] ?? ''}',
-                          style: AppFonts.outfit(
-                            color: const Color(0xFF2C2520),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                GestureDetector(
+                  // Balance payments aren't in the service API yet.
+                  onTap: () => showAppToast('svc_coming_soon'.tr),
+                  child: Container(
+                    width: double.infinity,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFF5216), Color(0xFFFFAE00)],
+                      ),
+                      borderRadius: BorderRadius.circular(23),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFF5216).withValues(alpha: 0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF0EA),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'orders_balance_due'.tr,
-                          style: AppFonts.outfit(
-                            color: const Color(0xFF2C2520),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'orders_balance_due_hint'.tr,
-                          style: AppFonts.outfit(
-                            color: const Color(0xFF7A6A60),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      '${booking['balanceDue'] ?? ''}',
+                    child: Text(
+                      'orders_pay_amount'.trParams({
+                        'amount': '${booking['balanceDue'] ?? ''}',
+                      }),
                       style: AppFonts.outfit(
-                        color: const Color(0xFFFF5216),
-                        fontSize: 16,
+                        color: Colors.white,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              GestureDetector(
-                // Balance payments aren't in the service API yet.
-                onTap: () => showAppToast('svc_coming_soon'.tr),
-                child: Container(
-                  width: double.infinity,
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFF5216), Color(0xFFFFAE00)],
-                    ),
-                    borderRadius: BorderRadius.circular(23),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFF5216).withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Text(
-                    'orders_pay_amount'.trParams({
-                      'amount': '${booking['balanceDue'] ?? ''}',
-                    }),
-                    style: AppFonts.outfit(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
                   ),
                 ),
-              ),
-            ] else ...[
-              if (booking['canCancel'] == true)
-                GestureDetector(
-                  onTap: () => showCancelBookingBottomSheet(
-                    context,
-                    bookingId: booking['id'] as String?,
-                    apiOrderId: booking['apiOrderId'] as int?,
-                    onCancelled: _load,
-                  ),
-                  child: Container(
-                    width: double.infinity,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF3EBE3),
-                      borderRadius: BorderRadius.circular(22),
+              ] else ...[
+                if (booking['canCancel'] == true)
+                  GestureDetector(
+                    onTap: () => showCancelBookingBottomSheet(
+                      context,
+                      bookingId: booking['id'] as String?,
+                      apiOrderId: booking['apiOrderId'] as int?,
+                      onCancelled: _load,
                     ),
-                    child: Text(
-                      'cancel'.tr,
-                      style: AppFonts.outfit(
-                        color: const Color(0xFF2C2520),
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                    child: Container(
+                      width: double.infinity,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3EBE3),
+                        borderRadius: BorderRadius.circular(22),
                       ),
-                    ),
-                  ),
-                ),
-              if (booking['canCancel'] == true) const SizedBox(height: 14),
-              Center(
-                child: GestureDetector(
-                  onTap: () {
-                    final category = booking['category'] as String?;
-                    final Widget Function() screen = switch (category) {
-                      'Gas' => () => GasBookingDetailScreen(booking: booking),
-                      'Car Wash' => () => CarWashBookingDetailScreen(
-                        booking: booking,
-                      ),
-                      'Laundry' => () => LaundryBookingDetailScreen(
-                        booking: booking,
-                      ),
-                      _ => () => HomeCleaningBookingDetailScreen(
-                        booking: booking,
-                      ),
-                    };
-                    // true when the booking was cancelled there.
-                    Get.to(screen)?.then((result) {
-                      if (result == true) _load();
-                    });
-                  },
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'orders_view_booking_details'.tr,
+                      child: Text(
+                        'cancel'.tr,
                         style: AppFonts.outfit(
-                          color: const Color(0xFFFF5216),
-                          fontSize: 12.5,
+                          color: const Color(0xFF2C2520),
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(width: 3),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFFFF5216),
-                        size: 16,
-                      ),
-                    ],
+                    ),
+                  ),
+                if (booking['canCancel'] == true) const SizedBox(height: 14),
+                Center(
+                  child: GestureDetector(
+                    onTap: () => _openDetails(booking),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'orders_view_booking_details'.tr,
+                          style: AppFonts.outfit(
+                            color: const Color(0xFFFF5216),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: Color(0xFFFF5216),
+                          size: 16,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ],
-        ],
+        ),
       ),
     );
+  }
+
+  void _openDetails(Map<String, dynamic> booking) {
+    final category = booking['category'] as String?;
+    final Widget Function() screen = switch (category) {
+      'Gas' => () => GasBookingDetailScreen(booking: booking),
+      'Car Wash' => () => CarWashBookingDetailScreen(booking: booking),
+      'Laundry' => () => LaundryBookingDetailScreen(booking: booking),
+      _ => () => HomeCleaningBookingDetailScreen(booking: booking),
+    };
+    // true when the booking was cancelled there.
+    Get.to(screen)?.then((result) {
+      if (result == true) _load();
+    });
   }
 }

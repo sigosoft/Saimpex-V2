@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/service_booking_detail.dart';
+import 'service_cancelled_card.dart';
 import 'service_pay_now_card.dart';
 import '../../utils/store_labels.dart';
 import '../../utils/toast_helper.dart';
@@ -281,6 +282,10 @@ class _LaundryBookingDetailScreenState
                       ],
                       if (_detail != null) ...[
                         const SizedBox(height: 20),
+                        if (ServiceCancelledCard.shows(_detail)) ...[
+                          ServiceCancelledCard(detail: _detail!),
+                          const SizedBox(height: 16),
+                        ],
                         if (ServicePayNowCard.shows(_detail)) ...[
                           ServicePayNowCard(detail: _detail!, onPaid: _load),
                           const SizedBox(height: 16),
@@ -933,7 +938,12 @@ class _LaundryBookingDetailScreenState
           Row(
             children: [
               Text(
-                (paid ? 'svc_total_paid' : 'svc_to_pay').tr,
+                (paid
+                        ? 'svc_total_paid'
+                        : detail.isCancelled
+                        ? 'svc_total'
+                        : 'svc_to_pay')
+                    .tr,
                 style: AppFonts.outfit(
                   color: Colors.white,
                   fontSize: 16,
