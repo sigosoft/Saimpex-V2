@@ -367,6 +367,9 @@ class WaterRepository {
     final distance = double.tryParse('${item['distance_km'] ?? ''}');
     return {
       'id': '${item['id'] ?? item['vendor_id'] ?? ''}',
+      // For the Store Map pins.
+      'latitude': item['latitude']?.toString() ?? '',
+      'longitude': item['longitude']?.toString() ?? '',
       'vendorId': _asInt(item['id'] ?? item['vendor_id']),
       'name': name,
       'subtitle': _localized(item, 'address', fallback: ''),

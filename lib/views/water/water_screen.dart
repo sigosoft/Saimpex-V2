@@ -1,6 +1,7 @@
 import 'dart:ui';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/store_map_button.dart';
+import '../store_map_screen.dart';
 import '../../widgets/see_all_button.dart';
 
 import 'package:flutter/material.dart';
@@ -1076,7 +1077,9 @@ class _WaterScreenState extends State<WaterScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'pw_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
+                      'pw_opens_at'.trParams({
+                        'time': openingTimeLabel(opensAt),
+                      }),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,
@@ -1461,7 +1464,17 @@ class _WaterScreenState extends State<WaterScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const StoreMapButton(),
+                  StoreMapButton(
+                    // The nearby suppliers on a map (the button did nothing).
+                    onTap: () => Get.to(
+                      () => StoreMapScreen(
+                        stores: nearbySuppliers,
+                        onOpen: (supplier) => Get.to(
+                          () => WaterSupplierDetailsScreen(supplier: supplier),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ],
