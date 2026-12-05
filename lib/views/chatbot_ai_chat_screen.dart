@@ -15,6 +15,7 @@ import '../widgets/app_back_button.dart';
 import 'terms_conditions_screen.dart';
 
 import '../utils/app_fonts.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 
 /// The SAIMPEX assistant (Claude, via the backend; API §6.19). The customer
 /// types or speaks; the server answers about SAIMPEX and their own orders,
@@ -122,7 +123,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
         _ChatItem(
           text: text,
           isUser: true,
-          time: DateTime.now(),
+          time: mauritaniaNow(),
           iconAsset: iconAsset,
         ),
       );
@@ -147,7 +148,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
       setState(() {
         _conversationId = answer.conversationId ?? _conversationId;
         _messages.add(
-          _ChatItem(text: reply, isUser: false, time: DateTime.now()),
+          _ChatItem(text: reply, isUser: false, time: mauritaniaNow()),
         );
       });
       // Admin decides whether replies may be read aloud; only do it when
@@ -162,7 +163,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
           _ChatItem(
             text: error.message,
             isUser: false,
-            time: DateTime.now(),
+            time: mauritaniaNow(),
             isError: true,
           ),
         );
@@ -428,7 +429,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
                 _ChatItem(
                   text: '${row['text']}'.trim(),
                   isUser: row['from'] == 'customer',
-                  time: _parseTime(row['at']) ?? DateTime.now(),
+                  time: _parseTime(row['at']) ?? mauritaniaNow(),
                 ),
           ]);
       });
@@ -441,7 +442,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
   }
 
   DateTime? _parseTime(dynamic value) =>
-      DateTime.tryParse('${value ?? ''}')?.toLocal();
+      parseMauritaniaTime(value);
 
   String _dateLabel(dynamic value) {
     final time = _parseTime(value);
@@ -843,7 +844,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
             message: _ChatItem(
               text: _inChatLanguage('core_chatbot_thinking'),
               isUser: false,
-              time: DateTime.now(),
+              time: mauritaniaNow(),
             ),
             timeLabel: '',
             pending: true,
