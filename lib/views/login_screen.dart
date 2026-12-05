@@ -2,15 +2,21 @@ import 'widgets/country_code_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../constants/colors.dart';
 import '../../controllers/login_controller.dart';
 import 'widgets/custom_text_field.dart';
 import 'widgets/language_selector.dart';
 
 import '../utils/app_fonts.dart';
+
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
+
+  /// A name has no digits (AP20): Western, Arabic-Indic and Persian digits
+  /// are dropped as they are typed or pasted.
+  static final List<TextInputFormatter> _nameFormatters = [
+    FilteringTextInputFormatter.deny(RegExp(r'[0-9٠-٩۰-۹]')),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -98,11 +104,10 @@ class LoginScreen extends StatelessWidget {
                         // Title (Serif style matching the image)
                         Text(
                           'core_login_title'.tr,
-                          style: GoogleFonts.playfairDisplay(
-                            color: const Color(0xFF2C2520),
-                            fontSize: 27,
-                            fontWeight: FontWeight.w800,
-                            height: 1.25,
+                          style: AppFonts.heading(
+                            color: const Color(0xFF1C1C17),
+                            fontSize: 30,
+                            height: 35 / 30,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -121,6 +126,7 @@ class LoginScreen extends StatelessWidget {
                           label: 'core_login_name'.tr,
                           hintText: 'core_login_name_hint'.tr,
                           controller: controller.nameController,
+                          inputFormatters: _nameFormatters,
                         ),
                         const SizedBox(height: 20),
                         // WhatsApp Input
@@ -239,10 +245,9 @@ class LoginScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             'core_login_title'.tr,
-                            style: GoogleFonts.playfairDisplay(
-                              color: const Color(0xFF2C2520),
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
+                            style: AppFonts.heading(
+                              color: const Color(0xFF1C1C17),
+                              fontSize: 26,
                               height: 1.2,
                             ),
                           ),
@@ -286,6 +291,7 @@ class LoginScreen extends StatelessWidget {
                       label: 'core_login_name'.tr,
                       hintText: 'core_login_name_hint'.tr,
                       controller: controller.nameController,
+                      inputFormatters: _nameFormatters,
                     ),
                     const SizedBox(height: 16),
                     CustomTextField(
