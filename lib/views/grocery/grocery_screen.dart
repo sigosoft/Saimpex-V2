@@ -886,7 +886,7 @@ class _GroceryScreenState extends State<GroceryScreen> {
                             return GestureDetector(
                               onTap: () => homeController.toggleLike(
                                 (store['id'] ?? '').toString(),
-                                store,
+                                {...store, 'vertical': 'grocery'},
                               ),
                               child: Container(
                                 padding: const EdgeInsets.all(5),
@@ -1442,7 +1442,7 @@ class _GroceryScreenState extends State<GroceryScreen> {
                             return GestureDetector(
                               onTap: () => homeController.toggleLike(
                                 (store['id'] ?? '').toString(),
-                                store,
+                                {...store, 'vertical': 'grocery'},
                               ),
                               child: Container(
                                 padding: const EdgeInsets.all(5),

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../utils/store_labels.dart';
 import '../widgets/app_back_button.dart';
 import '../controllers/home_controller.dart';
+import 'grocery/grocery_details_screen.dart';
 import 'restaurant_details_screen.dart';
 import 'widgets/rating_offer_badges.dart';
 
@@ -114,6 +115,17 @@ class MyFavouritesScreen extends StatelessWidget {
 
     return GestureDetector(
       onTap: () {
+        // Grocery and local stores open their store page; the rest are
+        // restaurants (they all opened as a restaurant before).
+        final vertical = '${item['vertical'] ?? ''}';
+        if (vertical == 'grocery' || vertical == 'local_store') {
+          Get.to(
+            () => GroceryDetailsScreen(
+              store: {...item, 'isLocalStore': vertical == 'local_store'},
+            ),
+          );
+          return;
+        }
         Get.to(() => RestaurantDetailsScreen(restaurant: item));
       },
       child: Container(
