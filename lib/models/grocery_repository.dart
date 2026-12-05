@@ -358,6 +358,9 @@ class GroceryRepository {
     const isClosed = false;
 
     return {
+      // For the Store Map pins.
+      'latitude': raw['latitude']?.toString() ?? '',
+      'longitude': raw['longitude']?.toString() ?? '',
       'id':
           (raw['grocery_id'] ??
                   raw['id'] ??
