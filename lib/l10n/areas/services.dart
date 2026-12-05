@@ -282,6 +282,7 @@ const servicesStrings = <String, Map<String, String>>{
     'svc_kg_times_rate': '@kg kg × @rate MRU/kg = ',
     'svc_final_price_after_weighing':
         'Final price will be updated after your laundry is weighed during pickup',
+    'svc_actual_kg': 'Weighed: @kg kg',
     'svc_estimated_kg': 'Estimated @kg kg',
     'svc_estimated_item': 'Estimated @count item',
     'svc_estimated_items': 'Estimated @count items',
@@ -649,6 +650,7 @@ const servicesStrings = <String, Map<String, String>>{
     'svc_kg_times_rate': '@kg kg × @rate MRU/kg = ',
     'svc_final_price_after_weighing':
         'Le prix final sera mis à jour après la pesée de votre linge lors de la collecte',
+    'svc_actual_kg': 'Pesé : @kg kg',
     'svc_estimated_kg': 'Estimé : @kg kg',
     'svc_estimated_item': 'Estimé : @count article',
     'svc_estimated_items': 'Estimé : @count articles',
@@ -1001,6 +1003,7 @@ const servicesStrings = <String, Map<String, String>>{
     'svc_kg_times_rate': '@kg كغ × @rate أوقية/كغ = ',
     'svc_final_price_after_weighing':
         'سيتم تحديث السعر النهائي بعد وزن ملابسك عند الاستلام',
+    'svc_actual_kg': 'الوزن الفعلي @kg كغ',
     'svc_estimated_kg': 'تقديريًا @kg كغ',
     'svc_estimated_item': 'تقديريًا @count قطعة',
     'svc_estimated_items': 'عدد القطع التقديري: @count',

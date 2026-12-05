@@ -66,6 +66,12 @@ class _LaundryBookingDetailScreenState
   }
 
   String get _estimate {
+    // Once the laundry is weighed the booking shows the weighed amount, not
+    // the estimate (BUG-098: a delivered booking still said Estimated 1 kg).
+    final actual = _number('actual_kg') ?? 0;
+    if (_raw('unit') == 'kg' && actual > 0) {
+      return 'svc_actual_kg'.trParams({'kg': _trimNumber(actual)});
+    }
     final quantity = _number('estimate_quantity') ?? 0;
     if (quantity <= 0) return '';
     final count = _trimNumber(quantity);
