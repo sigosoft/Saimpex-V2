@@ -258,6 +258,26 @@ class OrderRepository {
     return data;
   }
 
+  /// The signed link to the printable invoice of a delivered order
+  /// (GET orderInvoice), the same page the WhatsApp invoice opens.
+  Future<String> invoiceUrl({
+    required int orderId,
+    required String language,
+  }) async {
+    final envelope = await _send(
+      () => _client.dio.get(
+        ApiConstants.orderInvoice,
+        queryParameters: {'order_id': orderId},
+      ),
+      language,
+    );
+    final url = '${asJsonMap(envelope.data)?['invoice_url'] ?? ''}'.trim();
+    if (url.isEmpty || url == 'null') {
+      throw ApiException('orders_invoice_unavailable'.tr);
+    }
+    return url;
+  }
+
   Future<String> cancelOrder({
     required int orderId,
     required String language,

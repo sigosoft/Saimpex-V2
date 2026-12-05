@@ -14,6 +14,7 @@ import 'widgets/pharmacy_order_detail_loader.dart';
 import '../widgets/scheduled_for_banner.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../widgets/order_invoice_button.dart';
 
 /// Loads the order from the API, then shows it.
 class PharmacyItemOrderDetailScreen extends StatelessWidget {
@@ -274,6 +275,15 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: _buildActions(context),
+                ),
+              )
+            else if (order?.isDelivered == true && apiOrderId != null)
+              // A delivered order offers its invoice (R2-BUG-023).
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: OrderInvoiceButton(orderId: apiOrderId!),
                 ),
               ),
           ],
