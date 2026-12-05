@@ -272,7 +272,10 @@ class _CartScreenState extends State<CartScreen> {
         final all = await Get.find<CartRepository>().fetchListAll(
           apiLanguageCode(),
         );
-        if (all.items.isNotEmpty) shown = all;
+        // The newest cart is the one checkout acts on: show that one, and the
+        // merged list of every cart only when it is empty (R2-BUG-001: the
+        // screen showed Bananas while the hidden local store cart was ordered).
+        if (cart.items.isEmpty && all.items.isNotEmpty) shown = all;
       } on ApiException {
         shown = cart;
       }
@@ -376,6 +379,7 @@ class _CartScreenState extends State<CartScreen> {
         language: apiLanguageCode(),
         couponCode: _appliedCoupon,
         version2: version2,
+        cartId: _cartId,
       );
     }
 
