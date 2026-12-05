@@ -44,6 +44,11 @@ const servicesStrings = <String, Map<String, String>>{
         'This booking is not paid yet. Pay online to confirm it with the provider.',
     'svc_payment_received': 'Payment received',
     'svc_getting_price': 'Getting the price… please wait a moment.',
+    'svc_cancelled_by_provider': 'Rejected by the provider',
+    'svc_cancelled_by_you': 'You cancelled this booking',
+    'svc_cancelled_by_saimpex': 'Cancelled by SAIMPEX',
+    'svc_cancelled_auto': 'Cancelled: the provider did not accept in time',
+    'svc_cancel_reason': 'Reason: @reason',
     'svc_payment_not_completed':
         'Payment not completed. Your booking is saved: tap Pay to try again.',
     // Services hub
@@ -398,6 +403,11 @@ const servicesStrings = <String, Map<String, String>>{
         'Cette réservation n\'est pas encore payée. Payez en ligne pour la confirmer auprès du prestataire.',
     'svc_payment_received': 'Paiement reçu',
     'svc_getting_price': 'Calcul du prix… veuillez patienter un instant.',
+    'svc_cancelled_by_provider': 'Refusée par le prestataire',
+    'svc_cancelled_by_you': 'Vous avez annulé cette réservation',
+    'svc_cancelled_by_saimpex': 'Annulée par SAIMPEX',
+    'svc_cancelled_auto': 'Annulée : le prestataire n\'a pas accepté à temps',
+    'svc_cancel_reason': 'Motif : @reason',
     'svc_payment_not_completed':
         "Paiement non finalisé. Votre réservation est enregistrée : appuyez sur Payer pour réessayer.",
     // Services hub
@@ -756,6 +766,11 @@ const servicesStrings = <String, Map<String, String>>{
         'هذا الحجز غير مدفوع بعد. ادفع عبر الإنترنت لتأكيده لدى مقدم الخدمة.',
     'svc_payment_received': 'تم استلام الدفع',
     'svc_getting_price': 'جارٍ حساب السعر… يرجى الانتظار قليلاً.',
+    'svc_cancelled_by_provider': 'رفضه مقدم الخدمة',
+    'svc_cancelled_by_you': 'لقد ألغيت هذا الحجز',
+    'svc_cancelled_by_saimpex': 'ألغته SAIMPEX',
+    'svc_cancelled_auto': 'أُلغي: لم يقبله مقدم الخدمة في الوقت المحدد',
+    'svc_cancel_reason': 'السبب: @reason',
     'svc_payment_not_completed':
         'لم يكتمل الدفع. تم حفظ حجزك: اضغط على «ادفع» للمحاولة مرة أخرى.',
     // Services hub

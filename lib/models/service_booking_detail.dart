@@ -56,6 +56,20 @@ class ServiceBookingDetail {
   String get paymentLabel => _text('payment_type_label');
   bool get paymentRequired => _data['payment_required'] == true;
 
+  /// HS-21: `customer`, `provider`, `admin`, `system` (24 h auto-cancel) or
+  /// '' on a booking that isn't cancelled (or from an older server).
+  String get cancelledBy => _text('cancelled_by');
+
+  /// The reject or cancel reason, '' when none was given.
+  String get cancelReason =>
+      _text('cancel_reason') == 'null' ? '' : _text('cancel_reason');
+
+  /// False when the provider never accepted; null from an older server.
+  bool? get wasAccepted {
+    final value = _data['was_accepted'];
+    return value is bool ? value : null;
+  }
+
   /// Home cleaning: 'vendor' when the provider brings the products.
   String get productSupply => _text('product_supply');
   double get supplyFee => _number('supply_fee');
@@ -106,7 +120,8 @@ class ServiceBookingDetail {
   /// increasing (8 "on the way" comes before 3 "in progress" for home
   /// cleaning), so the timeline is checked too.
   bool reached(int status) {
-    if (isCancelled) return status == 1;
+    // A rejected booking was never confirmed (HS-21).
+    if (isCancelled) return status == 1 && wasAccepted != false;
     if (this.status == status || this.status == 9) return true;
     return _timeline.any(
       (entry) => int.tryParse('${entry['status']}') == status,
