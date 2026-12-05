@@ -17,6 +17,7 @@ import '../utils/api_language.dart';
 import '../widgets/app_back_button.dart';
 
 import '../utils/app_fonts.dart';
+
 enum _ChatMessageType { text, voice }
 
 class _ChatMessage {
@@ -152,14 +153,16 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  Future<void> _loadConversation() async {
+  /// [silent]: the periodic refresh while the chat is open: no spinner, and
+  /// the list changes only when the server has more messages than shown.
+  Future<void> _loadConversation({bool silent = false}) async {
     final vId = _vendorId;
     final cId = _conversationId;
     if (vId == null && cId == null) {
       return;
     }
 
-    setState(() => _isLoadingMessages = true);
+    if (!silent) setState(() => _isLoadingMessages = true);
     try {
       final repo = _getChatRepo();
       final lang = currentApiLanguage();
@@ -216,6 +219,7 @@ class _ChatScreenState extends State<ChatScreen> {
       }
 
       if (!mounted) return;
+      if (silent && parsed.length <= _messages.length) return;
       setState(() {
         _messages = parsed;
         _isLoadingMessages = false;
@@ -231,10 +235,12 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() => _isLoadingMessages = false);
     }
   }
+
+  Timer? _refreshTimer;
 
   @override
   void initState() {
@@ -250,6 +256,12 @@ class _ChatScreenState extends State<ChatScreen> {
                   raw['raw']['chat_conversation_id'])
             : null);
     _loadConversation();
+    // A vendor's reply shows up while the chat is open (it only appeared after
+    // leaving and reopening it, R2-BUG-017).
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _loadConversation(silent: true),
+    );
     _playerCompleteSub = _player.onPlayerComplete.listen((_) {
       if (!mounted) return;
       setState(() => _playingPath = null);
@@ -258,6 +270,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _refreshTimer?.cancel();
     _recordTimer?.cancel();
     _playerCompleteSub?.cancel();
     _recorder.dispose();
@@ -328,10 +341,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'core_chat_record_failed'.tr,
-            style: AppFonts.outfit(),
-          ),
+          content: Text('core_chat_record_failed'.tr, style: AppFonts.outfit()),
           backgroundColor: const Color(0xFFFF3E3E),
         ),
       );
@@ -372,10 +382,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'core_chat_hold_longer'.tr,
-            style: AppFonts.outfit(),
-          ),
+          content: Text('core_chat_hold_longer'.tr, style: AppFonts.outfit()),
           backgroundColor: const Color(0xFFFF5216),
         ),
       );
