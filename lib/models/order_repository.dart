@@ -20,6 +20,8 @@ class OrderRepository {
     required String language,
     String couponCode = '',
     bool version2 = false,
+    // The cart the screen shows: checkout must price that one (R2-BUG-001).
+    int? cartId,
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
@@ -33,6 +35,7 @@ class OrderRepository {
           'location': location,
           'coupon_code': couponCode.trim(),
           'use_points': usePoints ? '1' : '0',
+          if (cartId != null) 'cart_id': '$cartId',
         },
         options: Options(contentType: Headers.jsonContentType),
       ),
@@ -75,7 +78,9 @@ class OrderRepository {
       if (scheduledFor != null)
         'scheduled_for': scheduledForValue(scheduledFor),
     };
-    if (!version2 && cartId != null) fields['cart_id'] = '$cartId';
+    // Both checkouts take the cart the customer saw; without it the server
+    // picks the newest cart, which can be another store's (R2-BUG-001).
+    if (cartId != null) fields['cart_id'] = '$cartId';
     final envelope = await _send(
       () => _client.dio.post(
         version2 ? ApiConstants.checkoutV2 : ApiConstants.checkout,
