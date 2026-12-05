@@ -146,6 +146,9 @@ const _en = {
   'search_no_results': 'No results for "@query"',
   'search_image_no_results':
       'No matching products for this photo. Try another photo or type a name.',
+  'search_image_scanning_1': 'Looking at your photo…',
+  'search_image_scanning_2': 'Recognising the product…',
+  'search_image_scanning_3': 'Finding it in stores near you…',
   'search_products': 'Products',
   'search_vertical_food': 'Food',
   'search_vertical_grocery': 'Grocery',
@@ -298,6 +301,9 @@ const _fr = {
   'search_no_results': 'Aucun résultat pour « @query »',
   'search_image_no_results':
       'Aucun produit ne correspond à cette photo. Essayez une autre photo ou tapez un nom.',
+  'search_image_scanning_1': 'Analyse de votre photo…',
+  'search_image_scanning_2': 'Reconnaissance du produit…',
+  'search_image_scanning_3': 'Recherche dans les magasins proches…',
   'search_products': 'Produits',
   'search_vertical_food': 'Restauration',
   'search_vertical_grocery': 'Épicerie',
@@ -447,6 +453,9 @@ const _ar = {
   'search_no_results': 'لا توجد نتائج لـ "@query"',
   'search_image_no_results':
       'لا توجد منتجات تطابق هذه الصورة. جرّب صورة أخرى أو اكتب اسماً.',
+  'search_image_scanning_1': 'جارٍ فحص صورتك…',
+  'search_image_scanning_2': 'جارٍ التعرّف على المنتج…',
+  'search_image_scanning_3': 'جارٍ البحث في المتاجر القريبة منك…',
   'search_products': 'المنتجات',
   'search_vertical_food': 'الطعام',
   'search_vertical_grocery': 'البقالة',

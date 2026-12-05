@@ -10,6 +10,7 @@ import '../models/general_repository.dart';
 import '../utils/api_language.dart';
 import '../utils/toast_helper.dart';
 import '../widgets/app_back_button.dart';
+import '../widgets/image_search_scanning.dart';
 import 'grocery/grocery_details_screen.dart';
 import 'pharmacy/pharmacy_items_screen.dart';
 import 'restaurant_details_screen.dart';
@@ -45,6 +46,10 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
   late final TextEditingController _controller;
   List<_Section> _sections = const [];
   bool _loading = false;
+
+  /// True while the running request is the photo search (shows the scan
+  /// animation instead of the spinner; a typed search afterwards spins).
+  bool _imageRequest = false;
   int _requestId = 0;
 
   @override
@@ -60,6 +65,7 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
           longitude: SelectLocationController.selectedLongitude,
           language: apiLanguageCode(),
         ),
+        image: true,
       );
     } else {
       _search();
@@ -168,10 +174,14 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
       ({List<Map<String, dynamic>> stores, List<Map<String, dynamic>> products})
     >
     Function()
-    load,
-  ) async {
+    load, {
+    bool image = false,
+  }) async {
     final requestId = ++_requestId;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _imageRequest = image;
+    });
     try {
       final result = await load();
       if (!mounted || requestId != _requestId) return;
@@ -316,6 +326,10 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
 
   Widget _buildResults() {
     if (_loading) {
+      final imagePath = widget.imagePath;
+      if (_imageRequest && imagePath != null) {
+        return ImageSearchScanning(imagePath: imagePath);
+      }
       return const Center(
         child: CircularProgressIndicator(color: Color(0xFFFF5216)),
       );
