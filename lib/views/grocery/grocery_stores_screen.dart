@@ -12,6 +12,7 @@ import '../../widgets/filter_chip_style.dart';
 import 'grocery_details_screen.dart';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/store_map_button.dart';
+import '../store_map_screen.dart';
 import '../widgets/search_camera_button.dart';
 
 import '../../utils/app_fonts.dart';
@@ -771,7 +772,17 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const StoreMapButton(),
+          StoreMapButton(
+            // The listed stores on a map; a pin opens the store (the button
+            // did nothing).
+            onTap: () => Get.to(
+              () => StoreMapScreen(
+                stores: groceryStores,
+                onOpen: (store) =>
+                    Get.to(() => GroceryDetailsScreen(store: store)),
+              ),
+            ),
+          ),
         ],
       ),
     );
