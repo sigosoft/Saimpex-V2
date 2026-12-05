@@ -793,8 +793,10 @@ class PharmacyRepository {
       case 'uploaded':
         return 'pw_step_prescription_sent'.tr;
       case 'under_review':
-      case 'reviewed':
         return 'pw_step_under_review'.tr;
+      // The pharmacy finished its review (BUG-089): not "Under Review" any more.
+      case 'reviewed':
+        return 'pw_rx_review_completed'.tr;
       case 'quoted':
       case 'accepted':
         return 'pw_step_quotation_ready'.tr;
