@@ -787,6 +787,9 @@ class _WaterSupplierDetailsScreenState
   /// An add request is running: a second tap on ADD is ignored until it ends.
   bool _adding = false;
 
+  /// The product whose ADD is running, for its spinner.
+  int? _addingProductId;
+
   Widget _buildProductCard(Map<String, dynamic> item) {
     Future<void> handleAdd() async {
       if (_adding || !Get.isRegistered<WaterRepository>()) return;
@@ -800,6 +803,7 @@ class _WaterSupplierDetailsScreenState
         return;
       }
       _adding = true;
+      setState(() => _addingProductId = productId);
       try {
         // Save the item on the server first; only update the local cart bar after success
         await Get.find<WaterRepository>().addToCart(
@@ -813,6 +817,7 @@ class _WaterSupplierDetailsScreenState
         return;
       } finally {
         _adding = false;
+        if (mounted) setState(() => _addingProductId = null);
       }
       if (!mounted) return;
       setState(() {
@@ -1093,25 +1098,39 @@ class _WaterSupplierDetailsScreenState
                                 ),
                               ],
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.shopping_cart_outlined,
-                                  color: Colors.white,
-                                  size: 11,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'pw_add_caps'.tr,
-                                  style: AppFonts.outfit(
-                                    color: Colors.white,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
+                            child:
+                                _addingProductId != null &&
+                                    '$_addingProductId' ==
+                                        '${item['productId']}'
+                                ? const Center(
+                                    child: SizedBox(
+                                      width: 12,
+                                      height: 12,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 1.6,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(
+                                        Icons.shopping_cart_outlined,
+                                        color: Colors.white,
+                                        size: 11,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        'pw_add_caps'.tr,
+                                        style: AppFonts.outfit(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ],
-                            ),
                           ),
                         ),
                       ),
