@@ -93,9 +93,20 @@ class _ImageSearchScanningState extends State<ImageSearchScanning>
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
+                                const ColoredBox(color: Color(0xFFF3E9DF)),
                                 Image.file(
                                   File(widget.imagePath),
                                   fit: BoxFit.cover,
+                                  // Decoding takes a moment: fade the photo in
+                                  // over a warm placeholder instead of popping.
+                                  frameBuilder: (context, child, frame, sync) =>
+                                      sync
+                                      ? child
+                                      : AnimatedOpacity(
+                                          opacity: frame == null ? 0 : 1,
+                                          duration: Motion.normal,
+                                          child: child,
+                                        ),
                                   errorBuilder: (_, _, _) => Container(
                                     color: const Color(0xFFF3E9DF),
                                     child: const Icon(

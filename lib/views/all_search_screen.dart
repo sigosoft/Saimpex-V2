@@ -299,7 +299,11 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
                   Expanded(
                     child: TextField(
                       controller: _controller,
-                      autofocus: widget.initialKeyword.isEmpty,
+                      // A photo search doesn't open the keyboard over the
+                      // scan animation and the results.
+                      autofocus:
+                          widget.initialKeyword.isEmpty &&
+                          widget.imagePath == null,
                       textInputAction: TextInputAction.search,
                       onSubmitted: (_) => _search(),
                       style: AppFonts.outfit(color: Colors.black, fontSize: 13),
