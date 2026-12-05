@@ -106,6 +106,8 @@ const storesStrings = <String, Map<String, String>>{
     'st_package_large': 'Large',
     'st_package_description_hint': 'What is in the package? (optional)',
     'st_recipient_name_hint': 'Enter Recipient’s name',
+    'st_recipient_name_missing': 'Enter the recipient\'s name',
+    'st_recipient_phone_missing': 'Enter the recipient\'s phone number',
     'st_recipient_required': 'Enter the recipient\'s name and phone number',
     'st_recipient_phone_invalid':
         'Enter a valid phone number for the recipient (8 digits).',
@@ -318,7 +320,8 @@ const storesStrings = <String, Map<String, String>>{
     'st_edit_receiver_title': 'Modifier le contact du destinataire',
     'st_receiver_phone': 'Numéro de téléphone',
     'st_save': 'Enregistrer',
-    'st_schedule_outside': 'Choisissez une heure de ramassage entre @from et @to.',
+    'st_schedule_outside':
+        'Choisissez une heure de ramassage entre @from et @to.',
     'st_receiver_contact': 'Contact du destinataire',
     'st_recipient': 'Destinataire',
     'st_recipient_name': 'Nom du destinataire',
@@ -329,6 +332,8 @@ const storesStrings = <String, Map<String, String>>{
     'st_package_large': 'Grand',
     'st_package_description_hint': 'Que contient le colis ? (facultatif)',
     'st_recipient_name_hint': 'Saisissez le nom du destinataire',
+    'st_recipient_name_missing': 'Saisissez le nom du destinataire',
+    'st_recipient_phone_missing': 'Saisissez le numéro du destinataire',
     'st_recipient_required':
         'Saisissez le nom et le numéro de téléphone du destinataire',
     'st_recipient_phone_invalid':
@@ -549,6 +554,8 @@ const storesStrings = <String, Map<String, String>>{
     'st_package_large': 'كبير',
     'st_package_description_hint': 'ماذا يوجد في الطرد؟ (اختياري)',
     'st_recipient_name_hint': 'أدخل اسم المستلم',
+    'st_recipient_name_missing': 'أدخل اسم المستلم',
+    'st_recipient_phone_missing': 'أدخل رقم هاتف المستلم',
     'st_recipient_required': 'أدخل اسم المستلم ورقم هاتفه',
     'st_recipient_phone_invalid': 'أدخل رقم هاتف صحيح للمستلم (8 أرقام).',
     'st_restricted_items': 'الأغراض المحظورة',
