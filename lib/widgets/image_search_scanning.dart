@@ -141,6 +141,10 @@ class _ImageSearchScanningState extends State<ImageSearchScanning>
             const SizedBox(height: 24),
             AnimatedSwitcher(
               duration: reduced ? Duration.zero : Motion.normal,
+              // Only the new line is shown, fading in: the old one is removed at
+              // once so the two lines never overlap.
+              layoutBuilder: (current, previous) =>
+                  current ?? const SizedBox.shrink(),
               transitionBuilder: (child, animation) => FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
