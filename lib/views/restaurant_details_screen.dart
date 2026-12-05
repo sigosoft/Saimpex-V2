@@ -51,6 +51,12 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
   Map<String, dynamic>? _restaurantDetails;
   List<Map<String, dynamic>> _menuItems = [];
   bool _isLoadingItems = false;
+  // The category list is still loading: the menu is not empty, just not here yet.
+  bool _categoriesLoading = true;
+  // Every request for the menu failed (not an empty menu): show Retry.
+  bool _loadFailed = false;
+  // The server cart's total has arrived; until then the bar shows no amount.
+  bool _cartTotalsLoaded = false;
   String _searchQuery = "";
   bool _vegOnly = false;
   bool _offersOnly = false;
@@ -211,8 +217,14 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
         restaurantId: _parsedRestaurantId,
         language: currentApiLanguage(),
       );
-      if (!mounted || categories.isEmpty) return;
+      if (!mounted) return;
+      if (categories.isEmpty) {
+        setState(() => _categoriesLoading = false);
+        return;
+      }
       setState(() {
+        _categoriesLoading = false;
+        _loadFailed = false;
         subcategories = [
           if (!categories.any((c) => c['isAll'] == true))
             {'label': 'All', 'isAll': true, 'id': 0, 'category_ids': <int>[]},
@@ -223,7 +235,21 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
       if (activeSubcategoryIndex == 0) {
         _loadRestaurantItems(_categoryIdsFor(subcategories[0]));
       }
-    } catch (_) {}
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _categoriesLoading = false;
+        _loadFailed = true;
+      });
+    }
+  }
+
+  void _retryMenu() {
+    setState(() {
+      _categoriesLoading = true;
+      _loadFailed = false;
+    });
+    _loadSubcategories();
   }
 
   /// Real category ids for a chip; "All" expands to every category's ids.
@@ -254,8 +280,10 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
     final requestId = ++_itemsRequestId;
     setState(() {
       _isLoadingItems = true;
+      _loadFailed = false;
       _menuItems = [];
     });
+    var failed = 0;
     try {
       final repo = _getFoodRepo();
       final lang = currentApiLanguage();
@@ -279,7 +307,10 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                   rating: _ratingFourPlus ? '4' : '',
                   language: lang,
                 )
-                .catchError((_) => <Map<String, dynamic>>[]),
+                .catchError((_) {
+                  failed++;
+                  return <Map<String, dynamic>>[];
+                }),
           ),
         );
       } else {
@@ -292,7 +323,10 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                   categoryId: id,
                   language: lang,
                 )
-                .catchError((_) => <Map<String, dynamic>>[]),
+                .catchError((_) {
+                  failed++;
+                  return <Map<String, dynamic>>[];
+                }),
           ),
         );
       }
@@ -309,10 +343,15 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
       setState(() {
         _menuItems = merged;
         _isLoadingItems = false;
+        _loadFailed =
+            merged.isEmpty && results.isNotEmpty && failed == results.length;
       });
     } catch (_) {
       if (!mounted || requestId != _itemsRequestId) return;
-      setState(() => _isLoadingItems = false);
+      setState(() {
+        _isLoadingItems = false;
+        _loadFailed = true;
+      });
     }
   }
 
@@ -623,6 +662,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
       final controller = _homeController();
       controller.cartItemCount.value = totals.count;
       controller.cartAmount.value = totals.amount;
+      setState(() => _cartTotalsLoaded = true);
     } catch (_) {}
   }
 
@@ -759,6 +799,38 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// The menu could not be loaded: say so, with Retry (not "No items").
+  Widget _buildLoadFailed() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'core_restaurant_load_failed'.tr,
+            style: AppFonts.outfit(
+              color: const Color(0xFF7A6A60),
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: _retryMenu,
+            child: Text(
+              'core_down_retry'.tr,
+              style: AppFonts.outfit(
+                color: const Color(0xFFFF5216),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1348,7 +1420,9 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                     // Vertical Menu List
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: _isLoadingItems && _menuItems.isEmpty
+                      child:
+                          (_isLoadingItems || _categoriesLoading) &&
+                              _menuItems.isEmpty
                           ? const Padding(
                               padding: EdgeInsets.symmetric(vertical: 32),
                               child: Center(
@@ -1357,6 +1431,8 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                                 ),
                               ),
                             )
+                          : _visibleItems.isEmpty && _loadFailed
+                          ? _buildLoadFailed()
                           : _visibleItems.isEmpty
                           ? _buildNoDataPlaceholder()
                           : Column(
@@ -1507,18 +1583,20 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                           ],
                         ),
                       ),
-                      Text(
-                        'mru'.trParams({
-                          'amount': _cartAmountText(
-                            controller.cartAmount.value,
+                      // No "0 MRU" while the cart total is still loading.
+                      if (_cartTotalsLoaded || controller.cartAmount.value > 0)
+                        Text(
+                          'mru'.trParams({
+                            'amount': _cartAmountText(
+                              controller.cartAmount.value,
+                            ),
+                          }),
+                          style: AppFonts.outfit(
+                            color: const Color(0xFFFF5216),
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
                           ),
-                        }),
-                        style: AppFonts.outfit(
-                          color: const Color(0xFFFF5216),
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
                         ),
-                      ),
                       const SizedBox(width: 6),
                       const Icon(
                         Icons.chevron_right_rounded,
