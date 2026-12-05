@@ -315,15 +315,46 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     );
   }
 
+  /// "All": every order in one list, newest first (BUG-071). The sections
+  /// used to follow one another (food, grocery, pharmacy...), so a new
+  /// grocery order sat below older food orders. orders.id is one sequence
+  /// across all order types, so it orders them by time.
   Widget _buildAllOrders() {
+    int sortId(Map<String, dynamic> order) =>
+        (order['numericOrderId'] as int?) ?? 0;
+    final entries = <(int, Widget)>[
+      for (final order in _restaurantOrders)
+        (sortId(order), _restaurantOrderCard(order)),
+      for (final order in _groceryOrders)
+        (sortId(order), _groceryOrderCard(order)),
+      for (final order in _pharmacyOrders)
+        (sortId(order), _pharmacyOrderCard(order)),
+      for (final order in _waterOrders) (sortId(order), _waterOrderCard(order)),
+      for (final order in _courierOrders)
+        (sortId(order), _courierOrderCard(order)),
+      for (final order in _localStoreOrders)
+        (sortId(order), _groceryOrderCard(order)),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
+    final loading =
+        _restaurantOrdersLoading ||
+        _groceryOrdersLoading ||
+        _pharmacyOrdersLoading ||
+        _waterOrdersLoading ||
+        _courierOrdersLoading ||
+        _localStoreOrdersLoading;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildFoodOrders(),
-        _buildGroceryOrders(),
-        _buildPharmacyOrders(),
-        _buildWaterOrders(),
-        _buildCourierOrders(),
-        _buildOtherCategoryOrders(),
+        _myPrescriptionsButton(),
+        const SizedBox(height: 12),
+        for (final entry in entries) FadeSlideIn(child: entry.$2),
+        if (loading && entries.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: CircularProgressIndicator(color: Color(0xFFFF5216)),
+            ),
+          ),
         if (_noOrdersAtAll)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 28),
@@ -815,29 +846,33 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     }
   }
 
+  Widget _myPrescriptionsButton() {
+    return GestureDetector(
+      onTap: () => Get.to(() => const MyPrescriptionsScreen()),
+      child: Container(
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFEDE6),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          'orders_my_prescriptions'.tr,
+          style: AppFonts.outfit(
+            color: const Color(0xFFFF5216),
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPharmacyOrders() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GestureDetector(
-          onTap: () => Get.to(() => const MyPrescriptionsScreen()),
-          child: Container(
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFEDE6),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              'orders_my_prescriptions'.tr,
-              style: AppFonts.outfit(
-                color: const Color(0xFFFF5216),
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
+        _myPrescriptionsButton(),
         const SizedBox(height: 12),
         _buildPharmacyOrderList(),
       ],
