@@ -33,7 +33,8 @@ class MyBookingsScreen extends StatefulWidget {
   State<MyBookingsScreen> createState() => _MyBookingsScreenState();
 }
 
-class _MyBookingsScreenState extends State<MyBookingsScreen> {
+class _MyBookingsScreenState extends State<MyBookingsScreen>
+    with WidgetsBindingObserver {
   int _selectedFilter = 0;
 
   static const _filters = [
@@ -58,10 +59,37 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   List<Map<String, dynamic>> _bookings = const [];
   bool _loading = true;
 
+  /// Why the last load failed; shown with Retry instead of "No bookings".
+  String? _loadError;
+  Worker? _tabWorker;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // The screen is built once with the app, so reload whenever its tab is
+    // opened: a vendor's reject or a new booking shows without a restart
+    // (HS-20).
+    if (Get.isRegistered<HomeController>()) {
+      _tabWorker = ever<int>(Get.find<HomeController>().currentNavIndex, (
+        index,
+      ) {
+        if (index == HomeController.navBookings) _load();
+      });
+    }
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _tabWorker?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _load();
   }
 
   Future<void> _load() async {
@@ -69,7 +97,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       setState(() => _loading = false);
       return;
     }
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
     try {
       final repository = Get.find<ServiceRepository>();
       final language = apiLanguageCode();
@@ -90,7 +121,14 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       setState(() => _bookings = rows.map(_fromApi).toList());
     } on ApiException catch (error) {
       if (!mounted) return;
-      showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+      // Keep what was already shown; say why the refresh failed.
+      setState(
+        () => _loadError = error.message.isEmpty
+            ? 'ease_err_generic'.tr
+            : error.message,
+      );
+    } catch (_) {
+      if (mounted) setState(() => _loadError = 'ease_err_generic'.tr);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -259,38 +297,81 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           ),
                         )
                       : list.isEmpty
-                      ? Center(
-                          child: Text(
-                            'orders_no_bookings'.tr,
-                            style: AppFonts.outfit(
-                              color: const Color(0xFF9A8E86),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
+                      ? RefreshIndicator(
+                          color: const Color(0xFFFF5216),
+                          onRefresh: _load,
+                          child: ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              const SizedBox(height: 140),
+                              _buildEmptyState(),
+                            ],
                           ),
                         )
-                      : ListView.separated(
-                          physics: const BouncingScrollPhysics(),
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            120 + bottomInset,
+                      : RefreshIndicator(
+                          color: const Color(0xFFFF5216),
+                          onRefresh: _load,
+                          child: ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(
+                              parent: BouncingScrollPhysics(),
+                            ),
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              0,
+                              16,
+                              120 + bottomInset,
+                            ),
+                            itemCount: list.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              return FadeSlideIn(
+                                child: _buildBookingCard(list[index]),
+                              );
+                            },
                           ),
-                          itemCount: list.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (context, index) {
-                            return FadeSlideIn(
-                              child: _buildBookingCard(list[index]),
-                            );
-                          },
                         ),
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// "No bookings found", or why the list couldn't load with Retry (HS-20:
+  /// a failed load used to look like an empty list).
+  Widget _buildEmptyState() {
+    final error = _loadError;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        children: [
+          Text(
+            error ?? 'orders_no_bookings'.tr,
+            textAlign: TextAlign.center,
+            style: AppFonts.outfit(
+              color: const Color(0xFF9A8E86),
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 14),
+            TextButton(
+              onPressed: _load,
+              child: Text(
+                'core_down_retry'.tr,
+                style: AppFonts.outfit(
+                  color: const Color(0xFFFF5216),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
