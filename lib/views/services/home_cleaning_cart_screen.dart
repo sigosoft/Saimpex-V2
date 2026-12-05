@@ -113,6 +113,10 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
   void initState() {
     super.initState();
     _applyPaymentMethods();
+    // The balance may have changed since Home loaded (BUG-096).
+    refreshWalletBalance().then((changed) {
+      if (changed && mounted) setState(() {});
+    });
     PaymentMethods.refresh().then((changed) {
       if (changed && mounted) setState(_applyPaymentMethods);
     });
