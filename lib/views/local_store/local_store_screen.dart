@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../../controllers/home_controller.dart';
 import '../../controllers/select_location_controller.dart';
 import '../select_location_screen.dart';
 import '../rewards_referral_screen.dart';
@@ -254,6 +255,23 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
         ),
       ),
     );
+  }
+
+  /// Local store hearts are the customer's saved favourites (customer/
+  /// favourites), shown in My Favourites and kept after leaving the screen;
+  /// they were only a flag on the card and reset every time.
+  bool _isFavourite(Map<String, dynamic> store) {
+    if (!Get.isRegistered<HomeController>()) return false;
+    return Get.find<HomeController>().isLiked('${store['id'] ?? ''}');
+  }
+
+  void _toggleFavourite(Map<String, dynamic> store) {
+    if (!Get.isRegistered<HomeController>()) return;
+    Get.find<HomeController>().toggleLike('${store['id'] ?? ''}', {
+      ...store,
+      // My Favourites opens it as a local store again.
+      'vertical': 'local_store',
+    });
   }
 
   @override
@@ -880,11 +898,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                   top: 8,
                   end: 8,
                   child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        store['isFavorite'] = !(store['isFavorite'] ?? false);
-                      });
-                    },
+                    onTap: () => setState(() => _toggleFavourite(store)),
                     child: Container(
                       width: 28,
                       height: 28,
@@ -893,10 +907,10 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        store['isFavorite'] == true
+                        _isFavourite(store)
                             ? Icons.favorite_rounded
                             : Icons.favorite_border_rounded,
-                        color: store['isFavorite'] == true
+                        color: _isFavourite(store)
                             ? const Color(0xFFFF5216)
                             : const Color(0xFF2C2520),
                         size: 16,
@@ -1148,11 +1162,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                   top: 10,
                   end: 10,
                   child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        store['isFavorite'] = !(store['isFavorite'] ?? false);
-                      });
-                    },
+                    onTap: () => setState(() => _toggleFavourite(store)),
                     child: Container(
                       width: 32,
                       height: 32,
@@ -1161,10 +1171,10 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        store['isFavorite'] == true
+                        _isFavourite(store)
                             ? Icons.favorite_rounded
                             : Icons.favorite_border_rounded,
-                        color: store['isFavorite'] == true
+                        color: _isFavourite(store)
                             ? const Color(0xFFFF5216)
                             : const Color(0xFF2C2520),
                         size: 18,
