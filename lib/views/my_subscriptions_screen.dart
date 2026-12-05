@@ -200,15 +200,50 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
                     )
                   : list.isEmpty
                   ? Center(
-                      child: Text(
-                        _selectedTab == 0
-                            ? 'core_subscriptions_no_active'.tr
-                            : 'core_subscriptions_no_inactive'.tr,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFFA59A94),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _selectedTab == 0
+                                ? 'core_subscriptions_no_active'.tr
+                                : 'core_subscriptions_no_inactive'.tr,
+                            style: AppFonts.outfit(
+                              color: const Color(0xFFA59A94),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          // A way to buy a plan from here (R3-BUG-012).
+                          GestureDetector(
+                            onTap: () => Get.to(
+                              () => const WaterSubscriptionScreen(),
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 22,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFF5216),
+                                    Color(0xFFFBAE08),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              child: Text(
+                                'core_subscriptions_browse'.tr,
+                                style: AppFonts.outfit(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   : ListView.builder(
