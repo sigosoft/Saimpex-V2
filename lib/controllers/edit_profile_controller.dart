@@ -164,8 +164,15 @@ class EditProfileController extends GetxController {
       await _session.saveSession(token: token, user: result.user);
       _fill(result.user);
       localImagePath.value = null;
-      showAppToast(result.message, backgroundColor: AppColors.primaryOrange);
+      // Leave the screen first: with a snackbar open, Get.back() only closed
+      // the snackbar, so the confirmation vanished at once (and the form could
+      // stay). The server's message, or ours when it sends none.
       Get.back(result: true);
+      final message = result.message.trim();
+      showAppToast(
+        message.isEmpty ? 'core_profile_updated'.tr : message,
+        backgroundColor: AppColors.primaryOrange,
+      );
     } on ApiException catch (error) {
       showAppToast(error.message);
     } finally {
