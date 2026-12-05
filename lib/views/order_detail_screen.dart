@@ -13,6 +13,7 @@ import '../utils/app_fonts.dart';
 import '../utils/api_language.dart';
 import '../utils/wallet_balance.dart';
 import '../widgets/order_invoice_button.dart';
+import '../models/order_tracking.dart';
 
 class OrderDetailScreen extends StatelessWidget {
   final String orderId;
@@ -651,6 +652,20 @@ class OrderDetailScreen extends StatelessWidget {
 
   /// 0 placed, 1 preparing, 2 on the way (or ready for pickup), 3 delivered.
   int get _stage {
+    // The numeric status decides (the label text broke in French/Arabic and
+    // left only "Order placed" ticked on an on-the-way order, BUG-011).
+    if (int.tryParse('${detail['status'] ?? ''}') != null) {
+      final code = int.parse('${detail['status']}');
+      // A self-pickup order is ready for collection at status 4.
+      final pickup =
+          '${detail['is_self_pickup']}' == '1' ||
+          detail['is_self_pickup'] == true;
+      if (code >= 10) return 0; // cancelled
+      if (pickup) {
+        return code >= 9 ? 3 : (code >= 4 ? 2 : (code >= 2 ? 1 : 0));
+      }
+      return OrderTracking.fromJson(detail).stage;
+    }
     final label = _apiText('status_label', '').toLowerCase();
     if (label.contains('deliver') || label.contains('complete')) return 3;
     if (label.contains('way') || label.contains('ready')) return 2;
@@ -660,7 +675,21 @@ class OrderDetailScreen extends StatelessWidget {
 
   List<Widget> _stepperNodes(bool pickup) {
     final stage = _stage;
-    final placedAt = _readableTime(_apiText('placed_at', ''));
+    final tracking = OrderTracking.fromJson(detail);
+    final placedAt = detail['timeline'] is List
+        ? tracking.placedAt
+        : _readableTime(_apiText('placed_at', ''));
+    // A time under every step the order has reached.
+    final times = [
+      placedAt,
+      tracking.timeOf(3).isNotEmpty ? tracking.timeOf(3) : tracking.timeOf(2),
+      pickup
+          ? tracking.timeOf(4)
+          : (tracking.timeOf(7).isNotEmpty
+                ? tracking.timeOf(7)
+                : tracking.timeOf(8)),
+      tracking.timeOf(9),
+    ];
     final titles = [
       'orders_step_placed'.tr,
       'orders_step_preparing'.tr,
@@ -682,7 +711,7 @@ class OrderDetailScreen extends StatelessWidget {
           icon: Icons.check,
           iconAsset: assets[i],
           title: titles[i],
-          time: i == 0 ? placedAt : '',
+          time: times[i],
         ),
     ];
   }
