@@ -12,7 +12,7 @@ import '../../widgets/replace_cart_item_dialog.dart';
 import '../../utils/api_language.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/filter_chip_style.dart';
-import '../messages_screen.dart';
+import '../chat_screen.dart';
 import '../cart_screen.dart';
 import '../../widgets/app_back_button.dart';
 import '../widgets/auto_slide_network_images.dart';
@@ -895,8 +895,10 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                       Expanded(
                                         child: GestureDetector(
                                           onTap: () {
+                                            // The conversation with this store, not the
+                                            // general Messages list (R2-BUG-016).
                                             Get.to(
-                                              () => MessagesScreen(
+                                              () => ChatScreen(
                                                 restaurant: currentStore,
                                               ),
                                             );
