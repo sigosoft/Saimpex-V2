@@ -12,6 +12,7 @@ import 'widgets/scheduled_for_banner.dart';
 import '../utils/app_fonts.dart';
 import '../utils/api_language.dart';
 import '../utils/wallet_balance.dart';
+import '../widgets/order_invoice_button.dart';
 
 class OrderDetailScreen extends StatelessWidget {
   final String orderId;
@@ -473,7 +474,10 @@ class OrderDetailScreen extends StatelessWidget {
                     // 6. Action Buttons — Cancel only for self pickup; Cancel + Track for delivery.
                     // None once the order is delivered or cancelled.
                     if (isFinished)
-                      const SizedBox.shrink()
+                      // A delivered order offers its invoice (R2-BUG-023).
+                      (status == 9 && apiOrderId != null)
+                          ? OrderInvoiceButton(orderId: apiOrderId)
+                          : const SizedBox.shrink()
                     else if (isSelfPickup && !canCancel)
                       const SizedBox.shrink()
                     else if (isSelfPickup)

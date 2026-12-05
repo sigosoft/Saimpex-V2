@@ -89,6 +89,8 @@ class ApiConstants {
   static const String masrviInit = 'customer/payments/masrvi/init';
   static const String orderDetails = 'customer/orderDetails';
   static const String cancelOrder = 'customer/cancelOrder';
+  // The signed printable invoice link of a delivered order (R2-BUG-023).
+  static const String orderInvoice = 'customer/orderInvoice';
   static const String payAfterDelivery = 'customer/payAfterDelivery';
   static const String paymentMethods = 'customer/paymentMethods';
   static const String chatbotMessage = 'customer/chatbot/message';
