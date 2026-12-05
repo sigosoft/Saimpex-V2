@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'laundry_cart_screen.dart';
 import 'laundry_choose_pickup_sheet.dart';
 import '../../controllers/service_booking_draft.dart';
+import '../../utils/api_language.dart';
 import '../../core/network/api_constants.dart';
 import '../../widgets/app_back_button.dart';
 
@@ -37,6 +38,8 @@ class _LaundryDryCleaningScreenState extends State<LaundryDryCleaningScreen> {
           'id': '${row['id'] ?? row['name']}',
           'title': '${row['name']}'.trim(),
           'price': (num.tryParse('${row['price'] ?? ''}') ?? 0).round(),
+          // kg, metre or piece: shown with the price (HS-09).
+          'unit': '${row['unit'] ?? ''}'.trim().toLowerCase(),
           'image':
               ApiConstants.mediaUrl(
                 '${row['image'] ?? ''}'.trim().isEmpty
@@ -61,6 +64,31 @@ class _LaundryDryCleaningScreenState extends State<LaundryDryCleaningScreen> {
 
   String get _heroImage => 'lib/assets/images/drycleaning_detail.png';
 
+  /// The picked service's name in the app language ("Household Linen",
+  /// "Linge de maison"...), not always "Dry Cleaning" (HS-09).
+  String get _title {
+    final item = ServiceBookingDraft.item;
+    String text(String key) => '${item[key] ?? ''}'.trim();
+    final local = text('name_${apiLanguageCode()}');
+    if (local.isNotEmpty && local != 'null') return local;
+    final english = text('name_en').isNotEmpty ? text('name_en') : text('name');
+    return english.isNotEmpty && english != 'null'
+        ? english
+        : 'svc_dry_cleaning'.tr;
+  }
+
+  bool get _isDryCleaning {
+    final english = '${ServiceBookingDraft.item['name_en'] ?? ''}'
+        .toLowerCase();
+    return english.isEmpty || english.contains('dry');
+  }
+
+  static String _priceLabel(int price, String unit) => switch (unit) {
+    'kg' => 'svc_price_per_kg',
+    'metre' || 'meter' || 'm' => 'svc_price_per_m',
+    _ => 'svc_price_per_item',
+  }.trParams({'amount': '$price'});
+
   int get _totalPrice => _items.fold<int>(
     0,
     (sum, item) =>
@@ -82,7 +110,7 @@ class _LaundryDryCleaningScreenState extends State<LaundryDryCleaningScreen> {
     Get.to(
       () => LaundryCartScreen(
         providerName: widget.providerName,
-        serviceTitle: 'svc_dry_cleaning'.tr,
+        serviceTitle: _title,
         serviceImage: _heroImage,
         estimateLabel:
             (_totalItems == 1 ? 'svc_estimated_item' : 'svc_estimated_items')
@@ -126,7 +154,10 @@ class _LaundryDryCleaningScreenState extends State<LaundryDryCleaningScreen> {
                       _buildHero(),
                       const SizedBox(height: 18),
                       Text(
-                        'svc_select_dry_clean_items'.tr,
+                        (_isDryCleaning
+                                ? 'svc_select_dry_clean_items'
+                                : 'svc_select_items_to_book')
+                            .tr,
                         style: AppFonts.outfit(
                           color: const Color(0xFF1B2B4A),
                           fontSize: 16,
@@ -171,7 +202,7 @@ class _LaundryDryCleaningScreenState extends State<LaundryDryCleaningScreen> {
           AppBackButton(onTap: () => Get.back()),
           Expanded(
             child: Text(
-              'svc_dry_cleaning'.tr,
+              _title,
               textAlign: TextAlign.center,
               style: AppFonts.outfit(
                 color: const Color(0xFF1B2B4A),
@@ -268,7 +299,7 @@ class _LaundryDryCleaningScreenState extends State<LaundryDryCleaningScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'svc_price_per_item'.trParams({'amount': '$price'}),
+                  _priceLabel(price, '${item['unit'] ?? ''}'),
                   style: AppFonts.outfit(
                     color: const Color(0xFFFF5216),
                     fontSize: 12.5,
