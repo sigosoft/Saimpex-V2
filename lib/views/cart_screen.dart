@@ -449,6 +449,26 @@ class _CartScreenState extends State<CartScreen> {
       _prescriptionId = _positiveId(data['prescription_id']);
       _applyPaymentMethods();
     });
+    _settleDefaultPayment();
+  }
+
+  bool _defaultPaymentSettled = false;
+
+  /// Once, when the total is first known: a wallet that cannot cover it is not
+  /// the default (it gave a split Wallet + Online payment, BUG-100); Cash
+  /// is, when allowed. The customer can still choose anything.
+  void _settleDefaultPayment() {
+    if (_defaultPaymentSettled || !mounted) return;
+    final toPay = _summaryToPay;
+    if (toPay == null || _walletBalance == null) return;
+    _defaultPaymentSettled = true;
+    if (selectedPaymentIndex != 0 || !_walletShort(toPay)) return;
+    final cashIndex = _indexTypes.indexOf(paymentTypeCash);
+    if (cashIndex >= 0 &&
+        _cashAllowed &&
+        PaymentMethods.isOn(paymentTypeCash)) {
+      setState(() => selectedPaymentIndex = cashIndex);
+    }
   }
 
   Future<void> _attachPrescription() async {
