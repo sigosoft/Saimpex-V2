@@ -51,6 +51,8 @@ const servicesStrings = <String, Map<String, String>>{
     'svc_cancel_reason': 'Reason: @reason',
     'svc_items_in_booking': 'Items in this booking',
     'svc_select_items_to_book': 'Select the items you want to book',
+    'svc_pay_cash': 'Cash',
+    'svc_pay_cash_hint': 'Pay the provider when the service is done',
     'svc_payment_not_completed':
         'Payment not completed. Your booking is saved: tap Pay to try again.',
     // Services hub
@@ -413,6 +415,8 @@ const servicesStrings = <String, Map<String, String>>{
     'svc_cancel_reason': 'Motif : @reason',
     'svc_items_in_booking': 'Articles de cette réservation',
     'svc_select_items_to_book': 'Sélectionnez les articles à réserver',
+    'svc_pay_cash': 'Espèces',
+    'svc_pay_cash_hint': 'Payez le prestataire une fois le service terminé',
     'svc_payment_not_completed':
         "Paiement non finalisé. Votre réservation est enregistrée : appuyez sur Payer pour réessayer.",
     // Services hub
@@ -779,6 +783,8 @@ const servicesStrings = <String, Map<String, String>>{
     'svc_cancel_reason': 'السبب: @reason',
     'svc_items_in_booking': 'القطع في هذا الحجز',
     'svc_select_items_to_book': 'اختر القطع التي تريد حجزها',
+    'svc_pay_cash': 'نقدًا',
+    'svc_pay_cash_hint': 'ادفع لمقدم الخدمة عند انتهاء الخدمة',
     'svc_payment_not_completed':
         'لم يكتمل الدفع. تم حفظ حجزك: اضغط على «ادفع» للمحاولة مرة أخرى.',
     // Services hub

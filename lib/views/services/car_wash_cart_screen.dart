@@ -13,6 +13,7 @@ import '../../utils/toast_helper.dart';
 import '../../widgets/no_payment_method_note.dart';
 
 import '../../utils/app_fonts.dart';
+
 class CarWashCartScreen extends StatefulWidget {
   final String providerName;
   final String serviceTitle;
@@ -71,6 +72,14 @@ class _CarWashCartScreenState extends State<CarWashCartScreen> {
   late DateTime _slotDate;
   late String _slotLabel;
   int _paymentIndex = 0; // mandatory — Wallet selected by default
+
+  /// The option at each _paymentIndex: Wallet, Online, Cash (BUG-047: cash
+  /// paid to the provider when the service is done).
+  static const _paymentTypes = [
+    paymentTypeWallet,
+    paymentTypeOnline,
+    paymentTypeCash,
+  ];
   bool _noPaymentMethod = false;
 
   /// The server's price for this booking (customer/service/quote):
@@ -81,11 +90,11 @@ class _CarWashCartScreenState extends State<CarWashCartScreen> {
   /// Keeps the choice on a method Admin has switched on (wallet or online).
   void _applyPaymentMethods() {
     final type = PaymentMethods.keepOrFirstOn(
-      _paymentIndex == 1 ? paymentTypeOnline : paymentTypeWallet,
-      const [paymentTypeWallet, paymentTypeOnline],
+      _paymentTypes[_paymentIndex],
+      _paymentTypes,
     );
     _noPaymentMethod = type == null;
-    if (type != null) _paymentIndex = type == paymentTypeOnline ? 1 : 0;
+    if (type != null) _paymentIndex = _paymentTypes.indexOf(type);
   }
 
   @override
@@ -104,8 +113,7 @@ class _CarWashCartScreenState extends State<CarWashCartScreen> {
     _loadQuote();
   }
 
-  String get _paymentType =>
-      _paymentIndex == 1 ? paymentTypeOnline : paymentTypeWallet;
+  String get _paymentType => _paymentTypes[_paymentIndex];
 
   // Off-station the provider comes to this address.
   String? get _address => _atCustomer && widget.serviceAddress.trim().isNotEmpty
@@ -310,6 +318,15 @@ class _CarWashCartScreenState extends State<CarWashCartScreen> {
                           title: 'svc_online_payment'.tr,
                           subtitle: 'svc_card_mobile_money'.tr,
                         ),
+                      if (PaymentMethods.isOn(paymentTypeCash)) ...[
+                        const SizedBox(height: 10),
+                        _buildPaymentOption(
+                          index: 2,
+                          imageAsset: 'lib/assets/images/Coin.png',
+                          title: 'svc_pay_cash'.tr,
+                          subtitle: 'svc_pay_cash_hint'.tr,
+                        ),
+                      ],
                       if (_noPaymentMethod) const NoPaymentMethodNote(),
                       const SizedBox(height: 22),
                       _buildPaymentDetailsCard(),

@@ -55,6 +55,14 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
   late DateTime _slotDate;
   late String _slotLabel;
   int _paymentIndex = 0; // mandatory — Wallet selected by default
+
+  /// The option at each _paymentIndex: Wallet, Online, Cash (BUG-047: cash
+  /// paid to the provider when the service is done).
+  static const _paymentTypes = [
+    paymentTypeWallet,
+    paymentTypeOnline,
+    paymentTypeCash,
+  ];
   bool _noPaymentMethod = false;
   bool _booking = false;
 
@@ -63,8 +71,7 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
   Map<String, dynamic>? _quote;
   String? _quoteError;
 
-  String get _paymentType =>
-      _paymentIndex == 1 ? paymentTypeOnline : paymentTypeWallet;
+  String get _paymentType => _paymentTypes[_paymentIndex];
 
   /// Pieces for per-item services; otherwise the "Estimated 3 kg" → 3 the
   /// customer chose (the server re-prices after weighing at pickup).
@@ -187,11 +194,11 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
   /// Keeps the choice on a method Admin has switched on (wallet or online).
   void _applyPaymentMethods() {
     final type = PaymentMethods.keepOrFirstOn(
-      _paymentIndex == 1 ? paymentTypeOnline : paymentTypeWallet,
-      const [paymentTypeWallet, paymentTypeOnline],
+      _paymentTypes[_paymentIndex],
+      _paymentTypes,
     );
     _noPaymentMethod = type == null;
-    if (type != null) _paymentIndex = type == paymentTypeOnline ? 1 : 0;
+    if (type != null) _paymentIndex = _paymentTypes.indexOf(type);
   }
 
   @override
@@ -326,6 +333,15 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
                           title: 'svc_online_payment'.tr,
                           subtitle: 'svc_card_mobile_money'.tr,
                         ),
+                      if (PaymentMethods.isOn(paymentTypeCash)) ...[
+                        const SizedBox(height: 10),
+                        _buildPaymentOption(
+                          index: 2,
+                          icon: Icons.payments_outlined,
+                          title: 'svc_pay_cash'.tr,
+                          subtitle: 'svc_pay_cash_hint'.tr,
+                        ),
+                      ],
                       if (_noPaymentMethod) const NoPaymentMethodNote(),
                       const SizedBox(height: 20),
                       _buildPaymentDetails(),
