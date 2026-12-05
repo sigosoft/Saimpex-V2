@@ -69,12 +69,14 @@ String readableDateTime(Object? raw) {
       '${two(hour)}:${two(time.minute)} ${time.hour < 12 ? 'AM' : 'PM'}';
 }
 
-/// An ISO 8601 time with an offset ("2026-11-03T10:00:00+00:00") in the
-/// phone's time zone, shown like [readableDateTime]; '' when it isn't a time.
-String readableIsoTime(Object? raw, {bool utc = false}) {
+/// An ISO 8601 time with an offset ("2026-11-03T10:00:00+00:00") shown like
+/// [readableDateTime]; '' when it isn't a time. In Mauritania time (UTC),
+/// whatever the phone's time zone is, like the order and booking details (the
+/// grocery detail and tracking used the phone's zone while the restaurant
+/// detail showed the server's clock). [utc]: false gives the phone's zone.
+String readableIsoTime(Object? raw, {bool utc = true}) {
   final time = DateTime.tryParse('${raw ?? ''}'.trim());
   if (time == null) return '';
-  // [utc]: Mauritania time (UTC), whatever the phone's time zone is.
   final shown = utc ? time.toUtc() : time.toLocal();
   return readableDateTime(shown.toIso8601String());
 }
