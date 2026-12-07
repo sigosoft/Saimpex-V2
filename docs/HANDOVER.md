@@ -574,12 +574,14 @@ When checkout answers 422 the cart shows the server's message, then re-checks th
 - **Packages:** `agora_rtc_engine`, `flutter_callkit_incoming`, `permission_handler`. They are native plugins, so **the next store build must be a new `shorebird release` (2.0.0+16 or later), not a patch.**
 - **Android:** the manifest drops `READ_PHONE_STATE` (added by Agora) and the camera service type (added by the call plugin), so Play needs no extra declarations for them. `USE_FULL_SCREEN_INTENT` stays; on Android 14+ Play may not grant it to a non-calling app, and then the ring shows as a heads-up notification instead of full screen.
 - **iOS (verify on a Mac):** `AppDelegate.swift` registers PushKit and shows CallKit from the VoIP push; `Info.plist` has background modes audio, voip, remote-notification. Still needed in Xcode: a real bundle id (now `com.example.saimpexV2`), the Push Notifications capability, `GoogleService-Info.plist`, and the APNs key on the server (`APNS_*`, backend doc §6).
+- **Two phones, one account (fixed 7 Dec, backend #291):** answering or declining on one phone now stops the ring on the account's other phones within ~1 s, with no missed-call notice. `CallSystem.onUpdate` ends a ring on `answered` only while this phone is still ringing (a call accepted or placed here is marked accepted by the plugin and is kept); calls that stopped ringing are remembered in shared prefs (`calls_over_uuids`) so a late `incoming_call` is not shown and the plugin's Decline event for a ring the app closed sends no `reject`. Phone-tested on dev 7 Dec (ORD-001725, call 13).
 - **Privacy:** the screen shows only the driver's name and photo. Add a line about in-app calls to the privacy policy and terms (CMS, admin): calls go over the internet, are not recorded, and phone numbers are not shared.
 
 ## Backend updates since this handover
 
 | Date | What's ready | Contract |
 |---|---|---|
+| 7 Dec 2026 | `call_update` now also goes to the receiver's own phones (answered / declined on another phone stops the ring). Not breaking. | backend PR #291, `docs/IN_APP_CALLS.md` |
 | 7 Dec 2026 | In-app voice calls with the driver: `customer/calls/*`, `customer/orders/{id}/calls`, pushes `incoming_call` / `call_update`. Used by the driver card Call button. | backend `docs/IN_APP_CALLS.md` |
 | 31 Oct 2026 | Unified search + image search (`GET customer/search`, image analyze without `type`) | backend API doc §6.7 |
 | 31 Oct 2026 | Wallet screen, top-up 100–50,000 MRU, split payment (`use_wallet=1`) | §6.8 |

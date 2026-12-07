@@ -47,7 +47,7 @@ class CallSystem {
     if (uuid.isEmpty) return;
     // A late ring (slow push, cold start) for a call already answered,
     // declined or ended elsewhere.
-    if (await _isOver(uuid)) return;
+    if (await isOver(uuid)) return;
     try {
       final active = await FlutterCallkitIncoming.activeCalls();
       if (active.any((c) => c.id == uuid)) return;
@@ -73,7 +73,7 @@ class CallSystem {
       ),
     );
     // The update may have landed while the ring was being shown.
-    if (await _isOver(uuid)) {
+    if (await isOver(uuid)) {
       try {
         await FlutterCallkitIncoming.endCall(uuid);
       } catch (_) {}
@@ -125,7 +125,9 @@ class CallSystem {
     } catch (_) {}
   }
 
-  static Future<bool> _isOver(String uuid) async {
+  /// True once a call_update ended this call here: its ring was closed by
+  /// the app, so the plugin's Decline event for it is not the user's.
+  static Future<bool> isOver(String uuid) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
@@ -287,6 +289,8 @@ class CallSystem {
 @pragma('vm:entry-point')
 Future<void> callSystemBackgroundHandler(CallEvent event) async {
   if (event is! CallEventActionCallDecline) return;
+  // Ring closed by a call_update (answered on another phone, cancelled...).
+  if (await CallSystem.isOver(event.callKitParams.id)) return;
   final id = int.tryParse('${event.callKitParams.extra?['call_id'] ?? ''}');
   if (id == null) return;
   try {

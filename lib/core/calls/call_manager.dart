@@ -193,6 +193,8 @@ class CallManager extends GetxController {
   Future<void> declineFromSystem(CallKitParams params) async {
     final callId = int.tryParse('${params.extra?['call_id'] ?? ''}');
     if (callId == null) return;
+    // Ring closed by a call_update (answered on another phone, cancelled...).
+    if (await CallSystem.isOver(params.id)) return;
     await _quiet(() => _repo.reject(callId));
   }
 
