@@ -45,6 +45,9 @@ class CallSystem {
   static Future<void> showIncoming(Map<String, dynamic> data) async {
     final uuid = '${data['uuid'] ?? ''}';
     if (uuid.isEmpty) return;
+    // A late ring (slow push, cold start) for a call already answered,
+    // declined or ended elsewhere.
+    if (await _isOver(uuid)) return;
     try {
       final active = await FlutterCallkitIncoming.activeCalls();
       if (active.any((c) => c.id == uuid)) return;
@@ -69,17 +72,67 @@ class CallSystem {
         },
       ),
     );
+    // The update may have landed while the ring was being shown.
+    if (await _isOver(uuid)) {
+      try {
+        await FlutterCallkitIncoming.endCall(uuid);
+      } catch (_) {}
+    }
   }
 
   /// Push data `call_update`: stop the ringing once the call is no longer
-  /// ringing (cancelled, missed, answered on another device...).
+  /// ringing (cancelled, missed, declined, answered on another phone of the
+  /// same account). The server also sends it to the phone that acted.
   static Future<void> onUpdate(Map<String, dynamic> data) async {
     final uuid = '${data['uuid'] ?? ''}';
     final status = '${data['status'] ?? ''}';
-    if (uuid.isEmpty || status == 'ringing' || status == 'answered') return;
+    if (uuid.isEmpty || status.isEmpty || status == 'ringing') return;
+    await _markOver(uuid);
+    if (status == 'answered' && !await _ringingHere(uuid)) return;
+    // endCall closes the ring without a missed-call notification.
     try {
       await FlutterCallkitIncoming.endCall(uuid);
     } catch (_) {}
+  }
+
+  /// True only while this phone still rings for the call. A call this phone
+  /// accepted or placed is marked accepted by the plugin and is never ended
+  /// by another phone's answer.
+  static Future<bool> _ringingHere(String uuid) async {
+    try {
+      final active = await FlutterCallkitIncoming.activeCalls();
+      return active.any((c) => c.id == uuid && !c.isAccepted);
+    } catch (_) {
+      return false; // unsure: never end a call that may be live here
+    }
+  }
+
+  static const _overKey = 'calls_over_uuids';
+
+  /// Calls that stopped ringing, shared with the background isolate, so a
+  /// ring push arriving late is not shown.
+  static Future<void> _markOver(String uuid) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final list = prefs.getStringList(_overKey) ?? <String>[];
+      if (list.contains(uuid)) return;
+      list.add(uuid);
+      await prefs.setStringList(
+        _overKey,
+        list.length > 20 ? list.sublist(list.length - 20) : list,
+      );
+    } catch (_) {}
+  }
+
+  static Future<bool> _isOver(String uuid) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      return (prefs.getStringList(_overKey) ?? const []).contains(uuid);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Outgoing or accepted call in the system UI (ongoing-call notification /

@@ -205,12 +205,15 @@ class CallManager extends GetxController {
 
   /// Foreground `call_update` push.
   void onCallUpdate(Map<String, dynamic> data) {
-    unawaited(CallSystem.onUpdate(data));
     final current = call.value;
     final id = int.tryParse('${data['call_id'] ?? ''}');
-    if (current == null || id != current.id || !busy) return;
     final status = '${data['status'] ?? ''}';
-    if (status == 'ringing' || status == 'answered') return;
+    final mine = current != null && id == current.id && busy;
+    final accepting = id != null && id == _acceptingId;
+    // "answered" for the call on this phone: it is ours, keep it.
+    if (status == 'answered' && (mine || accepting)) return;
+    unawaited(CallSystem.onUpdate(data));
+    if (!mine || status == 'ringing' || status == 'answered') return;
     _finish(_statusText(status));
   }
 
