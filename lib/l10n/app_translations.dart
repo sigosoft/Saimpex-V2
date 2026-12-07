@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import 'areas/calls.dart';
 import 'areas/core.dart';
 import 'areas/ease.dart';
 import 'areas/orders.dart';
@@ -13,6 +14,7 @@ import 'areas/stores.dart';
 /// strings in the area files under `areas/` (one per part of the app).
 class AppTranslations extends Translations {
   static const _areas = [
+    callsStrings,
     coreStrings,
     easeStrings,
     ordersStrings,

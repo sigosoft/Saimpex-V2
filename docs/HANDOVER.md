@@ -68,7 +68,7 @@ SAIMPEX is a multi-vendor delivery and services marketplace in Mauritania (curre
 - **Prescription orders:** online or wallet only. No cash.
 - **Self-pickup:** prepaid only, no COD (backend rule `732936e Enforce payment and cancellation rules`).
 - **Delivery fee:** set per vendor (free / fixed / % / per km) with who pays (customer / vendor / split); the checkout shows what the server returns. Gold+ = free delivery. *(Updated 31 Oct: client's SPX-ADM-02 is final.)*
-- **Masked customer ↔ driver calls ARE required** (client's SPX-ADM-02 item 15, final). Keep the call-driver button and wire it to the masked-call API when it lands (backend Phase 3).
+- **Masked customer ↔ driver calls ARE required** (client's SPX-ADM-02 item 15, final). Built as in-app internet calls (Agora), 7 Dec: see "In-app calls" below.
 - **Pre-orders:** up to 7 days ahead (admin can change).
 - **Grocery substitution:** vendor proposes a replacement; auto-accepted after 10 minutes without a customer answer.
 - **Car wash location:** home, workplace, other, or at the station.
@@ -310,7 +310,7 @@ Legend: **Done** = wired to a real API end to end in code (not device-tested unl
 | Coupons screen | Done (unverified) | Lists `customer/coupons`. | `lib/views/coupons_screen.dart` |
 | Reviews | Done (unverified) | `customer/reviews`. | `lib/views/rating_reviews_screen.dart` |
 | Localisation EN/FR/AR + RTL | Not started (UI) | Only API language is passed. See 3.5. | `lib/views/widgets/language_selector.dart`, `lib/utils/api_language.dart` |
-| Driver call button | Keep; wire to masked call | Shows "Calling your driver from the app is coming soon". Masked calls are required (SPX-ADM-02 item 15); API pending (Phase 3). | `lib/views/widgets/tracking_widgets.dart`, `lib/views/courier/courier_order_detail_screen.dart`, `lib/views/water/water_order_details_screen.dart` |
+| Driver call button | Done (in code) | In-app voice call with the driver (Agora, `lib/core/calls/`, `lib/views/call/call_screen.dart`, `lib/widgets/call_driver_button.dart`). Enabled while a driver is assigned and the order is not delivered/cancelled. Incoming calls from the driver ring on the phone's own call screen (Android full-screen notification, iOS CallKit + PushKit). Call screen has no Figma frame: built in the app's style. iOS not built yet (needs a Mac, real bundle id, Push capability, APNs key). | `lib/views/widgets/tracking_widgets.dart`, `lib/views/courier/courier_order_detail_screen.dart`, `lib/views/water/water_order_details_screen.dart` |
 
 ---
 
@@ -398,8 +398,8 @@ AC: PAD is hidden until the backend exposes the trusted flag (P1-4). Default sel
 `lib/views/pharmacy/prescription_checkout_screen.dart` shows "Cash on Delivery" but silently sends online.
 AC: Only Wallet and Online are shown for prescription orders. What the customer picks is what is sent.
 
-**P0-3. Keep the driver call button for masked calls.**
-Masked calls are required (SPX-ADM-02 item 15). AC: the call-driver button in `tracking_widgets.dart`, `courier_order_detail_screen.dart`, `water_order_details_screen.dart`. starts a masked call through the backend API once it lands; until then keep the button and its \"coming soon\" message.
+**P0-3. Keep the driver call button for masked calls.** ✅ Done in code (7 Dec, `feature/in-app-calls`): in-app voice calls over the internet (Agora), so no phone number is ever shown or sent. Device test on two phones against dev still to do (backend `docs/IN_APP_CALLS.md` §7 checklist).
+Masked calls are required (SPX-ADM-02 item 15). AC: the call-driver button in `tracking_widgets.dart`, `courier_order_detail_screen.dart`, `water_order_details_screen.dart` starts a call through the backend API.
 
 **P0-4. Courier pickup must be the customer's choice.** ✅ Done (pickup picker; fake totals removed in `fix/courier-online-payment`).
 `lib/views/courier/courier_screen.dart` hard-codes the pickup. AC: customer picks pickup on the map/saved addresses (same picker as drop-off); quote and create use that point. Remove the fake `redeemedPointsDiscount = 1` and `tax = 2` in `courier_review_booking_screen.dart`; the total shown equals the server quote.
@@ -568,10 +568,19 @@ The backend owner is **Praveen Soman** (praveen@sigosoft.com); APIs are built on
 
 When checkout answers 422 the cart shows the server's message, then re-checks the applied coupon with `applyCoupon` (read-only on the server). If the coupon is refused (4xx), it's removed with a note. The cart and totals then reload, so a product the store hid is no longer shown as orderable. It doesn't depend on a specific error code. The backend change wasn't on GitHub when this was written, so it wasn't tried against the server; if the cart list still returns hidden products, the backend should drop or flag them there.
 
+### In-app calls with the driver (7 Dec)
+- **Flow:** Call button → `customer/calls/initiate` → join the Agora channel with the returned token → the driver's phone rings (data push `incoming_call`). The caller polls `GET customer/calls/{id}` every 2 s and stops at 30 s with `cancel` + `reason=no_answer`. Answered: 20 s heartbeats, token refresh on `onTokenPrivilegeWillExpire`. Hang-up from either side, a `call_update` push, or a system end leaves the channel and releases the engine (`CallManager._finish`).
+- **Incoming** (driver calls the customer): `incoming_call` push → `CallSystem.showIncoming` (flutter_callkit_incoming). Accept → `acceptFromSystem` → `accept` → join. Decline while the app is closed is sent from `callSystemBackgroundHandler`.
+- **Packages:** `agora_rtc_engine`, `flutter_callkit_incoming`, `permission_handler`. They are native plugins, so **the next store build must be a new `shorebird release` (2.0.0+16 or later), not a patch.**
+- **Android:** the manifest drops `READ_PHONE_STATE` (added by Agora) and the camera service type (added by the call plugin), so Play needs no extra declarations for them. `USE_FULL_SCREEN_INTENT` stays; on Android 14+ Play may not grant it to a non-calling app, and then the ring shows as a heads-up notification instead of full screen.
+- **iOS (verify on a Mac):** `AppDelegate.swift` registers PushKit and shows CallKit from the VoIP push; `Info.plist` has background modes audio, voip, remote-notification. Still needed in Xcode: a real bundle id (now `com.example.saimpexV2`), the Push Notifications capability, `GoogleService-Info.plist`, and the APNs key on the server (`APNS_*`, backend doc §6).
+- **Privacy:** the screen shows only the driver's name and photo. Add a line about in-app calls to the privacy policy and terms (CMS, admin): calls go over the internet, are not recorded, and phone numbers are not shared.
+
 ## Backend updates since this handover
 
 | Date | What's ready | Contract |
 |---|---|---|
+| 7 Dec 2026 | In-app voice calls with the driver: `customer/calls/*`, `customer/orders/{id}/calls`, pushes `incoming_call` / `call_update`. Used by the driver card Call button. | backend `docs/IN_APP_CALLS.md` |
 | 31 Oct 2026 | Unified search + image search (`GET customer/search`, image analyze without `type`) | backend API doc §6.7 |
 | 31 Oct 2026 | Wallet screen, top-up 100–50,000 MRU, split payment (`use_wallet=1`) | §6.8 |
 | 31 Oct 2026 | Pay After Delivery (`payment_type=4`, `GET payAfterDelivery`, pay later online/wallet). Replace the current "PAD sent as cash" behaviour: show PAD only when `can_use` is true, never as the default. | §6.9 |

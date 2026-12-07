@@ -26,6 +26,10 @@ class OrderTracking {
 
   // Order status codes: 1 placed … 7 picked up, 8 on the way, 9 delivered,
   // 10 cancelled.
+  /// Numeric order id (trackOrder / orderDetails `order_id`); 0 when absent.
+  int get orderId =>
+      int.tryParse('${_data['order_id'] ?? _data['id'] ?? ''}') ?? 0;
+
   int get status => int.tryParse('${_data['status'] ?? ''}') ?? 0;
 
   /// In the app language for codes 1–10; the server's English text otherwise.

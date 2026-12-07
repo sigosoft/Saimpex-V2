@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../models/order_tracking.dart';
-import '../../utils/toast_helper.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../widgets/call_driver_button.dart';
 /// The info panel under the tracking map: status, order tag, the four-step
 /// progress and the driver card, all from customer/trackOrder.
 class TrackingSummary extends StatelessWidget {
@@ -373,24 +373,7 @@ class TrackingSummary extends StatelessWidget {
                     ],
                   ),
                 ),
-                GestureDetector(
-                  // The scope calls for a masked number, which needs a
-                  // calling provider the backend doesn't have yet.
-                  onTap: () => showAppToast('core_tracking_call_soon'.tr),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFF5216),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.call,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                ),
+                CallDriverButton(order: data),
               ],
             ),
     );
