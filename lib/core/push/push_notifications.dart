@@ -286,5 +286,13 @@ bool _handleCallPush(Map<String, dynamic> data, {required bool foreground}) {
 /// `notification` part and are handled here (Android full-screen ring).
 @pragma('vm:entry-point')
 Future<void> _onBackgroundMessage(RemoteMessage message) async {
-  _handleCallPush(message.data, foreground: false);
+  // Awaited: Android may stop this isolate as soon as the handler returns,
+  // before the system call screen is shown.
+  switch (message.data['type']) {
+    case 'incoming_call':
+      if (GetPlatform.isIOS) return; // iOS rings through PushKit
+      await CallSystem.showIncoming(message.data);
+    case 'call_update':
+      await CallSystem.onUpdate(message.data);
+  }
 }

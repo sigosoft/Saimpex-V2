@@ -41,6 +41,7 @@ class CallManager extends GetxController {
 
   RtcEngine? _engine;
   bool _starting = false;
+  int? _acceptingId;
   bool _remoteJoined = false;
   bool screenOpen = false;
   Timer? _ringTimer;
@@ -144,7 +145,9 @@ class CallManager extends GetxController {
   Future<void> acceptFromSystem(CallKitParams params) async {
     final callId = int.tryParse('${params.extra?['call_id'] ?? ''}');
     if (callId == null) return;
-    if (call.value?.id == callId && busy) {
+    // The same call again (accept event and launch resume both fire when
+    // Accept opened the app): only bring the screen back.
+    if (_acceptingId == callId || (call.value?.id == callId && busy)) {
       if (!screenOpen) _openScreen();
       return;
     }
@@ -155,6 +158,7 @@ class CallManager extends GetxController {
       return;
     }
     _starting = true;
+    _acceptingId = callId;
     try {
       _reset();
       _pendingName = params.nameCaller ?? '';
@@ -181,6 +185,7 @@ class CallManager extends GetxController {
       _finish('call_failed'.tr);
     } finally {
       _starting = false;
+      _acceptingId = null;
     }
   }
 
