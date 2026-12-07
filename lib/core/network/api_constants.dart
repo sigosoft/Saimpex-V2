@@ -12,6 +12,15 @@ class ApiConstants {
   static const String customerCheck = 'customer/customerCheck';
   static const String logout = 'customer/logout';
   static const String updateFcmToken = 'customer/updateFcmToken';
+
+  // In-app calls with the driver (backend docs/IN_APP_CALLS.md).
+  static const String callInitiate = 'customer/calls/initiate';
+  static const String callTokenRefresh = 'customer/calls/token/refresh';
+  static const String callVoipToken = 'customer/calls/voipToken';
+  static String call(int id) => 'customer/calls/$id';
+  static String callAction(int id, String action) =>
+      'customer/calls/$id/$action';
+  static String orderCalls(int orderId) => 'customer/orders/$orderId/calls';
   static const String profile = 'customer/profile';
   static const String updateProfile = 'customer/updateProfile';
   static const String updateLanguage = 'customer/updateLanguage';

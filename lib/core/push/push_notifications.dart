@@ -16,6 +16,8 @@ import '../../views/pharmacy/pharmacy_item_order_detail_screen.dart';
 import '../../views/notifications_screen.dart';
 import '../../views/pharmacy/my_prescriptions_screen.dart';
 import '../../views/support_messages_screen.dart';
+import '../calls/call_manager.dart';
+import '../calls/call_system.dart';
 import '../storage/session_store.dart';
 
 /// Firebase push for the customer app (C17).
@@ -54,6 +56,8 @@ class PushNotifications {
     }
     _ready = true;
     FirebaseMessaging.onBackgroundMessage(_onBackgroundMessage);
+    // In-app calls with the driver: system call screens and their events.
+    await CallSystem.init();
 
     await _local.initialize(
       settings: const InitializationSettings(
@@ -76,7 +80,10 @@ class PushNotifications {
       badge: true,
       sound: true,
     );
-    FirebaseMessaging.onMessage.listen(_show);
+    FirebaseMessaging.onMessage.listen((message) {
+      if (_handleCallPush(message.data, foreground: true)) return;
+      _show(message);
+    });
     FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(m.data));
     // The server sends to FCM registration tokens (message.token), not to the
     // installation IDs that the newer register()/onRegistered API returns.
@@ -125,6 +132,7 @@ class PushNotifications {
       // ignore: deprecated_member_use
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) await _sendToken(token);
+      unawaited(CallSystem.syncVoipToken());
     } catch (error) {
       debugPrint('Push token not available: $error');
     }
@@ -132,6 +140,8 @@ class PushNotifications {
 
   /// Unlinks this device from the account; call before logging out.
   static Future<void> clearToken() async {
+    // This iPhone stops ringing for the account being logged out.
+    await CallSystem.clearVoipToken();
     if (!_ready || _sentToken == null) return;
     try {
       await Get.find<AuthRepository>().updateFcmToken('');
@@ -248,7 +258,33 @@ class PushNotifications {
   }
 }
 
+/// In-app call pushes (data-only): `incoming_call` rings the system call
+/// screen, `call_update` stops it. Returns true when [data] was a call push.
+///
+/// On iOS the ring for a closed app comes from PushKit instead (AppDelegate);
+/// the FCM copy is only used while the app is open, and duplicates are
+/// skipped by call id.
+bool _handleCallPush(Map<String, dynamic> data, {required bool foreground}) {
+  switch (data['type']) {
+    case 'incoming_call':
+      if (GetPlatform.isIOS && !foreground) return true;
+      unawaited(CallSystem.showIncoming(data));
+      return true;
+    case 'call_update':
+      if (foreground && Get.isRegistered<CallManager>()) {
+        CallManager.to.onCallUpdate(data);
+      } else {
+        unawaited(CallSystem.onUpdate(data));
+      }
+      return true;
+  }
+  return false;
+}
+
 /// Pushes received while the app is in the background or closed are shown by
-/// the system from their `notification` part; nothing else to do here.
+/// the system from their `notification` part. Call pushes have no
+/// `notification` part and are handled here (Android full-screen ring).
 @pragma('vm:entry-point')
-Future<void> _onBackgroundMessage(RemoteMessage message) async {}
+Future<void> _onBackgroundMessage(RemoteMessage message) async {
+  _handleCallPush(message.data, foreground: false);
+}
