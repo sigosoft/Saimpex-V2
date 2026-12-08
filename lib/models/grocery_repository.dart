@@ -61,9 +61,9 @@ class GroceryRepository {
   String _path(String groceryPath) =>
       localStore ? (_localStorePaths[groceryPath] ?? groceryPath) : groceryPath;
 
-  /// Local store categories as (lower-case English name -> category_id), so
-  /// the fixed category tiles can ask the server to filter (R2-BUG-030).
-  Future<Map<String, int>> fetchLocalStoreCategoryIds({
+  /// The server's local store categories (without the "All" chip), for the
+  /// category tiles (R2-BUG-030). Each: id, name (in [language]), image.
+  Future<List<Map<String, dynamic>>> fetchLocalStoreCategories({
     required double latitude,
     required double longitude,
     required String language,
@@ -86,15 +86,20 @@ class GroceryRepository {
       final rows = data['categories'] is List
           ? data['categories'] as List
           : const [];
-      final ids = <String, int>{};
+      final categories = <Map<String, dynamic>>[];
       for (final entry in rows) {
         final row = asJsonMap(entry);
         if (row == null) continue;
         final id = int.tryParse('${row['category_id']}') ?? 0;
-        final name = '${row['name_en'] ?? ''}'.trim().toLowerCase();
-        if (id > 0 && name.isNotEmpty) ids[name] = id;
+        final name = _localized(row, 'name', language);
+        if (id <= 0 || name.isEmpty) continue;
+        categories.add({
+          'id': id,
+          'name': name,
+          'image': ApiConstants.mediaUrl(row['image']?.toString()),
+        });
       }
-      return ids;
+      return categories;
     } on DioException catch (error) {
       throw ApiException.fromDio(error, language);
     }
