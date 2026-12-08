@@ -397,21 +397,23 @@ class _AccountScreenState extends State<AccountScreen> {
         children: [
           Row(
             children: [
-              // Hide back when Profile is opened from bottom nav (MainShell tab).
-              if (!widget.showBottomNav)
-                const SizedBox(width: 38, height: 38)
-              else
-                AppBackButton(
-                  onTap: () {
-                    if (Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop();
-                    } else {
-                      BottomNavRouter.returnToShell(
-                        tabIndex: HomeController.navHome,
-                      );
-                    }
-                  },
-                ),
+              // Back is always shown, as in Figma (CAD 023). As a Main Shell
+              // tab it goes back to the Home tab.
+              AppBackButton(
+                onTap: () {
+                  if (!widget.showBottomNav) {
+                    Get.find<HomeController>().selectNavigation(
+                      HomeController.navHome,
+                    );
+                  } else if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else {
+                    BottomNavRouter.returnToShell(
+                      tabIndex: HomeController.navHome,
+                    );
+                  }
+                },
+              ),
               Expanded(
                 child: Text(
                   'core_account_title'.tr,
