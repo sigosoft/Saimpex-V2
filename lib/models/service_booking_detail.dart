@@ -38,6 +38,7 @@ class ServiceBookingDetail {
   String get statusLabel => _text('status_label');
   bool get isCancelled => status == 10;
   bool get canCancel => _data['can_cancel'] == true;
+  bool get canReschedule => _data['can_reschedule'] == true;
 
   String get serviceName => _text('service_name_en');
   String get providerName => _text('provider_name');

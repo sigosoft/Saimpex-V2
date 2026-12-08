@@ -192,6 +192,7 @@ class ApiConstants {
   static const String serviceBookings = 'customer/service/bookings';
   static const String serviceBooking = 'customer/service/booking';
   static const String serviceCancel = 'customer/service/cancel';
+  static const String serviceReschedule = 'customer/service/reschedule';
   static const String waterSubscriptionPause =
       'customer/water/subscription/pause';
   static const String waterSubscriptionResume =
