@@ -231,16 +231,19 @@ class CourierRepository {
     final status = _asInt(item['status']) ?? 0;
     final code = item['order_code']?.toString().trim() ?? '';
     // City-dispatched orders (§6.63) say where they are in the dispatch
-    // flow; older orders keep the backend status labels.
+    // flow until the driver reaches the pickup; from then on (status 6+) the
+    // order status is more precise ("On the way" while dispatch_status still
+    // says picked_up). Older orders keep the backend status labels.
     final source = item['order_source']?.toString();
     final dispatch = item['dispatch_status']?.toString() ?? '';
     final byDispatcher = source == 'direct_call' || source == 'map';
     final directCall = source == 'direct_call';
+    final inDispatch = byDispatcher && dispatch.isNotEmpty && status < 6;
     return {
       'orderId': code.isEmpty ? '${item['order_id'] ?? ''}' : code,
       'numericOrderId': _asInt(item['order_id']),
       // Order status codes 1–10 used by the backend order lists.
-      'statusText': byDispatcher && dispatch.isNotEmpty
+      'statusText': inDispatch
           ? 'cd_status_$dispatch'.tr
           : status >= 1 && status <= 10
           ? 'core_status_$status'.tr
