@@ -174,6 +174,11 @@ class ApiConstants {
   static const String courierQuote = 'customer/courier/quote';
   static const String courierCreate = 'customer/courier/create';
   static const String courierOrders = 'customer/courier/orders';
+
+  /// City-based courier (API doc §6.63).
+  static const String courierCities = 'customer/courier/cities';
+  static const String courierCallOrder = 'customer/courier/callOrder';
+  static const String courierMapOrder = 'customer/courier/mapOrder';
   static const String waterHome = 'customer/waterHome';
   static const String waterSearchV2 = 'customer/waterSearchV2';
   static const String waterPlans = 'customer/water/plans';
