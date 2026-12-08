@@ -201,16 +201,41 @@ class CallSystem {
 
   /// An accepted call left in the system UI (Accept tapped while the app was
   /// closed, which launched it): join it now.
+  ///
+  /// Only a call the server still has ringing is joined. An accepted entry
+  /// can be left over from an earlier call (app closed mid-call); joining it
+  /// would block the real Accept, which the app then refuses as "busy".
   static Future<void> resumeAcceptedCall() async {
     try {
       final calls = await FlutterCallkitIncoming.activeCalls();
       for (final c in calls) {
-        if (c.isAccepted) {
-          await CallManager.to.acceptFromSystem(c);
-          return;
+        if (!c.isAccepted) continue;
+        final ringing = await _stillRinging(c);
+        if (ringing == null) continue; // offline: leave it alone
+        if (!ringing) {
+          // Close the stale entry on this phone only; the server is done.
+          await _markOver(c.id);
+          await end(c.id);
+          continue;
         }
+        await CallManager.to.acceptFromSystem(c);
+        return;
       }
     } catch (_) {}
+  }
+
+  /// Whether the server still has [c] ringing; null when it can't be asked.
+  static Future<bool?> _stillRinging(CallKitParams c) async {
+    final callId = int.tryParse('${c.extra?['call_id'] ?? ''}');
+    if (callId == null || await isOver(c.id)) return false;
+    try {
+      final fresh = await CallRepository.instance.show(callId);
+      return fresh.status == 'ringing';
+    } on CallApiException {
+      return false;
+    } catch (_) {
+      return null;
+    }
   }
 
   static void _onEvent(CallEvent? event) {
