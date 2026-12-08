@@ -99,6 +99,8 @@ class HomeScreen extends StatelessWidget {
                             ),
                           ),
 
+                          _buildNoDeliveryNotice(controller),
+
                           // Save More Today Section
                           _buildSaveMoreToday(),
                           const SizedBox(height: 24),
@@ -557,6 +559,53 @@ class HomeScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  /// R2-BUG-043: the server only returns stores whose delivery radius covers
+  /// the chosen location; when it returns none at all, say so instead of
+  /// leaving every section empty.
+  Widget _buildNoDeliveryNotice(HomeController controller) {
+    return Obx(() {
+      final none =
+          controller.homeLoaded.value &&
+          controller.homeTrending.isEmpty &&
+          controller.homeUnder30.isEmpty &&
+          controller.homeTopGrocery.isEmpty &&
+          controller.homeTrusted.isEmpty &&
+          controller.homeSuppliers.isEmpty;
+      if (!none) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF3EC),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.location_off_rounded,
+                color: Color(0xFFFF5216),
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'core_home_no_delivery'.tr,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF2C2520),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 
   bool _homeBusy(HomeController controller) =>

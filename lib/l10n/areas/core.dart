@@ -245,6 +245,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_temp_closed_line2': 'orders',
     'core_home_top_grocery': 'Top Grocery Stores Near You',
     'core_home_top_suppliers': 'Top Rated Suppliers',
+    'core_home_no_delivery':
+        "We don't deliver to this location yet. Try another address.",
     'core_home_trending': 'Trending in your area',
     'core_home_trusted_pharmacies': 'Trusted Pharmacies',
     'core_home_under_30': 'Under 30 Minutes',
@@ -779,6 +781,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_temp_closed_line2': 'de commandes',
     'core_home_top_grocery': 'Meilleures épiceries près de chez vous',
     'core_home_top_suppliers': 'Fournisseurs les mieux notés',
+    'core_home_no_delivery':
+        "Nous ne livrons pas encore à cet endroit. Essayez une autre adresse.",
     'core_home_trending': 'Tendances près de chez vous',
     'core_home_trusted_pharmacies': 'Pharmacies de confiance',
     'core_home_under_30': 'En moins de 30 minutes',
@@ -1307,6 +1311,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_temp_closed_line2': 'الطلبات',
     'core_home_top_grocery': 'أفضل محلات البقالة القريبة منك',
     'core_home_top_suppliers': 'الموردون الأعلى تقييمًا',
+    'core_home_no_delivery':
+        'لا نوصل إلى هذا الموقع بعد. جرّب عنوانًا آخر.',
     'core_home_trending': 'الأكثر رواجًا في منطقتك',
     'core_home_trusted_pharmacies': 'صيدليات موثوقة',
     'core_home_under_30': 'في أقل من 30 دقيقة',
