@@ -216,84 +216,94 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           children: [
             // Scrollable content
             Positioned.fill(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.only(
-                  bottom: 110,
-                ), // extra padding for bottom nav bar
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 12),
-                    // Horizontal Category Pills
-                    SizedBox(
-                      height: 38,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: categories.length,
-                        itemBuilder: (context, index) {
-                          final isSelected = selectedCategoryIndex == index;
-                          return GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                selectedCategoryIndex = index;
-                              });
-                            },
-                            child: Container(
-                              margin: const EdgeInsetsDirectional.only(end: 10),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 22,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? const Color(0xFFFF5216)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(30),
-                                border: Border.all(
+              // Pull down to reload every order list (a courier order's status
+              // changes while the customer is on this tab).
+              child: RefreshIndicator(
+                color: const Color(0xFFFF6A13),
+                onRefresh: () async => _reloadOrders(),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.only(
+                    bottom: 110,
+                  ), // extra padding for bottom nav bar
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 12),
+                      // Horizontal Category Pills
+                      SizedBox(
+                        height: 38,
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: categories.length,
+                          itemBuilder: (context, index) {
+                            final isSelected = selectedCategoryIndex == index;
+                            return GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  selectedCategoryIndex = index;
+                                });
+                              },
+                              child: Container(
+                                margin: const EdgeInsetsDirectional.only(
+                                  end: 10,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                ),
+                                decoration: BoxDecoration(
                                   color: isSelected
                                       ? const Color(0xFFFF5216)
-                                      : const Color(0xFFEAD8C9),
-                                  width: 0.8,
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(30),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? const Color(0xFFFF5216)
+                                        : const Color(0xFFEAD8C9),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  categories[index].tr,
+                                  style: AppFonts.outfit(
+                                    color: isSelected
+                                        ? Colors.white
+                                        : const Color(0xFF8A7F77),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                categories[index].tr,
-                                style: AppFonts.outfit(
-                                  color: isSelected
-                                      ? Colors.white
-                                      : const Color(0xFF8A7F77),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-                    // Orders Cards List
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: selectedCategoryIndex == 0
-                          ? _buildAllOrders()
-                          : selectedCategoryIndex == 1
-                          ? _buildFoodOrders()
-                          : selectedCategoryIndex == 2
-                          ? _buildGroceryOrders()
-                          : selectedCategoryIndex == 3
-                          ? _buildPharmacyOrders()
-                          : selectedCategoryIndex == 4
-                          ? _buildWaterOrders()
-                          : selectedCategoryIndex == 5
-                          ? _buildCourierOrders()
-                          : _buildOtherCategoryOrders(),
-                    ),
-                  ],
+                      // Orders Cards List
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: selectedCategoryIndex == 0
+                            ? _buildAllOrders()
+                            : selectedCategoryIndex == 1
+                            ? _buildFoodOrders()
+                            : selectedCategoryIndex == 2
+                            ? _buildGroceryOrders()
+                            : selectedCategoryIndex == 3
+                            ? _buildPharmacyOrders()
+                            : selectedCategoryIndex == 4
+                            ? _buildWaterOrders()
+                            : selectedCategoryIndex == 5
+                            ? _buildCourierOrders()
+                            : _buildOtherCategoryOrders(),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1131,7 +1141,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         : (const Color(0xFFFF8A00), const Color(0xFFFFF4EC));
     final dropoff = '${order['dropoffAddress']}'.trim();
     return _buildOrderCard(
-      restaurantName: dropoff.isEmpty
+      restaurantName: order['cardTitle'] != null
+          ? '${order['cardTitle']}'
+          : dropoff.isEmpty
           ? 'orders_courier_delivery'.tr
           : 'orders_to_address'.trParams({'address': dropoff}),
       statusText: '${order['statusText']}'.toUpperCase(),

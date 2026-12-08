@@ -607,7 +607,10 @@ class _CourierScreenState extends State<CourierScreen> {
               const SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2, color: _orange),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: _orange,
+                ),
               )
             else
               const Icon(Icons.location_on_outlined, color: _orange, size: 20),
@@ -637,7 +640,9 @@ class _CourierScreenState extends State<CourierScreen> {
         child: GestureDetector(
           onTap: () {
             setState(() => _tab = index);
-            if (index == 1) WidgetsBinding.instance.addPostFrameCallback((_) => _fitMap());
+            if (index == 1) {
+              WidgetsBinding.instance.addPostFrameCallback((_) => _fitMap());
+            }
           },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
@@ -798,7 +803,11 @@ class _CourierScreenState extends State<CourierScreen> {
             Expanded(
               child: Text(
                 'cd_cities_failed'.tr,
-                style: AppFonts.outfit(color: _red, fontSize: 14, fontWeight: FontWeight.w500),
+                style: AppFonts.outfit(
+                  color: _red,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -899,7 +908,9 @@ class _CourierScreenState extends State<CourierScreen> {
                     style: AppFonts.outfit(
                       color: value == null ? _muted : _ink,
                       fontSize: 16,
-                      fontWeight: value == null ? FontWeight.w400 : FontWeight.w500,
+                      fontWeight: value == null
+                          ? FontWeight.w400
+                          : FontWeight.w500,
                     ),
                   ),
                 ],
@@ -924,14 +935,18 @@ class _CourierScreenState extends State<CourierScreen> {
         Marker(
           markerId: const MarkerId('A'),
           position: LatLng(_pickup!.latitude, _pickup!.longitude),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueAzure,
+          ),
           infoWindow: const InfoWindow(title: 'A'),
         ),
       if (_dropoff != null)
         Marker(
           markerId: const MarkerId('B'),
           position: LatLng(_dropoff!.latitude, _dropoff!.longitude),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueOrange,
+          ),
           infoWindow: const InfoWindow(title: 'B'),
         ),
     };
@@ -1010,6 +1025,9 @@ class _CourierScreenState extends State<CourierScreen> {
         children: [
           AnimatedContainer(
             duration: const Duration(milliseconds: 160),
+            // Full width of its half: without it the Stack sizes the card to its text,
+            // so Moto and Car came out with different widths.
+            width: double.infinity,
             padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
             decoration: BoxDecoration(
               color: selected ? _orangeSoft : Colors.white,
@@ -1077,7 +1095,9 @@ class _CourierScreenState extends State<CourierScreen> {
                           ? (selected ? _orange : const Color(0xFF374151))
                           : _muted,
                       fontSize: total != null ? 18 : 13,
-                      fontWeight: total != null ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: total != null
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                     ),
                   ),
                 ],
@@ -1095,7 +1115,11 @@ class _CourierScreenState extends State<CourierScreen> {
                   color: _orange,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.check_rounded, color: Colors.white, size: 16),
+                child: const Icon(
+                  Icons.check_rounded,
+                  color: Colors.white,
+                  size: 16,
+                ),
               ),
             ),
         ],
@@ -1130,7 +1154,10 @@ class _CourierScreenState extends State<CourierScreen> {
             ? const SizedBox(
                 width: 24,
                 height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.white,
+                ),
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1172,7 +1199,9 @@ double _distanceKm(double lat1, double lon1, double lat2, double lon2) {
   final dLon = rad(lon2 - lon1);
   final a =
       math.pow(math.sin(dLat / 2), 2) +
-      math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLon / 2), 2);
+      math.cos(rad(lat1)) *
+          math.cos(rad(lat2)) *
+          math.pow(math.sin(dLon / 2), 2);
   return earth * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
 }
 
@@ -1308,7 +1337,9 @@ class _CityPickerSheet extends StatelessWidget {
                           style: AppFonts.outfit(
                             color: _ink,
                             fontSize: 16,
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                           ),
                         ),
                         trailing: selected
