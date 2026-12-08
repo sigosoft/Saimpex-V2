@@ -61,6 +61,8 @@ class ApiConstants {
   static const String prescriptions = 'customer/prescriptions';
   static String prescriptionById(int id) => 'customer/prescription/$id';
   static String prescriptionPay(int id) => 'customer/prescription/$id/pay';
+  static String prescriptionPayPreview(int id) =>
+      'customer/prescription/$id/payPreview';
   static String prescriptionCancel(int id) =>
       'customer/prescription/$id/cancel';
   static String prescriptionAccept(int id) =>
