@@ -248,7 +248,16 @@ class CourierRepository {
       'isCancelled': status == 10,
       'isDelivered': status == 9,
       'isExpress': item['is_express'] == true || item['is_express'] == 1,
-      'total': mruAmount(_asDouble(item['total']).round()),
+      // A phone order has no price until the dispatcher sets it: say so instead of "0 MRU".
+      'total': directCall && _asDouble(item['total']) <= 0
+          ? 'cd_price_by_phone'.tr
+          : mruAmount(_asDouble(item['total']).round()),
+      // Card title for a phone order whose drop-off is not entered yet.
+      'cardTitle':
+          directCall &&
+              (item['dropoff_address']?.toString().trim() ?? '').isEmpty
+          ? 'cd_order_by_phone'.tr
+          : null,
       'pickupAddress':
           item['pickup_address']?.toString() ??
           (directCall ? 'cd_address_by_phone'.tr : ''),

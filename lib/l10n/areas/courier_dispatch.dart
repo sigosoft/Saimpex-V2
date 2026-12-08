@@ -56,6 +56,8 @@ const courierDispatchStrings = <String, Map<String, String>>{
     'cd_status_delivered': 'Delivered',
     'cd_status_cancelled': 'Cancelled',
     'cd_address_by_phone': 'Given to the dispatcher by phone',
+    'cd_order_by_phone': 'Courier order by phone',
+    'cd_price_by_phone': 'Price set by the dispatcher',
   },
   'fr': {
     'cd_brand': 'Saimpex',
@@ -114,6 +116,8 @@ const courierDispatchStrings = <String, Map<String, String>>{
     'cd_status_delivered': 'Livré',
     'cd_status_cancelled': 'Annulé',
     'cd_address_by_phone': 'Indiqué au responsable par téléphone',
+    'cd_order_by_phone': 'Commande coursier par téléphone',
+    'cd_price_by_phone': 'Prix fixé par le responsable',
   },
   'ar': {
     'cd_brand': 'سايمبكس',
@@ -170,5 +174,7 @@ const courierDispatchStrings = <String, Map<String, String>>{
     'cd_status_delivered': 'تم التوصيل',
     'cd_status_cancelled': 'ملغى',
     'cd_address_by_phone': 'تم إبلاغ المسؤول بالهاتف',
+    'cd_order_by_phone': 'طلب توصيل عبر الهاتف',
+    'cd_price_by_phone': 'السعر يحدده المسؤول',
   },
 };
