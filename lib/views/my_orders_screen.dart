@@ -512,12 +512,14 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
               text: 'subs_review'.tr,
               onTap: () => _openGroceryChanges(order),
             )
-          else
+          else if (order['canCancel'] != false)
             _buildOrderButton(
               text: 'cancel'.tr,
               onTap: () => _cancelRestaurantOrder(order),
             ),
-          const SizedBox(width: 12),
+          if (_groceryChanges.containsKey(order['numericOrderId']) ||
+              order['canCancel'] != false)
+            const SizedBox(width: 12),
           _buildGradientButton(
             text: 'orders_track_order_btn'.tr,
             onTap: () => _trackRestaurantOrder(order),
@@ -697,11 +699,13 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         else if (delivered)
           const SizedBox.shrink()
         else if (!cancelled) ...[
-          _buildOrderButton(
-            text: 'cancel'.tr,
-            onTap: () => _cancelRestaurantOrder(order),
-          ),
-          const SizedBox(width: 12),
+          if (order['canCancel'] != false) ...[
+            _buildOrderButton(
+              text: 'cancel'.tr,
+              onTap: () => _cancelRestaurantOrder(order),
+            ),
+            const SizedBox(width: 12),
+          ],
           _buildGradientButton(
             text: 'orders_track_order_btn'.tr,
             onTap: () => _trackRestaurantOrder(order),

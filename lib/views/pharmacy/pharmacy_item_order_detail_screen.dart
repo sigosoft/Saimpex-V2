@@ -8,6 +8,7 @@ import '../../models/order_tracking.dart';
 import '../../utils/api_language.dart';
 import '../../widgets/cancel_order_bottom_sheet.dart';
 import '../../widgets/help_sheet.dart';
+import '../../utils/order_status_label.dart';
 import 'pharmacy_track_order_screen.dart';
 import 'widgets/pharmacy_background.dart';
 import 'widgets/pharmacy_order_detail_loader.dart';
@@ -292,7 +293,7 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
     );
   }
 
-  bool get _canCancel => order == null || order!.status < 7;
+  bool get _canCancel => order == null || isOrderCancellable(order!.status);
   bool get _canTrack => order == null || !order!.isFinished;
 
   Widget _buildActions(BuildContext context) {

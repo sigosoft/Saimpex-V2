@@ -908,6 +908,7 @@ class GroceryRepository {
             item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       ),
       'isCancelled': isOrderCancelled(item['status'], statusText),
+      'canCancel': isOrderCancellable(item['status']),
       'isDelivered': isOrderDelivered(item['status'], statusText),
       // From the order list (backend: CustomerOrderFlags): what Reorder needs.
       'vendorId': _asInt(item['vendor_id']),

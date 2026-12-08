@@ -801,7 +801,7 @@ class PharmacyRepository {
               'reviewed',
               'quoted',
             }.contains(rxStatus)
-          : !cancelled && !delivered,
+          : !cancelled && !delivered && isOrderCancellable(item['status']),
       'orderId': orderId,
       'numericOrderId': _asInt(item['order_id'] ?? item['id']),
       'vendorId': _asInt(item['vendor_id']),
