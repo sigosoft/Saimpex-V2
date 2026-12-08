@@ -41,8 +41,15 @@ class _CourierTrackOrderScreenState extends State<CourierTrackOrderScreen>
     final pickup = tracking.pickup.location ?? pickupLoc;
     final dropOff =
         tracking.dropoff.location ?? tracking.deliveryLocation ?? dropOffLoc;
-    // Without a driver location the rider pin waits at the pickup.
-    final rider = tracking.driverLocation ?? pickup;
+    // Without a usable driver location the rider pin waits at the pickup. A
+    // position far from both stops (a phone outside the city, a stale fix)
+    // would zoom the map out to a continent, so it is not used.
+    final driver = tracking.driverLocation;
+    final rider =
+        driver != null &&
+            (_isNear(driver, pickup) || _isNear(driver, dropOff))
+        ? driver
+        : pickup;
     setState(() {
       pickupLoc = pickup;
       dropOffLoc = dropOff;
@@ -50,6 +57,11 @@ class _CourierTrackOrderScreenState extends State<CourierTrackOrderScreen>
     });
     _initMapData();
   }
+
+  /// Within about 50 km: a courier trip stays inside one city.
+  static bool _isNear(LatLng a, LatLng b) =>
+      (a.latitude - b.latitude).abs() < 0.45 &&
+      (a.longitude - b.longitude).abs() < 0.45;
 
   Set<Polyline> _polylines = {};
   Offset? _pickupScreen;
@@ -94,11 +106,16 @@ class _CourierTrackOrderScreenState extends State<CourierTrackOrderScreen>
   }
 
   Future<void> _initMapData() async {
+    final drawn = _curvedRoute(pickupLoc, riderLoc, dropOffLoc);
+    final road = routePoints(drawn);
+    // A road path that starts far from the rider pin comes from a driver
+    // position the map does not use (see onTrackingUpdated).
+    final points = _isNear(road.first, riderLoc) ? road : drawn;
     setState(() {
       _polylines = {
         Polyline(
           polylineId: const PolylineId('courier_route'),
-          points: routePoints(_curvedRoute(pickupLoc, riderLoc, dropOffLoc)),
+          points: points,
           color: const Color(0xFF3E342F),
           width: 4,
           geodesic: false,
