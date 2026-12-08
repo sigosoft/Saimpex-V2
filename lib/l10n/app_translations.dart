@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import 'areas/calls.dart';
 import 'areas/core.dart';
+import 'areas/courier_dispatch.dart';
 import 'areas/ease.dart';
 import 'areas/orders.dart';
 import 'areas/pharmacy_water.dart';
@@ -16,6 +17,7 @@ class AppTranslations extends Translations {
   static const _areas = [
     callsStrings,
     coreStrings,
+    courierDispatchStrings,
     easeStrings,
     ordersStrings,
     pharmacyWaterStrings,
