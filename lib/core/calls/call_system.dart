@@ -210,7 +210,10 @@ class CallSystem {
       final calls = await FlutterCallkitIncoming.activeCalls();
       for (final c in calls) {
         if (!c.isAccepted) continue;
+        // Accept already reached the app (event path): that call is ours.
+        if (CallManager.to.busy) return;
         final ringing = await _stillRinging(c);
+        if (CallManager.to.busy) return; // joined while the server answered
         if (ringing == null) continue; // offline: leave it alone
         if (!ringing) {
           // Close the stale entry on this phone only; the server is done.
