@@ -1018,6 +1018,26 @@ class _CategoryScreenState extends State<CategoryScreen> {
                               fontSize: 11,
                             ),
                           ),
+                          // Delivery charge on the list (client, 7 Dec).
+                          if ('${item['deliveryFee'] ?? ''}'.isNotEmpty) ...[
+                            const SizedBox(width: 16),
+                            const Icon(
+                              Icons.delivery_dining_outlined,
+                              color: Color(0xFFFF5216),
+                              size: 15,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                '${item['deliveryFee']}',
+                                overflow: TextOverflow.ellipsis,
+                                style: AppFonts.outfit(
+                                  color: const Color(0xFF7A6A60),
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ],
