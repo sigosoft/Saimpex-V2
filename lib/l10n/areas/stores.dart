@@ -133,6 +133,9 @@ const storesStrings = <String, Map<String, String>>{
     'st_step_on_the_way': 'On the way',
     'st_terms_note':
         'By confirming, you agree to our Terms of Service. Our fleet ensures secure transit with 2026 standard infrastructure.',
+    'st_terms_before': 'By confirming, you agree to our ',
+    'st_terms_link': 'Terms of Service',
+    'st_terms_after': '. Our fleet ensures secure transit with 2026 standard infrastructure.',
     'st_to_pay': 'To pay',
     'st_total_paid': 'Total paid',
     'st_track_delivery': 'Track Delivery',
@@ -360,6 +363,9 @@ const storesStrings = <String, Map<String, String>>{
     'st_step_on_the_way': 'En route',
     'st_terms_note':
         'En confirmant, vous acceptez nos conditions d’utilisation. Notre flotte assure un transport sécurisé selon les normes d’infrastructure 2026.',
+    'st_terms_before': 'En confirmant, vous acceptez nos ',
+    'st_terms_link': 'conditions d’utilisation',
+    'st_terms_after': '. Notre flotte assure un transport sécurisé selon les normes d’infrastructure 2026.',
     'st_to_pay': 'À payer',
     'st_total_paid': 'Total payé',
     'st_track_delivery': 'Suivre la livraison',
@@ -580,6 +586,9 @@ const storesStrings = <String, Map<String, String>>{
     'st_step_on_the_way': 'في الطريق',
     'st_terms_note':
         'بتأكيدك للطلب، فإنك توافق على شروط الخدمة. يضمن أسطولنا نقلًا آمنًا وفق معايير البنية التحتية لعام 2026.',
+    'st_terms_before': 'بتأكيدك للطلب، فإنك توافق على ',
+    'st_terms_link': 'شروط الخدمة',
+    'st_terms_after': '. يضمن أسطولنا نقلًا آمنًا وفق معايير البنية التحتية لعام 2026.',
     'st_to_pay': 'المبلغ المطلوب',
     'st_total_paid': 'إجمالي المدفوع',
     'st_track_delivery': 'تتبع التوصيل',
