@@ -200,6 +200,10 @@ class ApiConstants {
   static const String cartGroceryAdd = 'customer/cart/grocery/add';
   static const String cartGroceryRemove = 'customer/cart/grocery/remove';
   static const String localStoreHome = 'customer/localStoreHome';
+  static const String localStoreHomeCategories =
+      'customer/localStoreHomeCategories';
+  static const String localStoreCategoryStores =
+      'customer/localStore/category/stores';
   static const String localStoreDetails = 'customer/localStore/details';
   static const String localStoreCategories = 'customer/localStore/categories';
   static const String localStoreSubCategories =

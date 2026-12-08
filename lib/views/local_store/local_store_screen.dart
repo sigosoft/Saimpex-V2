@@ -134,6 +134,9 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
   List<Map<String, dynamic>> get _shownNearby => _matching(nearbyStores);
   bool _storesLoading = true;
 
+  /// Server category ids by lower-case English name, loaded on first use.
+  Map<String, int>? _categoryIds;
+
   Future<void> _loadStores() async {
     const tag = GroceryRepository.localStoreTag;
     if (!Get.isRegistered<GroceryRepository>(tag: tag)) {
@@ -141,14 +144,39 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
       return;
     }
     setState(() => _storesLoading = true);
+    final requested = _selectedCategoryIndex;
     try {
-      final stores = await Get.find<GroceryRepository>(tag: tag)
-          .fetchLocalStores(
-            latitude: SelectLocationController.selectedLatitude,
-            longitude: SelectLocationController.selectedLongitude,
-            language: apiLanguageCode(),
-          );
-      if (!mounted) return;
+      final repo = Get.find<GroceryRepository>(tag: tag);
+      final latitude = SelectLocationController.selectedLatitude;
+      final longitude = SelectLocationController.selectedLongitude;
+      final language = apiLanguageCode();
+      List<Map<String, dynamic>> stores;
+      if (requested == 0) {
+        stores = await repo.fetchLocalStores(
+          latitude: latitude,
+          longitude: longitude,
+          language: language,
+        );
+      } else {
+        // A category tile: the server filters the stores (R2-BUG-030).
+        _categoryIds ??= await repo.fetchLocalStoreCategoryIds(
+          latitude: latitude,
+          longitude: longitude,
+          language: language,
+        );
+        final name = (categories[requested]['label'] as String).toLowerCase();
+        final id = _categoryIds![name];
+        stores = id == null
+            ? <Map<String, dynamic>>[]
+            : await repo.fetchLocalStoresByCategory(
+                categoryId: id,
+                latitude: latitude,
+                longitude: longitude,
+                language: language,
+              );
+      }
+      // The customer tapped another tile meanwhile: drop this answer.
+      if (!mounted || requested != _selectedCategoryIndex) return;
       setState(() {
         allStores = stores
             .map((store) => {...store, 'subtitle': store['category']})
@@ -159,7 +187,9 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     } finally {
-      if (mounted) setState(() => _storesLoading = false);
+      if (mounted && requested == _selectedCategoryIndex) {
+        setState(() => _storesLoading = false);
+      }
     }
   }
 
@@ -568,9 +598,11 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
 
                                 return GestureDetector(
                                   onTap: () {
+                                    if (_selectedCategoryIndex == index) return;
                                     setState(() {
                                       _selectedCategoryIndex = index;
                                     });
+                                    _loadStores();
                                   },
                                   child: Stack(
                                     clipBehavior: Clip.none,
