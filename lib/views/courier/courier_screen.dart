@@ -5,7 +5,10 @@ import '../../core/network/api_exception.dart';
 import '../../models/courier_repository.dart';
 import '../../utils/api_language.dart';
 import '../../utils/toast_helper.dart';
+import '../../controllers/select_location_controller.dart';
+import '../../utils/wallet_chip.dart';
 import '../../widgets/app_back_button.dart';
+import '../rewards_referral_screen.dart';
 
 import 'courier_select_recipient_location_screen.dart';
 import 'courier_delivery_details_screen.dart';
@@ -209,21 +212,124 @@ class _CourierScreenState extends State<CourierScreen> {
     );
   }
 
+  /// Figma (CAD 020): back, the pickup area ("Pickup : Nouakchott,
+  /// Mauritania", tap to change the pickup) and the wallet chip, like the
+  /// other vertical homes; the "Courier" title sits below.
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Stack(
-        alignment: Alignment.center,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AppBackButton(onTap: () => Get.back()),
+          Row(
+            children: [
+              AppBackButton(onTap: () => Get.back()),
+              const SizedBox(width: 12),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _openPickupLocation,
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.home_outlined,
+                        color: Color(0xFFFF5216),
+                        size: 22,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'st_pickup_colon'.tr,
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF8C7D73),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Obx(
+                                    () => Text(
+                                      SelectLocationController
+                                          .deliveryLabel
+                                          .value,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppFonts.outfit(
+                                        color: const Color(0xFF2C2520),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: Color(0xFF2C2520),
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => Get.to(() => const RewardsReferralScreen()),
+                child: Container(
+                  height: 36,
+                  padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 6, 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF5216),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Image.asset(
+                          'lib/assets/images/wallet_home.png',
+                          width: 16,
+                          height: 16,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        walletChipText(),
+                        style: AppFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 14),
           Text(
             'st_courier'.tr,
             style: AppFonts.outfit(
               color: const Color(0xFF2C2520),
-              fontSize: 18,
+              fontSize: 20,
               fontWeight: FontWeight.w800,
             ),
           ),
