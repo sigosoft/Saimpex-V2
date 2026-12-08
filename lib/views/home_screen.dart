@@ -19,7 +19,9 @@ import 'pharmacy/pharmacy_screen.dart';
 import 'express/express_screen.dart';
 import 'courier/courier_screen.dart';
 import 'local_store/local_store_screen.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/app_bottom_nav_bar.dart';
+import '../widgets/home_background_blend.dart';
 import '../widgets/see_all_button.dart';
 import 'main_shell_screen.dart';
 import 'widgets/chatbot_head.dart';
@@ -722,11 +724,50 @@ class HomeScreen extends StatelessWidget {
         controller.selectSubcategory(0);
         Get.to(() => const CategoryScreen(categoryName: 'Food'));
       case 'all':
-        Get.to(() => const CategoryScreen(categoryName: 'All'));
+        // BUG-024: "All" lists every service to pick from; it used to open
+        // the food category screen under an "All" title.
+        Get.to(() => _buildAllServicesPage(controller));
       default:
         if (label.isEmpty) return;
         Get.to(() => CategoryScreen(categoryName: label));
     }
+  }
+
+  /// The "All" tile: every enabled service as a tile; tapping one opens it.
+  Widget _buildAllServicesPage(HomeController controller) {
+    return HomeBackgroundBlend(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          automaticallyImplyLeading: false,
+          leading: const Padding(
+            padding: EdgeInsetsDirectional.only(start: 16),
+            child: AppBackButton(),
+          ),
+          leadingWidth: 54,
+          centerTitle: true,
+          title: Text(
+            'core_home_vertical_all'.tr,
+            style: AppFonts.outfit(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF2C2520),
+            ),
+          ),
+        ),
+        body: Obx(() {
+          final tiles = _verticalTiles(
+            controller,
+          ).where((tile) => tile['slug'] != 'all').toList();
+          return SingleChildScrollView(
+            padding: const EdgeInsets.only(top: 12, bottom: 24),
+            child: _categoryGrid(controller, tiles),
+          );
+        }),
+      ),
+    );
   }
 
   void _openSeeAll(HomeController controller, String target) {
