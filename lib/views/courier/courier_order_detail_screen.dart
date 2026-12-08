@@ -101,7 +101,8 @@ class _CourierOrderDetailScreenState extends State<CourierOrderDetailScreen> {
       ),
       _StatusStep(
         label: 'st_step_on_the_way'.tr,
-        time: time(7).isNotEmpty ? time(7) : time(8),
+        // When the driver started the delivery (8); picked up (7) until then.
+        time: time(8).isNotEmpty ? time(8) : time(7),
         done: !cancelled && status >= 7,
         icon: Icons.two_wheeler_rounded,
         useDeliveryIcon: true,

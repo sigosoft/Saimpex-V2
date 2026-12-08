@@ -686,9 +686,10 @@ class OrderDetailScreen extends StatelessWidget {
       tracking.timeOf(3).isNotEmpty ? tracking.timeOf(3) : tracking.timeOf(2),
       pickup
           ? tracking.timeOf(4)
-          : (tracking.timeOf(7).isNotEmpty
-                ? tracking.timeOf(7)
-                : tracking.timeOf(8)),
+          // When the driver started the delivery (8); picked up (7) until then.
+          : (tracking.timeOf(8).isNotEmpty
+                ? tracking.timeOf(8)
+                : tracking.timeOf(7)),
       tracking.timeOf(9),
     ];
     final titles = [
