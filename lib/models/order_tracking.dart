@@ -56,6 +56,22 @@ class OrderTracking {
   /// the order has none.
   String get deliveryPin => '${_data['delivery_pin'] ?? ''}'.trim();
 
+  /// Whether the driver asks this order's PIN at the door. The server decides
+  /// it per order (the admin switch when the order was placed, self-pickup);
+  /// the app never works it out from the admin setting. A server without the
+  /// field still sends `delivery_pin` only when there is one, so a missing
+  /// flag falls back to whether a PIN came.
+  bool get deliveryPinRequired {
+    final value = _data['delivery_pin_required'];
+    if (value == null) return deliveryPin.isNotEmpty;
+    if (value is bool) return value;
+    final text = '$value'.trim().toLowerCase();
+    return text == '1' || text == 'true';
+  }
+
+  /// The PIN card shows only for an order that needs one and has one.
+  bool get showsDeliveryPin => deliveryPinRequired && deliveryPin.isNotEmpty;
+
   Map<String, dynamic> _map(String key) {
     final value = _data[key];
     return value is Map ? Map<String, dynamic>.from(value) : const {};
