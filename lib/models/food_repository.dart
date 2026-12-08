@@ -679,6 +679,7 @@ class FoodRepository {
       'rating_count': _asInt(raw['rating_count']),
       'time': time,
       'dist': dist,
+      'deliveryFee': deliveryFeeLabel(raw),
       'discount': discount,
       'points': points,
       'isClosed': isClosed,

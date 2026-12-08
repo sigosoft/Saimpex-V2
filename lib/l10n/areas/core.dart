@@ -46,9 +46,12 @@ const coreStrings = <String, Map<String, String>>{
     'core_account_yes': 'Yes',
     'core_addresses_add_new': 'Add New Address',
     'core_addresses_delete_title': 'Delete this address?',
-    'core_addresses_delete_body': 'It will be removed from your saved addresses.',
-    'core_addresses_delete_active_body': 'This is your current delivery address. Your next saved address will be used instead.',
-    'core_addresses_pick_new': 'Your delivery address was removed. Choose a new delivery location.',
+    'core_addresses_delete_body':
+        'It will be removed from your saved addresses.',
+    'core_addresses_delete_active_body':
+        'This is your current delivery address. Your next saved address will be used instead.',
+    'core_addresses_pick_new':
+        'Your delivery address was removed. Choose a new delivery location.',
     'core_addresses_delete': 'Delete',
     'core_addresses_delivering_to': 'Delivering to @label',
     'core_addresses_edit': 'Edit',
@@ -120,6 +123,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_category_trending_in_city': 'Trending in Nouakchott',
     'core_category_under_30': 'Under 30 Minutes',
     'core_category_veg': 'Veg',
+    'core_free_delivery': 'Free delivery',
+    'core_delivery_percent': '@percent% delivery',
     'core_chat_hold_longer': 'Hold a bit longer to record.',
     'core_chat_mic_permission':
         'Microphone permission is required to record voice messages.',
@@ -272,7 +277,8 @@ const coreStrings = <String, Map<String, String>>{
         'Location permissions are permanently denied. Please enable them in settings.',
     'core_location_search_hint': 'Search for area, street name.....',
     'core_location_select_failed': 'Could not select this address',
-    'core_location_no_address': 'No address found at this pin. Move it to a street or a place.',
+    'core_location_no_address':
+        'No address found at this pin. Move it to a street or a place.',
     'core_location_selected_location': 'Selected Location',
     'core_location_services_disabled':
         'Location services are disabled. Please enable GPS.',
@@ -380,7 +386,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_restaurant_filter': 'Filter',
     'core_restaurant_find_hint': 'Find something from this restaurant',
     'core_restaurant_item': 'Item',
-    'core_restaurant_load_failed': "Couldn't load the menu. Check your connection and try again.",
+    'core_restaurant_load_failed':
+        "Couldn't load the menu. Check your connection and try again.",
     'core_restaurant_no_items': 'No items available',
     'core_restaurant_offers': 'Offers',
     'core_restaurant_out_of_stock': 'This item is out of stock',
@@ -562,9 +569,12 @@ const coreStrings = <String, Map<String, String>>{
     'core_account_yes': 'Oui',
     'core_addresses_add_new': 'Ajouter une adresse',
     'core_addresses_delete_title': 'Supprimer cette adresse ?',
-    'core_addresses_delete_body': 'Elle sera retirée de vos adresses enregistrées.',
-    'core_addresses_delete_active_body': "C'est votre adresse de livraison actuelle. Votre prochaine adresse enregistrée sera utilisée à la place.",
-    'core_addresses_pick_new': "Votre adresse de livraison a été supprimée. Choisissez un nouveau lieu de livraison.",
+    'core_addresses_delete_body':
+        'Elle sera retirée de vos adresses enregistrées.',
+    'core_addresses_delete_active_body':
+        "C'est votre adresse de livraison actuelle. Votre prochaine adresse enregistrée sera utilisée à la place.",
+    'core_addresses_pick_new':
+        "Votre adresse de livraison a été supprimée. Choisissez un nouveau lieu de livraison.",
     'core_addresses_delete': 'Supprimer',
     'core_addresses_delivering_to': 'Livraison à : @label',
     'core_addresses_edit': 'Modifier',
@@ -620,7 +630,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_category_price_between': '@min MRU - @max MRU',
     'core_category_price_range': 'Fourchette de prix',
     'core_category_ratings_4': 'Notes 4.0+',
-    'core_category_no_results': 'Aucun restaurant ne correspond à votre recherche.',
+    'core_category_no_results':
+        'Aucun restaurant ne correspond à votre recherche.',
     'core_category_search_hint': 'De quoi avez-vous besoin aujourd\'hui ?',
     'core_category_sort_by': 'Trier par',
     'core_category_sort_cost_high_low': 'Prix : décroissant',
@@ -639,6 +650,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_category_trending_in_city': 'Tendances à Nouakchott',
     'core_category_under_30': 'Moins de 30 minutes',
     'core_category_veg': 'Végétarien',
+    'core_free_delivery': 'Livraison gratuite',
+    'core_delivery_percent': 'Livraison @percent %',
     'core_chat_hold_longer':
         'Maintenez un peu plus longtemps pour enregistrer.',
     'core_chat_mic_permission':
@@ -799,7 +812,8 @@ const coreStrings = <String, Map<String, String>>{
         'Les autorisations de localisation sont définitivement refusées. Veuillez les activer dans les paramètres.',
     'core_location_search_hint': 'Rechercher un quartier, une rue...',
     'core_location_select_failed': 'Impossible de sélectionner cette adresse',
-    'core_location_no_address': "Aucune adresse trouvée à cet endroit. Déplacez le repère vers une rue ou un lieu.",
+    'core_location_no_address':
+        "Aucune adresse trouvée à cet endroit. Déplacez le repère vers une rue ou un lieu.",
     'core_location_selected_location': 'Position sélectionnée',
     'core_location_services_disabled':
         'Les services de localisation sont désactivés. Veuillez activer le GPS.',
@@ -912,7 +926,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_restaurant_filter': 'Filtrer',
     'core_restaurant_find_hint': 'Trouver quelque chose dans ce restaurant',
     'core_restaurant_item': 'Article',
-    'core_restaurant_load_failed': "Impossible de charger le menu. Vérifiez votre connexion et réessayez.",
+    'core_restaurant_load_failed':
+        "Impossible de charger le menu. Vérifiez votre connexion et réessayez.",
     'core_restaurant_no_items': 'Aucun article disponible',
     'core_restaurant_offers': 'Offres',
     'core_restaurant_out_of_stock': 'Cet article est en rupture de stock',
@@ -1100,7 +1115,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_addresses_add_new': 'إضافة عنوان جديد',
     'core_addresses_delete_title': 'حذف هذا العنوان؟',
     'core_addresses_delete_body': 'ستتم إزالته من عناوينك المحفوظة.',
-    'core_addresses_delete_active_body': 'هذا هو عنوان التوصيل الحالي. سيتم استخدام عنوانك المحفوظ التالي بدلًا منه.',
+    'core_addresses_delete_active_body':
+        'هذا هو عنوان التوصيل الحالي. سيتم استخدام عنوانك المحفوظ التالي بدلًا منه.',
     'core_addresses_pick_new': 'تم حذف عنوان التوصيل. اختر موقع توصيل جديدًا.',
     'core_addresses_delete': 'حذف',
     'core_addresses_delivering_to': 'التوصيل إلى @label',
@@ -1171,6 +1187,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_category_trending_in_city': 'الأكثر رواجاً في نواكشوط',
     'core_category_under_30': 'أقل من 30 دقيقة',
     'core_category_veg': 'نباتي',
+    'core_free_delivery': 'توصيل مجاني',
+    'core_delivery_percent': 'توصيل @percent%',
     'core_chat_hold_longer': 'استمر في الضغط مدة أطول قليلًا للتسجيل.',
     'core_chat_mic_permission': 'يلزم إذن الميكروفون لتسجيل الرسائل الصوتية.',
     'core_chat_online': 'متصل',
@@ -1319,7 +1337,8 @@ const coreStrings = <String, Map<String, String>>{
         'تم رفض أذونات الموقع نهائيًا. يرجى تفعيلها من الإعدادات.',
     'core_location_search_hint': 'ابحث عن حي أو اسم شارع...',
     'core_location_select_failed': 'تعذر اختيار هذا العنوان',
-    'core_location_no_address': 'لا يوجد عنوان في هذا الموقع. حرّك الدبوس إلى شارع أو مكان.',
+    'core_location_no_address':
+        'لا يوجد عنوان في هذا الموقع. حرّك الدبوس إلى شارع أو مكان.',
     'core_location_selected_location': 'الموقع المحدد',
     'core_location_services_disabled': 'خدمات الموقع معطلة. يرجى تفعيل GPS.',
     'core_location_title': 'اختر موقع التوصيل',
@@ -1425,7 +1444,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_restaurant_filter': 'تصفية',
     'core_restaurant_find_hint': 'ابحث عن شيء من هذا المطعم',
     'core_restaurant_item': 'صنف',
-    'core_restaurant_load_failed': 'تعذّر تحميل القائمة. تحقق من اتصالك وحاول مرة أخرى.',
+    'core_restaurant_load_failed':
+        'تعذّر تحميل القائمة. تحقق من اتصالك وحاول مرة أخرى.',
     'core_restaurant_no_items': 'لا توجد أصناف متاحة',
     'core_restaurant_offers': 'عروض',
     'core_restaurant_out_of_stock': 'هذا الصنف غير متوفر حاليًا',

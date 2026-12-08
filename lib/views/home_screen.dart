@@ -1262,6 +1262,27 @@ class HomeScreen extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
+                        // Delivery charge on the list (client, 7 Dec).
+                        if ('${item['deliveryFee'] ?? ''}'.isNotEmpty) ...[
+                          const SizedBox(width: 12),
+                          const Icon(
+                            Icons.delivery_dining_outlined,
+                            color: Color(0xFFFF5216),
+                            size: 13,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              '${item['deliveryFee']}',
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF4A453F),
+                                fontSize: 9,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ],
@@ -1317,7 +1338,9 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'core_home_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
+                      'core_home_opens_at'.trParams({
+                        'time': openingTimeLabel(opensAt),
+                      }),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,
