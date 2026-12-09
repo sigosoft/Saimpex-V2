@@ -35,6 +35,10 @@ The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 9
 
 **R2-BUG-044 (list says Ready, tracking says On the way):** fixed in the app (PR "My Orders: reload after tracking/details and on app resume"). The list now reloads after Track Order or Details and when the app resumes on My Orders; phone-checked 9 Dec with the request log. Waiting on a re-test with a real driver pickup.
 
+**Delivery PIN card (APP_SIDE_TASKS #5):** checked on the phone 9 Dec for ORD-001745 in FR ("Code de livraison 7726") and AR ("رمز التسليم 7726", right-to-left). There is no Asana task for it. Turning the PIN off needs Admin.
+
+**Track map pins in Arabic:** while checking the PIN, the store and home pins showed in each other's place in Arabic. Fixed in PR #132 on all four tracking maps (food/grocery, courier, pharmacy, water) and phone-checked: Arabic now matches English.
+
 **Not tested yet:**
 
 | Task | Blocked by |
@@ -42,7 +46,7 @@ The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 9
 | HS-18 (full slot shows "fully booked") and HS-19 (booking error never shows "slow connection") | Need a slot at capacity / a forced booking error on dev (backend setup). No "fully booked" handling was found in the app code to point at. |
 | HS-19 slow `service/book` | **Closed 9 Dec.** After backend PR #314 was deployed, a car wash booking confirmed in about 4 s on the phone (it used to take 25 s), with no duplicate. The test booking was cancelled and refunded. The vendor push was not checked: there was no vendor device. |
 | R3-BUG-014 / R2-BUG-058 Prescription totals | Demo customer has no prescriptions; the quote comes from a pharmacy vendor. Needs a dev pharmacy vendor login: upload a prescription, quote it, open quote checkout. |
-| [URGENT] Voice notes in the support chat | Admin PR #88 (saimpex-admin-phase2) is unmerged/undeployed; stays open until admin can play/send voice. |
+| [URGENT] Voice notes in the support chat | Customer side passed on the phone 9 Dec (a stored voice note plays from the server; mic shows). Admin PR #88 (saimpex-admin-phase2) is unmerged/undeployed; stays open until admin can play/send voice. |
 | Loading indicators | Water ADD spinner passed on the phone 9 Dec; booking Cancel works (spinner too quick to capture, in code). Open only for other save buttons someone names. CWUJZJMK is now cancelled; a 0.5 L water item is in the demo cart. |
 | M08 cart limit message | Passed on the phone ("You can order up to 192 of this item." on Bananas) but no Asana task could be found under that name; nothing was commented. Skip unless the task turns up. |
 
