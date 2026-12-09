@@ -38,6 +38,7 @@ The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 9
 | Task | Blocked by |
 |---|---|
 | HS-18 (full slot shows "fully booked") and HS-19 (booking error never shows "slow connection") | Need a slot at capacity / a forced booking error on dev (backend setup). No "fully booked" handling was found in the app code to point at. |
+| HS-19 slow `service/book` (~25 s) | Backend fix merged 9 Dec (backend PR #314, synced to main #315/#316): the vendor push and translated notification now run after the response. After the next dev deploy: book a service, check it answers in 1-2 s and the vendor still gets the push, then close. |
 | R3-BUG-014 / R2-BUG-058 Prescription totals | Demo customer has no prescriptions; the quote comes from a pharmacy vendor. Needs a dev pharmacy vendor login: upload a prescription, quote it, open quote checkout. |
 | [URGENT] Voice notes in the support chat | Admin PR #88 (saimpex-admin-phase2) is unmerged/undeployed; stays open until admin can play/send voice. |
 | Loading indicators | Water ADD spinner passed on the phone 9 Dec; booking Cancel works (spinner too quick to capture, in code). Open only for other save buttons someone names. CWUJZJMK is now cancelled; a 0.5 L water item is in the demo cart. |
