@@ -43,7 +43,7 @@ The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 9
 
 | Task | Blocked by |
 |---|---|
-| HS-18 full slot | Express Wash & Iron part passed on the phone 9 Dec (price in under a second, Tax 0 MRU, "Pay 360 MRU", no "slow connection"). Still open for the full-slot part: the demo wallet (261 MRU) can't pay for two bookings in one slot. Book a slot, then the same slot from another account; expect "This slot is fully booked." |
+| HS-18 full slot | Passed on the phone 9 Dec, closed in Asana. Express Wash & Iron: 360 MRU, Tax 0 MRU, no "slow connection". Full slot: demo vendors take 3 bookings per slot; the 4th booking in Clean Home Nouakchott, 12 Dec 2-4 PM, showed "This slot is fully booked." Test bookings cancelled and refunded. Demo customer +222 95200001 got 1,800 MRU of test wallet credit on dev for this. Idea for later: the slot picker does not grey out full slots. |
 | HS-19 slow `service/book` | **Closed 9 Dec.** After backend PR #314 was deployed, a car wash booking confirmed in about 4 s on the phone (it used to take 25 s), with no duplicate. The test booking was cancelled and refunded. The vendor push was not checked: there was no vendor device. |
 | R3-BUG-014 / R2-BUG-058 Prescription totals | Demo customer has no prescriptions; the quote comes from a pharmacy vendor. Needs a dev pharmacy vendor login: upload a prescription, quote it, open quote checkout. |
 | [URGENT] Voice notes in the support chat | Customer side passed on the phone 9 Dec (a stored voice note plays from the server; mic shows). Admin PR #88 (saimpex-admin-phase2) is unmerged/undeployed; stays open until admin can play/send voice. |
