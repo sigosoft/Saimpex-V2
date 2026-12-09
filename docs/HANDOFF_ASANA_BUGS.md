@@ -62,7 +62,7 @@ The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 9
 ### Waiting on someone else (don't code yet)
 
 - **Deep links from TikTok/Snapchat (URGENT):** Praveen to send the link domain, the Play app-signing SHA-256 and the Apple Team ID (asked on the task). Then ~2 days backend + app; ships in a store release, not a Shorebird patch.
-- **Call option on the delivery booking screen (URGENT):** built from the client's mock-ups in app PR #114 + backend #303 ("Appel direct" tab, pending-call order + dispatcher dialer), live on dev. Open only for: Admin must set the real Nouakchott dispatcher number (dev has the placeholder +222 00000000) and service area/prices, then a phone test. Commented on the task 9 Dec.
+- **Call option on the delivery booking screen (URGENT):** built from the client's mock-ups in app PR #114 + backend #303 ("Appel direct" tab, pending-call order + dispatcher dialer), live on dev. Customer side phone-tested 9 Dec and passed: "Call to order" logs the order (test order CRBTSWKI4X left on dev), opens the dialer chooser with the server's dispatcher number, and My Orders shows "WAITING FOR YOUR CALL". Open only for: Admin must set the client's real Nouakchott dispatcher number (dev has the placeholder +222 00000000) and service area/prices; the app picks it up with no release. Commented on the task 9 Dec.
 - **BUG-036 / BUG-057:** only whether the "% OFF" badge should read "Up to X% OFF".
 - **BUG-091:** the Express laundry turnaround rule.
 - **CAD 003, CAD 018, CAD 021, home placeholder/tiles/icons task, R2-BUG-051, R2-BUG-047, R2-BUG-055 (dark mode, not in scope):** need details or a decision; see each task.

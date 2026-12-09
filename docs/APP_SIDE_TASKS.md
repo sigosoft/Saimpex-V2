@@ -33,7 +33,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | 5 Optional delivery code | Delivery PIN card checked in FR and AR (ORD-001745). | Switch off, lockout and legacy orders: needs Admin to turn the PIN off. |
 | 8 Calling rules (in-app Agora calls) | Android tested both ways. | Second phone rings; a stale accept does not replay. |
 | 13 Delivery charge on the restaurant list | Works: lists and Home cards show "50 MRU". | Client's OK on the look. |
-| 12 Call option on the delivery booking screen | Built (app PR #114, backend #303), live on dev. | Admin must set the real Nouakchott dispatcher number (dev has +222 00000000) and service area, then a phone test. |
+| 12 Call option on the delivery booking screen | Built (app PR #114, backend #303). Phone-tested 9 Dec: "Call to order" logs a phone order, opens the dialer with the server's dispatcher number, and the order shows "WAITING FOR YOUR CALL". | Admin must set the client's real Nouakchott dispatcher number (dev has +222 00000000), service area and prices. No app change needed. |
 | R2-BUG-044 Orders list status matches tracking | Fixed (PR #131), list reloads after tracking and on resume. | Re-test with a real driver pickup. |
 | BUG-012 Pushes for a customer cancel | Customer push verified. | Vendor push: needs a vendor device or login. |
 | R2-BUG-030 Local store categories | Categories come from the server, filter works. | Dev data: a store in one category only. |
