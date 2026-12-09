@@ -1580,8 +1580,10 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (orders.isNotEmpty)
+            // 132, not 120: a two-line store name ("Car Clean Tevragh
+            // Zeina") overflowed the card by 3 px (BUG-105).
             SizedBox(
-              height: 120,
+              height: 132,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
@@ -1660,6 +1662,8 @@ class HomeScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             textOf('title'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: AppFonts.outfit(
                               color: const Color(0xFF2C2520),
                               fontSize: 14,
@@ -1723,11 +1727,15 @@ class HomeScreen extends StatelessWidget {
                           size: 11,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          textOf('date'),
-                          style: AppFonts.outfit(
-                            color: const Color(0xFF7A6A60),
-                            fontSize: 10,
+                        Flexible(
+                          child: Text(
+                            textOf('date'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppFonts.outfit(
+                              color: const Color(0xFF7A6A60),
+                              fontSize: 10,
+                            ),
                           ),
                         ),
                       ],
