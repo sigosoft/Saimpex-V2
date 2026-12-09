@@ -35,6 +35,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | 12 Call option on the delivery booking screen | Built (app PR #114, backend #303), live on dev. | Admin must set the real Nouakchott dispatcher number (dev has +222 00000000) and service area, then a phone test. |
 | R2-BUG-044 Orders list status matches tracking | Fixed (PR #131), list reloads after tracking and on resume. | Re-test with a real driver pickup. |
 | BUG-012 Pushes for a customer cancel | Customer push verified. | Vendor push: needs a vendor device or login. |
+| HS-18 Checkout errors shown as "slow connection" | Express Wash & Iron passed on the phone 9 Dec (360 MRU, Tax 0 MRU, no "slow" message). | Full slot: needs a second booking in the same slot (another account or a wallet top-up). |
 | R2-BUG-030 Local store categories | Categories come from the server, filter works. | Dev data: a store in one category only. |
 
 ### Blocked
@@ -45,7 +46,6 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | 16 Grocery category tiles | Final grocery category list and approach (#15, #16). |
 | R3-BUG-014 / R2-BUG-058 Prescription quote totals | A dev pharmacy vendor login. |
 | BUG-085 Prescription in My Orders > All | Same: a quoted prescription. |
-| HS-18 Full slot message | A slot at capacity on dev (backend setup). |
 | M01 Courier policy link | Decision: where the link should show and whether a policy text exists. |
 | BUG-036 / BUG-057 "% OFF" badge | Decision: should it read "Up to X% OFF"? |
 | BUG-091 Express laundry turnaround | Decision on the rule. |
