@@ -1,0 +1,53 @@
+# Customer app: tasks to do
+
+Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers refer to the 18-item action list. Status as of 9 Dec 2026.
+
+## Completed
+
+| # / Task | Result |
+|---|---|
+| 9 Restaurant delivery updates in the in-app log only | No customer-app change needed: backend PR #297 only changes the vendor side. |
+| 11 Local bank fields replacing IBAN and SWIFT | No customer-app change needed: the customer app has no IBAN, SWIFT or bank fields. |
+| R2-BUG-010 View Cart opens an empty cart | Passed on the phone, closed in Asana. |
+| HS-07 Home-cleaning wallet payment | Passed ("wallet balance is not enough" message, cart kept), closed. |
+| HS-19 Booking error / slow booking | Backend PR #314: booking now confirms in about 4 s (was 25 s), closed. |
+| R2-BUG-014 Reschedule a pending booking | Passed (needed a backend fix too), closed. |
+| BUG-024 All tile | Passed, closed. |
+| BUG-027 Cancel rule | Closed after a code audit (Cancel only at status 1-2). |
+| R2-BUG-043 Out-of-zone message | Passed, closed. |
+| BUG-105 Grocery recent orders | PRs #123 and #125, closed. |
+| BUG-026 Grocery order detail | PR #124, closed. |
+| BUG-070 Item count | Passed, closed. |
+| M08 Cart limit message | Passed on the phone ("You can order up to 192 of this item."); no Asana task found. |
+| Loading indicators | Water ADD spinner passed; booking Cancel works. |
+| Track map pins in Arabic (found while testing #5) | Store and home pins were swapped in Arabic. Fixed in PR #132 on all four tracking maps, phone-checked. |
+
+## Not completed
+
+### Built, partly tested
+
+| # / Task | Done so far | What is left |
+|---|---|---|
+| 10 Voice notes in the support chat | Customer side passed on the phone: a voice note plays from the server, mic shows. | Admin side (Kiran's admin PR #88) must play and send voice. |
+| 5 Optional delivery code | Delivery PIN card checked in FR and AR (ORD-001745). | Switch off, lockout and legacy orders: needs Admin to turn the PIN off. |
+| 8 Calling rules (in-app Agora calls) | Android tested both ways. | Second phone rings; a stale accept does not replay. |
+| 13 Delivery charge on the restaurant list | Works: lists and Home cards show "50 MRU". | Client's OK on the look. |
+| 12 Call option on the delivery booking screen | Built (app PR #114, backend #303), live on dev. | Admin must set the real Nouakchott dispatcher number (dev has +222 00000000) and service area, then a phone test. |
+| R2-BUG-044 Orders list status matches tracking | Fixed (PR #131), list reloads after tracking and on resume. | Re-test with a real driver pickup. |
+| BUG-012 Pushes for a customer cancel | Customer push verified. | Vendor push: needs a vendor device or login. |
+| R2-BUG-030 Local store categories | Categories come from the server, filter works. | Dev data: a store in one category only. |
+
+### Blocked
+
+| # / Task | Waiting on |
+|---|---|
+| 14 Deep links for TikTok and Snapchat (urgent) | Praveen: link domain, Play app-signing SHA-256, Apple Team ID. Then a store release. |
+| 16 Grocery category tiles | Final grocery category list and approach (#15, #16). |
+| R3-BUG-014 / R2-BUG-058 Prescription quote totals | A dev pharmacy vendor login. |
+| BUG-085 Prescription in My Orders > All | Same: a quoted prescription. |
+| HS-18 Full slot message | A slot at capacity on dev (backend setup). |
+| M01 Courier policy link | Decision: where the link should show and whether a policy text exists. |
+| BUG-036 / BUG-057 "% OFF" badge | Decision: should it read "Up to X% OFF"? |
+| BUG-091 Express laundry turnaround | Decision on the rule. |
+| CAD 003, CAD 018, CAD 021, home placeholder/tiles/icons, R2-BUG-051, R2-BUG-047 | Details or a decision. |
+| BUG-062, BUG-079, BUG-099, CAD 017, BUG-101, R2-BUG-063, HS-14, R2-BUG-039 | Admin / dev data, not app code. |
