@@ -222,8 +222,11 @@ class _CourierTrackOrderScreenState extends State<CourierTrackOrderScreen>
     double size = 34,
   }) {
     if (screen == null) return const SizedBox.shrink();
-    return PositionedDirectional(
-      start: screen.dx - size / 2,
+    // Map screen coordinates are measured from the left edge in every
+    // language, so the pin must not flip in Arabic (start = right in RTL put
+    // the store and home pins in each other's place).
+    return Positioned(
+      left: screen.dx - size / 2,
       top: screen.dy - size / 2,
       child: IgnorePointer(
         child: Container(
