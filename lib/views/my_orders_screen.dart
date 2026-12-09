@@ -47,7 +47,8 @@ class MyOrdersScreen extends StatefulWidget {
   State<MyOrdersScreen> createState() => _MyOrdersScreenState();
 }
 
-class _MyOrdersScreenState extends State<MyOrdersScreen> {
+class _MyOrdersScreenState extends State<MyOrdersScreen>
+    with WidgetsBindingObserver {
   // Matches design: All, Food, Pharmacy, Water, Courier, Local Store
   late int selectedCategoryIndex;
   // Translation keys; tabs are matched by index, never by text.
@@ -80,6 +81,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _applyInitialCategory();
     RatedOrders.load().then((_) {
       if (mounted) setState(() {});
@@ -106,6 +108,29 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         if (index == HomeController.navOrders && mounted) _reloadOrders();
       });
     }
+  }
+
+  /// R2-BUG-044: the list kept the status it loaded with, so after the driver
+  /// picked up it still said "Ready" while Track Order said "On the way".
+  /// Reload when the app comes back while My Orders is on screen...
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    // As the Orders tab of Home: only while that tab is the one showing.
+    if (Get.isRegistered<HomeController>() &&
+        Get.find<HomeController>().currentNavIndex.value !=
+            HomeController.navOrders &&
+        ModalRoute.of(context)?.isFirst == true) {
+      return;
+    }
+    _reloadOrders();
+  }
+
+  /// ...and after coming back from an order's tracking or details screen.
+  Future<void> _openThenReload(Widget Function() page) async {
+    await Get.to(page);
+    if (mounted) _reloadOrders();
   }
 
   void _reloadOrders() {
@@ -156,6 +181,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ordersCategoryWorker?.dispose();
     _navWorker?.dispose();
     super.dispose();
@@ -741,7 +767,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       showAppToast('orders_tracking_unavailable'.tr);
       return;
     }
-    Get.to(
+    _openThenReload(
       () => TrackOrderScreen(
         orderId: '${order['orderId'] ?? ''}',
         apiOrderId: orderId,
@@ -796,7 +822,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       showAppToast('orders_details_unavailable'.tr);
       return;
     }
-    Get.to(
+    _openThenReload(
       () => PharmacyItemOrderDetailScreen(
         orderId: '${order['orderId']}',
         apiOrderId: orderId,
@@ -824,7 +850,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         showAppToast('orders_details_unavailable'.tr);
         return;
       }
-      Get.to(() => OrderDetailScreen(orderId: '$orderCode', detail: detail));
+      _openThenReload(
+        () => OrderDetailScreen(orderId: '$orderCode', detail: detail),
+      );
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
@@ -1071,7 +1099,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         if (!cancelled && !delivered)
           _buildGradientButton(
             text: 'orders_track_order_btn'.tr,
-            onTap: () => Get.to(
+            onTap: () => _openThenReload(
               () => WaterTrackOrderScreen(
                 orderId: orderId,
                 apiOrderId: order['numericOrderId'] as int?,
@@ -1079,7 +1107,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             ),
           ),
       ],
-      onDetailsLink: () => Get.to(
+      onDetailsLink: () => _openThenReload(
         () => WaterOrderDetailsScreen(
           orderId: orderId,
           apiOrderId: order['numericOrderId'] as int?,
@@ -1158,7 +1186,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         if (!cancelled && !delivered)
           _buildGradientButton(
             text: 'orders_track_delivery'.tr,
-            onTap: () => Get.to(
+            onTap: () => _openThenReload(
               () => CourierTrackOrderScreen(
                 orderId: '#$orderId',
                 apiOrderId: order['numericOrderId'] as int?,
@@ -1166,7 +1194,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             ),
           ),
       ],
-      onDetailsLink: () => Get.to(
+      onDetailsLink: () => _openThenReload(
         () => CourierOrderDetailScreen(
           orderId: '#$orderId',
           apiOrderId: order['numericOrderId'] as int?,
