@@ -335,7 +335,11 @@ class _CourierTrackOrderScreenState extends State<CourierTrackOrderScreen>
                         ),
                         _routePin(
                           screen: _riderScreen,
-                          icon: Icons.two_wheeler_rounded,
+                          // Express orders go by car (order type 6), the
+                          // rest by moto: the pin shows the booked vehicle.
+                          icon: tracking?.isExpress == true
+                              ? Icons.local_shipping_rounded
+                              : Icons.two_wheeler_rounded,
                           size: 48,
                         ),
                       ],
