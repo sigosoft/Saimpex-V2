@@ -33,6 +33,8 @@ The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 9
 
 **BUG-085 (prescription in My Orders > All):** All shows the My Prescriptions button (phone 9 Dec); a prescription card needs a quoted prescription (same blocker as R3-BUG-014).
 
+**R2-BUG-044 (list says Ready, tracking says On the way):** fixed in the app (PR "My Orders: reload after tracking/details and on app resume"). The list now reloads after Track Order or Details and when the app resumes on My Orders; phone-checked 9 Dec with the request log. Waiting on a re-test with a real driver pickup.
+
 **Not tested yet:**
 
 | Task | Blocked by |
