@@ -1,4 +1,4 @@
-# Handoff: Saimpex V2 customer-app Asana bugs (9 Dec 2026)
+# Handoff: Saimpex V2 customer-app Asana bugs (9 Dec 2026, updated after the re-test)
 
 For a new Claude session (any account) continuing the Asana bug work. Read this first, then CLAUDE.md and docs/HANDOVER.md.
 
@@ -9,30 +9,46 @@ For a new Claude session (any account) continuing the Asana bug work. Read this 
 - **Backend** (`praveensigo/saimpex-backend-new`, local clone `../saimpex-backend-new`): branch off `integration/v2`, add a row to `docs/API_CHANGELOG.md` (and the API doc section if a contract changes), PR into `integration/v2`, merge, pull. When `integration/v2` is ahead of backend `main`, open and merge `integration/v2 → main`, then merge `main` back into `integration/v2` if `main` had its own commits. Never commit `docs/TEAM_ASSIGNMENTS.md` (local edit in the clone). No PHP on this machine: say "not run" in the PR.
 - **Asana after each fix:** comment (what was wrong, what changed, PR numbers, "not run on a device" if true) and complete the task only if it's really fixed; otherwise leave it open and say what it waits on.
 - **Rules:** Figma (`gcPrdiT2s5VbO51zOdwT36`) is the design, never edited. EN/FR/AR for every string. No invented business rules: ask the owner. Test against dev (`https://dev.saimpexenterprise.com/api/`), never production.
-- **Test phone** (adb device `10BD3L0EDG000AQ`) is the owner's own: check that `app.saimpex` is in front before every tap, and ask before using it if another app is open. It has a debug build from 8 Dec 17:26.
+- **Test phone** (adb device `10BD3L0EDG000AQ`) is the owner's own: check that `app.saimpex` is in front before every tap, and ask before using it if another app is open. It has a debug build of `main` from 9 Dec (see below).
 - **Another session may be working in the same folder.** Run `git branch --show-current` and `git status` before switching branches; don't switch away from someone's uncommitted work.
 
 ## State on 9 Dec
 
 Dev was redeployed from backend `integration/v2` on 8/9 Dec (verified: store lists return `delivery_fee`). Backend `main` and `integration/v2` were identical after PR #302.
 
-### Next step: phone re-test pass (needs a logged-in customer)
+### Re-test pass: where it stands (9 Dec, after a long session)
 
-These are built and merged; re-test on the phone, then close or reopen:
+The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 95200001; the owner has the dev OTP). The test phone has a debug build of `main` at `0f56d11` (includes PRs #123, #124, #125). Asana search needs a premium plan and fails: find tasks with `get_my_tasks` (completed_since=now) instead.
 
-| Task | What to check |
+**Passed and closed in Asana (don't redo):** R2-BUG-010 (View Cart), BUG-024 (All tile), R2-BUG-014 (reschedule; needed a backend fix too), R2-BUG-043 (out-of-zone notice), R2-BUG-054, HS-07 (wallet too low shows "Your wallet balance (300.00 MRU) is not enough..." and keeps the cart), BUG-026 (grocery order detail now shows store, payment method, "Bananas (1 kg)", basket icon: PR #124), BUG-105 (Home and Grocery Recent Orders: PRs #123 and #125), BUG-070 (list counts lines: 3-unit orders show "1 item"), BUG-027 (closed on the owner's say-so after a code audit: Cancel only at status 1-2 everywhere; never seen on a device at Ready, reopen if Cancel shows there).
+
+**Checked, left open with a comment:**
+
+| Task | Where it stands |
 |---|---|
-| [URGENT] Voice notes in the customer support chat | Help > Message us on an order: mic records and sends; voice plays. Backend migration `2026_12_08_090000_add_voice_url_to_admin_messages` must have run on dev. Stays open until the admin panel can play/send voice (Kiran). |
-| [URGENT] Delivery charge on the restaurant list | Food list and Home cards show "50 MRU" / "Free delivery" after time and distance. Backend already verified. Needs the client's OK on the look. |
-| BUG-012 Pushes for a customer cancel | Cancel an order: customer gets "Order Cancelled", vendor gets the cancel push. |
-| R2-BUG-010 / "View Cart opens an empty cart" | Add a local store item / a dish, open View Cart: the cart shows it. |
-| HS-07, HS-18, HS-19 | Home-cleaning Pay with wallet; a full slot shows "fully booked"; booking errors never show "slow connection" wrongly. |
-| R2-BUG-014 Reschedule | Reschedule a pending booking from My Bookings. |
-| BUG-024 All tile, BUG-027 Cancel rule, R2-BUG-043 out-of-zone message, M01 courier policy link | As described in each task's last comment. |
-| R2-BUG-030 Local store categories | Tiles come from the server and filter the stores. |
-| R3-BUG-014 / R2-BUG-058 Prescription totals | Quote checkout shows delivery fee, tax, coupon and To pay. |
-| BUG-105 Grocery recent orders, BUG-026 grocery order detail, BUG-070 item count (lines), M08 cart limit message | As in each task. |
-| Loading indicators | Water ADD spinner, booking Cancel spinner; task stays open for any screen still missing one. |
+| R2-BUG-030 Local store categories | Grocery category filter works (BOISSONS shows 1 store). Local Stores tiles come from the server and tapping reloads the list, but on dev every local store sells in every category so the list never changes. Needs dev data: a store in one category only. No app change needed. |
+| M01 courier policy link | The link is in `CourierDeliveryDetailsScreen` (opens Terms & Conditions) but nothing in the app opens that screen, so customers can't reach it. Needs a decision where the link should show / whether a courier policy text exists. |
+| [URGENT] Delivery charge on the restaurant list | Works (store lists show "50 MRU"); waits only for the client's OK on the look. |
+| BUG-012 Pushes for a customer cancel | Customer "Order Cancelled" notification verified; the vendor push was not (needs a vendor device/login). |
+
+**Not tested yet:**
+
+| Task | Blocked by |
+|---|---|
+| HS-18 (full slot shows "fully booked") and HS-19 (booking error never shows "slow connection") | Need a slot at capacity / a forced booking error on dev (backend setup). No "fully booked" handling was found in the app code to point at. |
+| R3-BUG-014 / R2-BUG-058 Prescription totals | Demo customer has no prescriptions; the quote comes from a pharmacy vendor. Needs a dev pharmacy vendor login: upload a prescription, quote it, open quote checkout. |
+| [URGENT] Voice notes in the support chat | Admin PR #88 (saimpex-admin-phase2) is unmerged/undeployed; stays open until admin can play/send voice. |
+| Loading indicators (Water ADD, booking Cancel spinner) | Not tried yet. |
+| M08 cart limit message | Passed on the phone ("You can order up to 192 of this item." on Bananas) but no Asana task could be found under that name; nothing was commented. Skip unless the task turns up. |
+
+**Handy facts for testing on dev**
+
+- Customer login over the API: `POST customer/sendOtp` then `customer/verifyOtp` (call sendOtp before every verify). Token is in `data.token`.
+- Vendor and admin logins are separate: the owner has to supply a dev vendor login (store/pharmacy/restaurant) to move an order past Placed. The admin login is `POST admin/login` with `username` + `password`; admin can credit a wallet with `POST adjustCustomerWallet`.
+- Cash is not offered on grocery/local store orders; Pay After Delivery needs 5 paid orders; use wallet (admin can top it up).
+- The phone's GPS is in India, so the app falls out of zone unless the delivery address is Tevragh Zeina, Nouakchott. The demo customer's address is already set to that.
+- Left on dev: order ORD-001745 (grocery, Placed, wallet 239 MRU paid; demo wallet now about 61 MRU), car wash booking CWUJZJMK (11 Dec 2-4 PM), courier test order CR2QWRT6XH (cancelled).
+- Confirming a courier pickup places the order immediately (cash). The phone may have other apps in front (Hotstar, WhatsApp, the delivery app): ask the owner before switching.
 
 ### Waiting on someone else (don't code yet)
 
@@ -52,4 +68,4 @@ Cash offered on car wash / laundry / home cleaning (BUG-047, done). Closed store
 
 ## A first message for the new session
 
-> Continue the Saimpex V2 customer-app Asana bug work. Read docs/HANDOFF_ASANA_BUGS.md, CLAUDE.md and docs/HANDOVER.md first. Dev is redeployed; do the phone re-test pass in the handoff's table (ask me before using the test phone if another app is open), then close or reopen each task in Asana with a comment. For any fix: branch from main, flutter analyze --no-pub, commit, push, PR into main, merge, pull. Backend changes go to praveensigo/saimpex-backend-new on integration/v2 with an API_CHANGELOG row.
+> Continue the Saimpex V2 customer-app Asana bug work. Read docs/HANDOFF_ASANA_BUGS.md, CLAUDE.md and docs/HANDOVER.md first. The phone re-test pass is mostly done (the handoff says what passed, what is open and what each remaining check is blocked by). Ask me for whatever a blocked check needs (a dev vendor or pharmacy login, dev data), ask before using the test phone if another app is open, then close or reopen each task in Asana with a comment. For any fix: branch from main, flutter analyze --no-pub, commit, push, PR into main, merge, pull. Backend changes go to praveensigo/saimpex-backend-new on integration/v2 with an API_CHANGELOG row.
