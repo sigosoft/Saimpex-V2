@@ -31,6 +31,8 @@ The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 9
 | [URGENT] Delivery charge on the restaurant list | Works (store lists show "50 MRU"); waits only for the client's OK on the look. |
 | BUG-012 Pushes for a customer cancel | Customer "Order Cancelled" notification verified; the vendor push was not (needs a vendor device/login). |
 
+**BUG-085 (prescription in My Orders > All):** All shows the My Prescriptions button (phone 9 Dec); a prescription card needs a quoted prescription (same blocker as R3-BUG-014).
+
 **Not tested yet:**
 
 | Task | Blocked by |
@@ -38,7 +40,7 @@ The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 9
 | HS-18 (full slot shows "fully booked") and HS-19 (booking error never shows "slow connection") | Need a slot at capacity / a forced booking error on dev (backend setup). No "fully booked" handling was found in the app code to point at. |
 | R3-BUG-014 / R2-BUG-058 Prescription totals | Demo customer has no prescriptions; the quote comes from a pharmacy vendor. Needs a dev pharmacy vendor login: upload a prescription, quote it, open quote checkout. |
 | [URGENT] Voice notes in the support chat | Admin PR #88 (saimpex-admin-phase2) is unmerged/undeployed; stays open until admin can play/send voice. |
-| Loading indicators (Water ADD, booking Cancel spinner) | Not tried yet. |
+| Loading indicators | Water ADD spinner passed on the phone 9 Dec; booking Cancel works (spinner too quick to capture, in code). Open only for other save buttons someone names. CWUJZJMK is now cancelled; a 0.5 L water item is in the demo cart. |
 | M08 cart limit message | Passed on the phone ("You can order up to 192 of this item." on Bananas) but no Asana task could be found under that name; nothing was commented. Skip unless the task turns up. |
 
 **Handy facts for testing on dev**
