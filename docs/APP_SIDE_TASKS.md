@@ -29,7 +29,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 
 | # / Task | Done so far | What is left |
 |---|---|---|
-| 10 Voice notes in the support chat | Customer side passed on the phone. Admin code now on admin `main` (admin PR #93; #88 had gone to an old branch). | Redeploy the dev admin site (last built 2 Nov; Kiran/Praveen), then test admin record/send/play. |
+| 10 Voice notes in the support chat | Customer side passed on the phone. Admin code is on both admin `main` and `fix/admin-launch-gaps` (admin PRs #93, #94; checked 10 Dec, locale files valid). | Dev admin site still serves the 2 Nov build: redeploy must actually rebuild `/var/www/saimpex-admin-dev/dist` (Kiran/Praveen), then test admin record/send/play. |
 | 5 Optional delivery code | Delivery PIN card checked in FR and AR (ORD-001745). | Switch off, lockout and legacy orders: needs Admin to turn the PIN off. |
 | 8 Calling rules (in-app Agora calls) | Android tested both ways. | Second phone rings; a stale accept does not replay. |
 | 13 Delivery charge on the restaurant list | Works: lists and Home cards show "50 MRU". | Client's OK on the look. |
