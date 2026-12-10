@@ -36,6 +36,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | 12 Call option on the delivery booking screen | Built (app PR #114, backend #303). Phone-tested 9 Dec: "Call to order" logs a phone order, opens the dialer with the server's dispatcher number, and the order shows "WAITING FOR YOUR CALL". | Admin must set the client's real Nouakchott dispatcher number (dev has +222 00000000), service area and prices. No app change needed. |
 | R2-BUG-044 Orders list status matches tracking | Fixed (PR #131), list reloads after tracking and on resume. | Re-test with a real driver pickup. |
 | BUG-012 Pushes for a customer cancel | Customer push verified. | Vendor push: needs a vendor device or login. |
+| Product photo cut off in the item sheet (grocery, pharmacy) | 10 Dec: the sheet now shows the whole photo (fit contain on white) instead of cropping it to the band (PR fix/product-sheet-full-image). | Phone check (e.g. COCA COLA 33CL at SAIMPEX ZOUERATT). |
 | R2-BUG-030 Local store categories | Categories come from the server, filter works. | Dev data: a store in one category only. |
 
 ### Blocked
