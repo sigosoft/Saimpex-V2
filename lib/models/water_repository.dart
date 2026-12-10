@@ -329,14 +329,30 @@ class WaterRepository {
 
   /// A subscription shaped for the My Subscriptions cards.
   Map<String, dynamic> _subscription(Map<String, dynamic> item) {
-    final status = '${item['status'] ?? ''}'.toLowerCase();
+    String text(dynamic value) => '${value ?? ''}'.trim();
+    var status = '${item['status'] ?? ''}'.toLowerCase();
+    // The API keeps a finished subscription as new/active after its end
+    // date; Figma shows it as Expired with "Renew Plan".
+    final ends = DateTime.tryParse(text(item['ends_at']));
+    final today = DateTime.now();
+    if ((status == 'new' || status == 'active') &&
+        ends != null &&
+        DateTime(
+          ends.year,
+          ends.month,
+          ends.day,
+        ).isBefore(DateTime(today.year, today.month, today.day))) {
+      status = 'expired';
+    }
     final bottles = _asInt(item['bottles_per_delivery']);
     final slot = '${item['delivery_slot'] ?? ''}'.trim();
     final frequency = '${item['frequency_label'] ?? ''}'.trim();
-    String text(dynamic value) => '${value ?? ''}'.trim();
     return {
       'id': _asInt(item['subscription_id']),
       'state': status,
+      // To renew the same product from My Subscriptions.
+      'vendorId': _asInt(item['vendor_id']),
+      'productId': _asInt(item['product_id']),
       'title': text(item['vendor_name']).isEmpty
           ? 'core_water_supplier'.tr
           : text(item['vendor_name']),
@@ -347,10 +363,11 @@ class WaterRepository {
       'imageUrl':
           ApiConstants.mediaUrl(item['product_image']?.toString()) ?? '',
       'frequency': slot.isEmpty ? frequency : '$frequency ($slot)',
-      'nextDelivery': text(item['next_delivery_at']).split(' ').first,
-      'startDate': text(item['start_date']),
-      'endDate': text(item['end_date']),
-      'pauseUntil': text(item['pause_until']).split(' ').first,
+      // Readable, like Figma ("Tomorrow", "06 Nov 2026"); raw ISO before.
+      'nextDelivery': readableDay(item['next_delivery_at']),
+      'startDate': readableDay(item['start_date'] ?? item['starts_at']),
+      'endDate': readableDay(item['end_date'] ?? item['ends_at']),
+      'pauseUntil': readableDay(item['pause_until']),
     };
   }
 

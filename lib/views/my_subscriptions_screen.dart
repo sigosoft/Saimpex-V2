@@ -7,9 +7,11 @@ import '../utils/api_language.dart';
 import '../utils/toast_helper.dart';
 import '../widgets/app_back_button.dart';
 import 'home_screen.dart';
+import 'water/water_product_subscription_screen.dart';
 import 'water/water_subscription_screen.dart';
 
 import '../utils/app_fonts.dart';
+
 class MySubscriptionsScreen extends StatefulWidget {
   const MySubscriptionsScreen({super.key});
 
@@ -71,6 +73,15 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
           'rightLabel': 'core_subscriptions_ends_on',
           'rightValue': _orDash(sub['endDate']),
           'action': 'core_subscriptions_subscribe_again',
+        });
+      // Past its end date (derived from ends_at): Figma's Expired card.
+      case 'expired':
+        card.addAll({
+          'leftLabel': 'core_subscriptions_started_on',
+          'leftValue': _orDash(sub['startDate']),
+          'rightLabel': 'core_subscriptions_ended_on',
+          'rightValue': _orDash(sub['endDate']),
+          'action': 'core_subscriptions_renew',
         });
       default:
         card.addAll({
@@ -151,6 +162,26 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
       );
       return;
     }
+    // Renew / Subscribe again: the same product's subscription screen
+    // (water/plans for its supplier), not the general intro.
+    final vendorId = item['vendorId'] as int? ?? 0;
+    final productId = item['productId'] as int? ?? 0;
+    if (vendorId > 0 && productId > 0) {
+      Get.to(
+        () => WaterProductSubscriptionScreen(
+          product: {
+            'productId': productId,
+            'vendorId': vendorId,
+            'title': '${item['subtitle'] ?? ''}',
+            if ('${item['imageUrl'] ?? ''}'.isNotEmpty)
+              'image': '${item['imageUrl']}',
+            'size': '',
+          },
+          supplier: {'id': vendorId, 'title': '${item['title'] ?? ''}'},
+        ),
+      )?.then((_) => _load());
+      return;
+    }
     Get.to(() => const WaterSubscriptionScreen());
   }
 
@@ -216,9 +247,8 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
                           const SizedBox(height: 16),
                           // A way to buy a plan from here (R3-BUG-012).
                           GestureDetector(
-                            onTap: () => Get.to(
-                              () => const WaterSubscriptionScreen(),
-                            ),
+                            onTap: () =>
+                                Get.to(() => const WaterSubscriptionScreen()),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 22,
@@ -400,39 +430,55 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
     );
   }
 
-  Color _statusBg(String status) {
-    switch (status) {
-      case 'Active':
+  // Badge colours and text by the subscription's state (they followed the
+  // API's English label, so the text stayed English and "New" had no colour).
+  Color _statusBg(String state) {
+    switch (state) {
+      case 'new':
+      case 'active':
         return const Color(0xFFE8F5E9);
-      case 'Cancelled':
+      case 'cancelled':
         return const Color(0xFFFFEAEA);
-      case 'Expired':
+      case 'expired':
         return const Color(0xFFBDB8B3);
-      case 'Paused':
+      case 'paused':
+      case 'pending_payment':
         return const Color(0xFFFFF4CC);
       default:
         return const Color(0xFFF0EAE3);
     }
   }
 
-  Color _statusColor(String status) {
-    switch (status) {
-      case 'Active':
+  Color _statusColor(String state) {
+    switch (state) {
+      case 'new':
+      case 'active':
         return const Color(0xFF2E7D32);
-      case 'Cancelled':
+      case 'cancelled':
         return const Color(0xFFD32F2F);
-      case 'Expired':
+      case 'expired':
         return const Color(0xFF5A5A5A);
-      case 'Paused':
+      case 'paused':
+      case 'pending_payment':
         return const Color(0xFFFF9800);
       default:
         return const Color(0xFF8A7E76);
     }
   }
 
+  static String _stateLabel(String state) => switch (state) {
+    'new' || 'active' => 'core_subscriptions_state_active'.tr,
+    'paused' => 'core_subscriptions_state_paused'.tr,
+    'cancelled' => 'core_subscriptions_state_cancelled'.tr,
+    'expired' => 'core_subscriptions_state_expired'.tr,
+    'pending_payment' => 'core_subscriptions_state_pending_payment'.tr,
+    _ => state,
+  };
+
   Widget _buildSubscriptionCard(Map<String, dynamic> item) {
     final status = (item['status'] ?? '').toString();
-    final isExpired = item['state'] == 'cancelled';
+    final isExpired =
+        item['state'] == 'cancelled' || item['state'] == 'expired';
     final isActive = _isActiveState('${item['state']}');
     final busy = _busyId != null && _busyId == item['id'];
     final primaryText = isExpired
@@ -623,7 +669,7 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            _buildStatusBadge('${item['status'] ?? 'Active'}'),
+            _buildStatusBadge('${item['state'] ?? ''}'),
           ],
         ),
       ],
@@ -748,7 +794,7 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
           ),
           const SizedBox(width: 5),
           Text(
-            status,
+            _stateLabel(status),
             style: AppFonts.outfit(
               color: _statusColor(status),
               fontSize: 11,
