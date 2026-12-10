@@ -103,7 +103,7 @@ class HomeScreen extends StatelessWidget {
 
                           // Save More Today Section
                           _buildSaveMoreToday(),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
 
                           // Trending in Nouakchott
                           _buildTrendingSection(controller),
@@ -115,27 +115,24 @@ class HomeScreen extends StatelessWidget {
 
                           // Under 30 Minutes
                           _buildUnder30MinSection(controller),
-                          const SizedBox(height: 24),
 
                           // Mid-page Grocery Banner Slider
                           _buildGroceryPromoBanner(controller),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
 
                           // Top Grocery Stores Near You
                           _buildTopGroceryStores(controller),
-                          const SizedBox(height: 24),
 
                           // Mid-page Pharmacy Banner Slider
                           _buildPharmacyPromoBanner(controller),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
 
                           // Trusted Pharmacies
                           _buildTrustedPharmacies(controller),
-                          const SizedBox(height: 24),
 
                           // Mid-page Water Banner Slider
                           _buildWaterPromoBanner(controller),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
 
                           // Top Rated Suppliers (Water)
                           _buildTopRatedSuppliers(controller),
@@ -463,6 +460,9 @@ class HomeScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: GridView.builder(
+        // Unset padding makes the grid add the status-bar height above the
+        // first row; set the top gap explicitly to tighten it.
+        padding: const EdgeInsets.only(top: 18),
         itemCount: categories.length,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -974,7 +974,9 @@ class HomeScreen extends StatelessWidget {
     return GestureDetector(
       onTap: () => _openHomeVertical((banner['link'] ?? '').toString(), ''),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16),
+        // Top margin only exists when a banner shows, so an empty banner slot
+        // adds no extra space between the sections around it.
+        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         height: 140,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
