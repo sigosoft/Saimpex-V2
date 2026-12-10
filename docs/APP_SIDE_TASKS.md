@@ -24,6 +24,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | HS-18 Checkout errors shown as "slow connection" | Passed on the phone 9 Dec: Express Wash & Iron prices fine; 4th booking in a full slot shows "This slot is fully booked." Closed in Asana. |
 | Product photo cut off in the item sheet (grocery, pharmacy) | PR #144: the sheet shows the whole photo instead of a crop. Passed on the phone 10 Dec (COCA COLA 33CL, SAIMPEX ZOUERATT). Store item cards keep the photo filling the card, by the owner's choice (whole-photo cards tried in PR #146, then reverted). |
 | Product image search with Claude | Built (backend proxies Claude; every camera icon uses it). Phone-tested on every screen 5 Dec. Closed in Asana 10 Dec. |
+| HS-14 Test service providers visible | 10 Dec: blocked Test Laundry, Test Car Wash, Test Home Cleaning, Home service1 in dev Admin; laundry list checked on the phone. Closed in Asana. |
 
 ## Not completed
 
@@ -48,8 +49,9 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | 16 Grocery category tiles | Final grocery category list and approach (#15, #16). |
 | R3-BUG-014 / R2-BUG-058 Prescription quote totals | A dev pharmacy vendor login. |
 | BUG-085 Prescription in My Orders > All | Same: a quoted prescription. |
+| BUG-101 Gas tile on Home | Decision: Gas is on and reachable under Services; Admin can't move it to Home. Home tile only if wanted (app change). |
 | M01 Courier policy link | Decision: where the link should show and whether a policy text exists. |
 | BUG-036 / BUG-057 "% OFF" badge | Decision: should it read "Up to X% OFF"? |
 | BUG-091 Express laundry turnaround | Decision on the rule. |
 | CAD 003, CAD 018, CAD 021, home placeholder/tiles/icons, R2-BUG-051, R2-BUG-047 | Details or a decision. |
-| BUG-062, BUG-079, BUG-099, CAD 017, BUG-101, R2-BUG-063, HS-14, R2-BUG-039 | Admin / dev data, not app code. |
+| BUG-062, BUG-079, BUG-099, CAD 017, R2-BUG-063, R2-BUG-039 | Admin / dev data, not app code. |
