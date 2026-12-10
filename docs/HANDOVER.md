@@ -1069,7 +1069,7 @@ Reported as "water subscription screens are missing". The screens existed (Figma
   - My Subscriptions (new build): the two 5 Nov subscriptions (ended 6 Dec) moved from Active to Inactive with "Started On 06 Nov 2026 · Ended On 06 Dec 2026" and "Renew Plan". The badge then still read "New" (the inactive card passed the API label); fixed after, not re-checked on the phone.
   - Renew Plan and the badge fix: not seen on the phone (the phone was taken for other work).
   - Stopped before Pay: a test subscription would spend the account's dev wallet. Success after payment not seen.
-- **Backend / data gaps:**
+- **Backend / data gaps** (issue praveensigo/saimpex-backend-new#318):
   1. `next_delivery_at` is never moved forward: subscriptions from 5 Nov still say 6 Nov.
   2. The status never becomes `expired` after `ends_at`; the app derives it.
   3. Figma's cart lines "Subscription Savings", "Estimated Delivery Fee" and "Tax" have no API fields (subscribe charges plan price × quantity). Not shown.
