@@ -1049,3 +1049,33 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - Patches download in the background on launch and apply on the next start (`auto_update` default).
 - Published to Shorebird 3 Dec, 09:38 (release id 1037058, android active). Not yet uploaded to Play.
 - **Patch tested end to end (3 Dec):** patch 1 (Profile version line "V2.0.0 · patch test") published to the **staging** track only, installed on the vivo with `shorebird preview --release-version=2.0.0+14 --track=staging --ks=<V1 keystore> --ks-key-alias=myflutterkey --ks-pass=file:… --ks-key-pass=file:…` (without `--ks` the APK is unsigned and Android refuses it). The app downloaded patch 1 (219 KB) on the first start and ran it on the next start; the line changed with no reinstall. Stable has no patch; the test text is not in the code. Note: `shorebird patch` takes the Flutter version from the release, it has no `--flutter-version` option.
+
+### Water subscription screens reachable and on API data (10 Dec) (`feature/water-subscription-screens`)
+Reported as "water subscription screens are missing". The screens existed (Figma "Water" intro, Find Supplier, Subscription, Subscription Cart, Success, My Subscriptions) but were hard to reach and partly on fixed data. Only one dev supplier has plans: **Eau Pure Arafat (vendor 67)**, plans #1 weekly and #2 monthly for Mineral Water 0.5 L (product 12). Every other supplier returns `water/plans` = [], so Subscribe never shows there (W-05 rule: Subscribe only where a plan exists).
+- **Find Supplier** (`WaterNearbySuppliersScreen`, only opened from the subscription intro) lists only suppliers with an active plan (`WaterRepository.planProductIds`), with "No nearby supplier offers subscriptions yet." when none does. It listed every supplier, most of which lead nowhere.
+- **Subscription screen:** types and delivery slots come from the plan (`subscription_types`, `delivery_slots`; the fixed list had "12–2 PM" the supplier doesn't serve and no "6–8 PM"). The chosen slot is sent as the supplier wrote it, and nothing is sent when none is picked (it sent a made-up "8:00 - 10:00 AM"). The screen opens on the first type that has a plan (it opened on Daily and said "no daily plan").
+- **My Subscriptions:**
+  - Dates read "Today / Tomorrow / 06 Nov 2026" (`readableDay`); they were raw API text.
+  - The badge follows the state, translated: Active, Paused, Cancelled, Expired, Payment pending. It showed the API's English "New".
+  - A subscription past `ends_at` shows as Expired under Inactive, with "Renew Plan".
+  - Renew and Subscribe again open that product's subscription screen.
+- **API used:** `water/plans`, `water/subscribe` (plan_id, quantity, start/end date, delivery_slot, address, coordinates, payment_type), `water/subscriptions`, pause / resume / cancel. The subscription cart charges what the API charges: plan price × quantity.
+- **Checked on the phone** (Samsung M11, release, dev, 95200021, 10 Dec):
+  - Water home → Explore Plans → intro matches Figma.
+  - Find Supplier lists only Eau Pure Arafat.
+  - Mineral Water 0.5 L shows Subscribe.
+  - The Subscription screen opens on Weekly with the supplier's six slots, including 6–8 PM.
+  - The cart shows 110 MRU (plan price × 1), wallet.
+  - My Subscriptions (new build): the two 5 Nov subscriptions (ended 6 Dec) moved from Active to Inactive with "Started On 06 Nov 2026 · Ended On 06 Dec 2026" and "Renew Plan". The badge then still read "New" (the inactive card passed the API label); fixed after, not re-checked on the phone.
+  - Renew Plan and the badge fix: not seen on the phone (the phone was taken for other work).
+  - Stopped before Pay: a test subscription would spend the account's dev wallet. Success after payment not seen.
+- **Backend / data gaps:**
+  1. `next_delivery_at` is never moved forward: subscriptions from 5 Nov still say 6 Nov.
+  2. The status never becomes `expired` after `ends_at`; the app derives it.
+  3. Figma's cart lines "Subscription Savings", "Estimated Delivery Fee" and "Tax" have no API fields (subscribe charges plan price × quantity). Not shown.
+  4. A `pending_payment` (online) subscription has no endpoint to retry the payment (`payment_url` only comes back from `water/subscribe`).
+  5. Data: only vendor 67 has plans on dev; other suppliers need plans in Admin (shared dev data: ask before creating). The Admin plan form had no Product field (Nov note); check it now sets `product_id`.
+- **Unrelated, found on `main`:**
+  - `test/test_report_4nov_test.dart` calls the removed `SelectLocationController.isInServiceCountry`.
+  - `test/iso_time_test.dart` fails twice since the switch to Mauritania time.
+  - Release builds on this 8 GB machine need a lower Gradle heap: `-Xmx8G` in `android/gradle.properties` crashed the daemon. Built locally with `-Xmx3G`, not committed.

@@ -476,7 +476,7 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
   };
 
   Widget _buildSubscriptionCard(Map<String, dynamic> item) {
-    final status = (item['status'] ?? '').toString();
+    final status = '${item['state'] ?? ''}';
     final isExpired =
         item['state'] == 'cancelled' || item['state'] == 'expired';
     final isActive = _isActiveState('${item['state']}');
