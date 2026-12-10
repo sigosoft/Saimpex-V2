@@ -476,6 +476,20 @@ class WaterRepository {
       'bottlesPerDelivery': _asInt(item['bottles_per_delivery']),
       'status':
           item['status_text']?.toString() ?? item['status']?.toString() ?? '',
+      // The supplier's own choices (water/plans): the delivery windows it
+      // serves ("8-10 AM", …, "Late night") and the subscription types
+      // (daily / weekly / custom). The screen used fixed lists before.
+      'deliverySlots': [
+        if (item['delivery_slots'] is List)
+          for (final slot in item['delivery_slots'] as List)
+            if ('$slot'.trim().isNotEmpty) '$slot'.trim(),
+      ],
+      'subscriptionTypes': [
+        if (item['subscription_types'] is List)
+          for (final type in item['subscription_types'] as List)
+            if (type is Map && '${type['key'] ?? ''}'.trim().isNotEmpty)
+              '${type['key']}'.trim().toLowerCase(),
+      ],
     };
   }
 
