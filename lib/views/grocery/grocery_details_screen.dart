@@ -1751,8 +1751,13 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: AutoSlideNetworkImages(
-                      images: foodGalleryImages(food),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 8, 6, 2),
+                      // Whole product photo, not cropped to the tile.
+                      child: AutoSlideNetworkImages(
+                        images: foodGalleryImages(food),
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   ),
                   if ((food['discount'] ?? '').toString().isNotEmpty)
