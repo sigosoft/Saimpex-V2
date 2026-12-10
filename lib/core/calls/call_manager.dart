@@ -323,6 +323,7 @@ class CallManager extends GetxController {
 
   void _onRemoteJoined() {
     _remoteJoined = true;
+    showScreenIfLive();
     _ringTimer?.cancel();
     _pollTimer?.cancel();
     _stopReconnecting();
@@ -446,6 +447,12 @@ class CallManager extends GetxController {
     _remoteJoined = false;
     _pendingName = '';
     _pendingImage = '';
+  }
+
+  /// Brings the call screen back when a call is live but no screen shows it
+  /// (Accept opened the app and its start-up navigation replaced the screen).
+  void showScreenIfLive() {
+    if (busy && !screenOpen) _openScreen();
   }
 
   void _openScreen() {

@@ -1,15 +1,15 @@
 # flutter_callkit_incoming 3.1.6, patched
 
 A copy of [flutter_callkit_incoming](https://pub.dev/packages/flutter_callkit_incoming)
-3.1.6 (MIT, see LICENSE) with one change. `example/`, `images/` and `test/`
+3.1.6 (MIT, see LICENSE) with two changes. `example/`, `images/` and `test/`
 are left out.
 
-## The change
+## Change 1: the ringing screen closes when the call ends
 
 `android/.../CallkitIncomingActivity.kt`, `getIntentEnded()`: the "ended"
 broadcast no longer calls `setClassName(...)`.
 
-## Why
+### Why
 
 When a call stops ringing (answered on another phone, declined, cancelled by
 the caller), the app calls `endCall`. The plugin then stops the ringtone and
@@ -23,7 +23,28 @@ Found 8 Dec 2026 on a vivo 1904 (Android 11), locked: the screen stayed
 about 20 s after the driver hung up. With the class name removed, the same
 broadcast closed the screen within a second.
 
-The upstream source still has the bug (checked 8 Dec 2026, latest 3.1.6).
+## Change 2: one Android call per call id
+
+`android/.../CallkitConnectionService.kt`, `onCreateIncomingConnection()`:
+a second incoming connection for a call id that already has one is refused.
+
+### Why
+
+The same call sometimes reaches a phone as two pushes a few milliseconds
+apart. The receiver's duplicate check looks for an existing connection, but
+that connection only exists once Telecom calls `onCreateIncomingConnection`,
+about half a second later. Both pushes passed, so Android had two ringing
+calls for one call. Accept answered only one; the other stayed "ringing" in
+Telecom for the whole call, which kept the phone in ringtone mode and left
+the call silent on both sides.
+
+Found 10 Dec 2026 on the driver phone (Android 14): `dumpsys telecom` showed
+two self-managed calls created 0.2 s apart for one call, one still RINGING
+after the call ended.
+
+## Upstream
+
+The upstream source still has the bugs (checked 8 Dec 2026, latest 3.1.6).
 When a release fixes it, go back to the pub.dev package and delete this
 folder.
 

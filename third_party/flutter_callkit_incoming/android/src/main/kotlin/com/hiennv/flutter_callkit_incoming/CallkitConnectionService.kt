@@ -56,6 +56,16 @@ class CallkitConnectionService : ConnectionService() {
             return failed("Empty call id")
         }
 
+        // SAIMPEX PATCH: one Telecom call per call id. Two pushes for the same
+        // call a few ms apart both pass the receiver's check (the connection
+        // only exists once Telecom gets here), so Telecom got two ringing
+        // calls; the first stayed ringing after Accept and its ringtone mode
+        // muted the call audio. See PATCHED.md.
+        if (CallkitConnection.find(callId) != null) {
+            Log.d(TAG, "onCreateIncomingConnection duplicate id=$callId - refused")
+            return failed("Duplicate call")
+        }
+
         Log.d(TAG, "onCreateIncomingConnection id=$callId caller=${data.nameCaller}")
 
         val connection = CallkitConnection(applicationContext, callId, callBundle).apply {
