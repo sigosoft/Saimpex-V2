@@ -50,15 +50,10 @@ class PharmacyProductCard extends StatelessWidget {
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(18),
                       ),
-                      child: ColoredBox(
-                        color: Colors.white,
-                        // Whole product photo, not cropped to the tile.
-                        child: AutoSlideNetworkImages(
-                          images: foodGalleryImages(food),
-                          fit: BoxFit.contain,
-                          blurSigma: _needsPrescription ? 4 : 0,
-                          showDots: !_needsPrescription,
-                        ),
+                      child: AutoSlideNetworkImages(
+                        images: foodGalleryImages(food),
+                        blurSigma: _needsPrescription ? 4 : 0,
+                        showDots: !_needsPrescription,
                       ),
                     ),
                   ),
