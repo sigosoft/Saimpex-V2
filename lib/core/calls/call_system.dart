@@ -73,11 +73,21 @@ class CallSystem {
 
   /// Push data `call_update`: stop the ringing once the call is no longer
   /// ringing (cancelled, missed, answered on another device...).
+  ///
+  /// The server sends `answered` to every device of the account, the one that
+  /// accepted included. That one keeps its call; any other phone still
+  /// ringing for it stops, without a missed-call notice.
   static Future<void> onUpdate(Map<String, dynamic> data) async {
     final uuid = '${data['uuid'] ?? ''}';
     final status = '${data['status'] ?? ''}';
-    if (uuid.isEmpty || status == 'ringing' || status == 'answered') return;
+    if (uuid.isEmpty || status == 'ringing') return;
     try {
+      if (status == 'answered') {
+        final calls = await FlutterCallkitIncoming.activeCalls();
+        final here = calls.where((c) => c.id == uuid);
+        // Not shown on this phone, or accepted here: nothing to stop.
+        if (here.isEmpty || here.any((c) => c.isAccepted)) return;
+      }
       await FlutterCallkitIncoming.endCall(uuid);
     } catch (_) {}
   }
@@ -146,16 +156,36 @@ class CallSystem {
 
   /// An accepted call left in the system UI (Accept tapped while the app was
   /// closed, which launched it): join it now.
+  ///
+  /// The system list can also hold an old accepted call (the app was killed
+  /// or updated mid-call). Joining that one only flashed "Call ended", so the
+  /// server is asked first and a call that is no longer ringing is cleared
+  /// quietly.
   static Future<void> resumeAcceptedCall() async {
     try {
       final calls = await FlutterCallkitIncoming.activeCalls();
-      for (final c in calls) {
-        if (c.isAccepted) {
-          await CallManager.to.acceptFromSystem(c);
-          return;
+      for (final c in calls.where((c) => c.isAccepted)) {
+        final callId = int.tryParse('${c.extra?['call_id'] ?? ''}');
+        if (callId == null || !await _stillRinging(callId)) {
+          await end(c.id);
+          continue;
         }
+        await CallManager.to.acceptFromSystem(c);
+        return;
       }
     } catch (_) {}
+  }
+
+  /// True when the server still has [callId] waiting for an answer. On a
+  /// network error the call is tried anyway: accepting reports a real end.
+  static Future<bool> _stillRinging(int callId) async {
+    try {
+      return (await CallRepository.instance.show(callId)).isRinging;
+    } on CallApiException {
+      return false;
+    } catch (_) {
+      return true;
+    }
   }
 
   static void _onEvent(CallEvent? event) {
