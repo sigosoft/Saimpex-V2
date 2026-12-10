@@ -23,6 +23,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | Track map pins in Arabic (found while testing #5) | Store and home pins were swapped in Arabic. Fixed in PR #132 on all four tracking maps, phone-checked. |
 | HS-18 Checkout errors shown as "slow connection" | Passed on the phone 9 Dec: Express Wash & Iron prices fine; 4th booking in a full slot shows "This slot is fully booked." Closed in Asana. |
 | Product photo cut off in the item sheet (grocery, pharmacy) | PR #144: the sheet shows the whole photo instead of a crop. Passed on the phone 10 Dec (COCA COLA 33CL, SAIMPEX ZOUERATT). Store item cards keep the photo filling the card, by the owner's choice (whole-photo cards tried in PR #146, then reverted). |
+| Product image search with Claude | Built (backend proxies Claude; every camera icon uses it). Phone-tested on every screen 5 Dec. Closed in Asana 10 Dec. |
 
 ## Not completed
 
