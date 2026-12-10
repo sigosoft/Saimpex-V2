@@ -8,6 +8,7 @@ import '../../models/order_tracking.dart';
 import '../../utils/api_language.dart';
 import '../../widgets/cancel_order_bottom_sheet.dart';
 import '../../widgets/help_sheet.dart';
+import '../../utils/order_status_label.dart';
 import 'pharmacy_track_order_screen.dart';
 import 'widgets/pharmacy_background.dart';
 import 'widgets/pharmacy_order_detail_loader.dart';
@@ -242,6 +243,11 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       if (isDelivery) ...[
+                        // The store the order comes from (BUG-026).
+                        if (_storeName.isNotEmpty) ...[
+                          _buildPickupLocationCard(),
+                          const SizedBox(height: 10),
+                        ],
                         if (_deliveryAddress.isNotEmpty) _buildAddressCard(),
                         if (_deliveryAddress.isNotEmpty && _hasDriver)
                           const SizedBox(height: 10),
@@ -292,7 +298,7 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
     );
   }
 
-  bool get _canCancel => order == null || order!.status < 7;
+  bool get _canCancel => order == null || isOrderCancellable(order!.status);
   bool get _canTrack => order == null || !order!.isFinished;
 
   Widget _buildActions(BuildContext context) {
@@ -618,14 +624,43 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
     _ => Icons.local_pharmacy_rounded,
   };
 
+  Map<String, dynamic> get _vendor => detail?['vendor'] is Map
+      ? Map<String, dynamic>.from(detail!['vendor'] as Map)
+      : <String, dynamic>{};
+
+  /// Store name from the tracked order, the order detail's `vendor`, or the
+  /// name the list passed in; empty when none is known.
+  String get _storeName {
+    final tracked = order?.vendorName ?? '';
+    if (tracked.isNotEmpty) return tracked;
+    final fromDetail = '${_vendor['name'] ?? ''}'.trim();
+    if (fromDetail.isNotEmpty) return fromDetail;
+    return storeName ?? '';
+  }
+
+  /// Payment method as the customer knows it. The server sends the type as
+  /// a name ("Wallet") or the numeric code, depending on the order type.
+  String get _paymentMethod =>
+      switch ('${_payment['payment_type'] ?? ''}'.trim().toLowerCase()) {
+        '1' || 'cash' => 'orders_cash_on_delivery'.tr,
+        '2' || 'online' => 'svc_online_payment'.tr,
+        '3' || 'wallet' => 'wallet_title'.tr,
+        '4' || 'pay after delivery' => 'pad_option'.tr,
+        _ => '',
+      };
+
+  IconData get _itemIcon => switch (int.tryParse('${detail?['order_type']}')) {
+    2 || 11 => Icons.shopping_basket_outlined,
+    4 => Icons.water_drop_outlined,
+    _ => Icons.medication_outlined,
+  };
+
   Widget _buildPickupLocationCard() {
-    final vendorName = order?.vendorName ?? '';
-    final name = vendorName.isNotEmpty
-        ? vendorName
-        : (storeName == null || storeName!.isEmpty)
-        ? 'pw_store'.tr
-        : storeName!;
-    final address = order?.vendorAddress ?? '';
+    final name = _storeName.isEmpty ? 'pw_store'.tr : _storeName;
+    final vendorAddress = order?.vendorAddress ?? '';
+    final address = vendorAddress.isNotEmpty
+        ? vendorAddress
+        : '${_vendor['address'] ?? ''}'.trim();
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -817,9 +852,10 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
               width: 54,
               height: 54,
               color: const Color(0xFFF3EFEA),
-              child: const Icon(
-                Icons.medication_outlined,
-                color: Color(0xFFFF5216),
+              // Pharmacy orders keep the pill; grocery / store / water do not.
+              child: Icon(
+                _itemIcon,
+                color: const Color(0xFFFF5216),
               ),
             ),
           ),
@@ -891,6 +927,10 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
+          if (_paymentMethod.isNotEmpty) ...[
+            _payRow('orders_payment_method'.tr, _paymentMethod),
+            const SizedBox(height: 10),
+          ],
           _payRow('pw_item_total'.tr, orderMoneyText(_payment['item_total'])),
           // Only when points were used ("Redeemed points – MRU" showed
           // with none, W-09).

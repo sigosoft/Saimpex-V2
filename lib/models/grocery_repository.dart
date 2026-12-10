@@ -61,6 +61,85 @@ class GroceryRepository {
   String _path(String groceryPath) =>
       localStore ? (_localStorePaths[groceryPath] ?? groceryPath) : groceryPath;
 
+  /// The server's local store categories (without the "All" chip), for the
+  /// category tiles (R2-BUG-030). Each: id, name (in [language]), image.
+  Future<List<Map<String, dynamic>>> fetchLocalStoreCategories({
+    required double latitude,
+    required double longitude,
+    required String language,
+  }) async {
+    try {
+      final response = await _client.dio.post(
+        ApiConstants.localStoreHomeCategories,
+        queryParameters: {
+          'latitude': latitude,
+          'longitude': longitude,
+          'limit': 100,
+        },
+      );
+      final envelope = ApiEnvelope.parse(
+        response.data,
+        language,
+        statusCode: response.statusCode,
+      );
+      final data = asJsonMap(envelope.data) ?? <String, dynamic>{};
+      final rows = data['categories'] is List
+          ? data['categories'] as List
+          : const [];
+      final categories = <Map<String, dynamic>>[];
+      for (final entry in rows) {
+        final row = asJsonMap(entry);
+        if (row == null) continue;
+        final id = int.tryParse('${row['category_id']}') ?? 0;
+        final name = _localized(row, 'name', language);
+        if (id <= 0 || name.isEmpty) continue;
+        categories.add({
+          'id': id,
+          'name': name,
+          'image': ApiConstants.mediaUrl(row['image']?.toString()),
+        });
+      }
+      return categories;
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error, language);
+    }
+  }
+
+  /// Local stores that sell something in one category.
+  Future<List<Map<String, dynamic>>> fetchLocalStoresByCategory({
+    required int categoryId,
+    required double latitude,
+    required double longitude,
+    required String language,
+    int limit = 30,
+  }) async {
+    try {
+      final response = await _client.dio.post(
+        ApiConstants.localStoreCategoryStores,
+        queryParameters: {
+          'category_id': categoryId,
+          'latitude': latitude,
+          'longitude': longitude,
+          'limit': limit,
+        },
+      );
+      final envelope = ApiEnvelope.parse(
+        response.data,
+        language,
+        statusCode: response.statusCode,
+      );
+      final data = asJsonMap(envelope.data) ?? <String, dynamic>{};
+      final rows = data['stores'] is List ? data['stores'] as List : const [];
+      return rows
+          .map((entry) => asJsonMap(entry))
+          .whereType<Map<String, dynamic>>()
+          .map((raw) => {..._parseStore(raw, language), 'isLocalStore': true})
+          .toList();
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error, language);
+    }
+  }
+
   /// Local stores near a point, shaped like the grocery store cards.
   Future<List<Map<String, dynamic>>> fetchLocalStores({
     required double latitude,
@@ -829,6 +908,7 @@ class GroceryRepository {
             item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       ),
       'isCancelled': isOrderCancelled(item['status'], statusText),
+      'canCancel': isOrderCancellable(item['status']),
       'isDelivered': isOrderDelivered(item['status'], statusText),
       // From the order list (backend: CustomerOrderFlags): what Reorder needs.
       'vendorId': _asInt(item['vendor_id']),

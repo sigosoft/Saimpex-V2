@@ -1170,11 +1170,15 @@ class _GroceryScreenState extends State<GroceryScreen> {
                               size: 9,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              dateText,
-                              style: AppFonts.outfit(
-                                color: const Color(0xFF7A6A60),
-                                fontSize: 9,
+                            Flexible(
+                              child: Text(
+                                dateText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppFonts.outfit(
+                                  color: const Color(0xFF7A6A60),
+                                  fontSize: 9,
+                                ),
                               ),
                             ),
                           ],

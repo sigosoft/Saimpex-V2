@@ -48,7 +48,8 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
     'lib/assets/images/Local store banner.png',
   ];
 
-  final List<Map<String, dynamic>> categories = [
+  /// "All" first, then the categories the server has (loaded in initState).
+  List<Map<String, dynamic>> categories = [
     {
       'label': 'All',
       'key': 'st_cat_all',
@@ -57,56 +58,6 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
         colors: [Color(0xFFFE5102), Color(0xFFFFAE00)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-      ),
-    },
-    {
-      'label': 'Bakery',
-      'key': 'st_cat_bakery',
-      'icon': 'lib/assets/images/croissant.png',
-      'gradient': const LinearGradient(
-        colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-    },
-    {
-      'label': 'Spice Trade',
-      'key': 'st_cat_spice_trade',
-      'icon': 'lib/assets/images/Spices.png',
-      'gradient': const LinearGradient(
-        colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-    },
-    {
-      'label': 'Florist',
-      'key': 'st_cat_florist',
-      'icon': 'lib/assets/images/Flowers.png',
-      'gradient': const LinearGradient(
-        colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-    },
-    {
-      'label': 'Fish Market',
-      'key': 'st_cat_fish_market',
-      'icon': 'lib/assets/images/Fish.png',
-      'gradient': const LinearGradient(
-        colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-    },
-    {
-      'label': 'Stationery',
-      'key': 'st_cat_stationery',
-      'icon': 'lib/assets/images/Stationery.png',
-      'gradient': const LinearGradient(
-        colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
       ),
     },
   ];
@@ -134,6 +85,40 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
   List<Map<String, dynamic>> get _shownNearby => _matching(nearbyStores);
   bool _storesLoading = true;
 
+  /// Replaces the fixed tiles with the server's categories (R2-BUG-030).
+  Future<void> _loadCategories() async {
+    const tag = GroceryRepository.localStoreTag;
+    if (!Get.isRegistered<GroceryRepository>(tag: tag)) return;
+    try {
+      final fetched = await Get.find<GroceryRepository>(tag: tag)
+          .fetchLocalStoreCategories(
+            latitude: SelectLocationController.selectedLatitude,
+            longitude: SelectLocationController.selectedLongitude,
+            language: apiLanguageCode(),
+          );
+      if (!mounted || fetched.isEmpty) return;
+      setState(() {
+        categories = [
+          categories.first,
+          for (final category in fetched)
+            {
+              'label': category['name'],
+              'name': category['name'],
+              'id': category['id'],
+              'icon': category['image'],
+              'gradient': const LinearGradient(
+                colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            },
+        ];
+      });
+    } on ApiException {
+      // Keeps just "All"; the stores below still load.
+    }
+  }
+
   Future<void> _loadStores() async {
     const tag = GroceryRepository.localStoreTag;
     if (!Get.isRegistered<GroceryRepository>(tag: tag)) {
@@ -141,14 +126,35 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
       return;
     }
     setState(() => _storesLoading = true);
+    final requested = _selectedCategoryIndex;
     try {
-      final stores = await Get.find<GroceryRepository>(tag: tag)
-          .fetchLocalStores(
-            latitude: SelectLocationController.selectedLatitude,
-            longitude: SelectLocationController.selectedLongitude,
-            language: apiLanguageCode(),
-          );
-      if (!mounted) return;
+      final repo = Get.find<GroceryRepository>(tag: tag);
+      final latitude = SelectLocationController.selectedLatitude;
+      final longitude = SelectLocationController.selectedLongitude;
+      final language = apiLanguageCode();
+      List<Map<String, dynamic>> stores;
+      if (requested == 0) {
+        stores = await repo.fetchLocalStores(
+          latitude: latitude,
+          longitude: longitude,
+          language: language,
+        );
+      } else {
+        // A category tile: the server filters the stores (R2-BUG-030).
+        final id = requested < categories.length
+            ? categories[requested]['id'] as int?
+            : null;
+        stores = id == null
+            ? <Map<String, dynamic>>[]
+            : await repo.fetchLocalStoresByCategory(
+                categoryId: id,
+                latitude: latitude,
+                longitude: longitude,
+                language: language,
+              );
+      }
+      // The customer tapped another tile meanwhile: drop this answer.
+      if (!mounted || requested != _selectedCategoryIndex) return;
       setState(() {
         allStores = stores
             .map((store) => {...store, 'subtitle': store['category']})
@@ -159,7 +165,9 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     } finally {
-      if (mounted) setState(() => _storesLoading = false);
+      if (mounted && requested == _selectedCategoryIndex) {
+        setState(() => _storesLoading = false);
+      }
     }
   }
 
@@ -179,6 +187,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
     super.initState();
     _scrollController.addListener(_handleScroll);
     _loadStores();
+    _loadCategories();
   }
 
   @override
@@ -568,9 +577,11 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
 
                                 return GestureDetector(
                                   onTap: () {
+                                    if (_selectedCategoryIndex == index) return;
                                     setState(() {
                                       _selectedCategoryIndex = index;
                                     });
+                                    _loadStores();
                                   },
                                   child: Stack(
                                     clipBehavior: Clip.none,
@@ -612,7 +623,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                           ),
                                           alignment: Alignment.bottomCenter,
                                           child: Text(
-                                            (cat['key'] as String).tr,
+                                            ((cat['name'] as String?) ?? (cat['key'] as String).tr),
                                             style: AppFonts.outfit(
                                               color: isSelected
                                                   ? Colors.white
@@ -654,8 +665,8 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                                       : const Color(0xFFFF5216),
                                                 ),
                                               )
-                                            : Image.asset(
-                                                cat['icon'] as String,
+                                            : _storeImage(
+                                                cat['icon'] as String? ?? '',
                                                 fit: BoxFit.contain,
                                                 errorBuilder: (_, _, _) =>
                                                     const Icon(

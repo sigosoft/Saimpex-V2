@@ -24,6 +24,14 @@ bool isOrderDelivered(Object? status, String statusText) {
   return statusText.toLowerCase().contains('delivered');
 }
 
+/// The customer can cancel only before the store starts on the order:
+/// status 1 (placed) or 2 (accepted). The server refuses from 3 on (BUG-027),
+/// so the Cancel button is hidden from then. Unknown status: allowed.
+bool isOrderCancellable(Object? status) {
+  final code = int.tryParse('${status ?? ''}');
+  return code == null || code <= 2;
+}
+
 /// True for a cancelled order (status 10), by number first, then by text.
 bool isOrderCancelled(Object? status, String statusText) {
   final code = int.tryParse('${status ?? ''}');

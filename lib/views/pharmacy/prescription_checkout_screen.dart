@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../widgets/app_back_button.dart';
+import '../../core/network/api_exception.dart';
+import '../../models/pharmacy_repository.dart';
+import '../../utils/api_language.dart';
 
 import '../../controllers/select_location_controller.dart';
 import '../../utils/payment_methods.dart';
@@ -9,6 +12,7 @@ import 'widgets/pharmacy_background.dart';
 import '../../utils/wallet_balance.dart';
 
 import '../../utils/app_fonts.dart';
+
 /// What the customer chose on [PrescriptionCheckoutScreen]. [paymentType] is
 /// wallet (3) or online (2); the server doesn't take cash for prescriptions.
 typedef PrescriptionCheckoutChoice = ({
@@ -23,10 +27,14 @@ class PrescriptionCheckoutScreen extends StatefulWidget {
   final String pharmacyName;
   final num quoteAmount;
 
+  /// With it the screen asks the server for the delivery fee, tax and total.
+  final int? prescriptionId;
+
   const PrescriptionCheckoutScreen({
     super.key,
     required this.pharmacyName,
     required this.quoteAmount,
+    this.prescriptionId,
   });
 
   @override
@@ -52,7 +60,48 @@ class _PrescriptionCheckoutScreenState
     PaymentMethods.refresh().then((changed) {
       if (changed && mounted) setState(_applyPaymentMethods);
     });
+    _loadPreview();
   }
+
+  // The server's price for this choice (delivery or pickup, coupon): the
+  // delivery fee and tax were only worked out when paying (R3-BUG-014).
+  Map<String, dynamic>? _preview;
+  bool _previewLoading = false;
+  int _previewRequest = 0;
+
+  Future<void> _loadPreview() async {
+    final id = widget.prescriptionId;
+    if (id == null || id < 1 || !Get.isRegistered<PharmacyRepository>()) return;
+    final request = ++_previewRequest;
+    setState(() => _previewLoading = true);
+    try {
+      final location = SelectLocationController.selectedSubtitle.trim().isEmpty
+          ? SelectLocationController.deliveryLabel.value
+          : SelectLocationController.selectedSubtitle;
+      final data = await Get.find<PharmacyRepository>().payPreview(
+        prescriptionId: id,
+        selfPickup: !isDelivery,
+        latitude: SelectLocationController.selectedLatitude,
+        longitude: SelectLocationController.selectedLongitude,
+        location: location,
+        language: apiLanguageCode(),
+        couponCode: _couponController.text.trim(),
+      );
+      if (!mounted || request != _previewRequest) return;
+      setState(() {
+        _preview = data;
+        _previewLoading = false;
+      });
+    } on ApiException {
+      if (!mounted || request != _previewRequest) return;
+      setState(() {
+        _preview = null;
+        _previewLoading = false;
+      });
+    }
+  }
+
+  num _previewNum(String key) => num.tryParse('${_preview?[key] ?? ''}') ?? 0;
 
   void _applyPaymentMethods() {
     if (!_walletEnabled) selectedPaymentIndex = 1;
@@ -69,7 +118,8 @@ class _PrescriptionCheckoutScreenState
   int get _itemTotal => widget.quoteAmount.round();
 
   /// The amount charged is the quote from the pharmacy.
-  int get _toPay => _itemTotal;
+  int get _toPay =>
+      _preview == null ? _itemTotal : _previewNum('grand_total').round();
 
   String get _addressTitle => SelectLocationController.deliveryLabel.value;
 
@@ -236,7 +286,10 @@ class _PrescriptionCheckoutScreenState
             title: 'pw_delivery'.tr,
             // No fixed times: the server sends no delivery or pickup time.
             subtitle: '',
-            onTap: () => setState(() => isDelivery = true),
+            onTap: () {
+              setState(() => isDelivery = true);
+              _loadPreview();
+            },
           ),
         ),
         const SizedBox(width: 12),
@@ -249,6 +302,7 @@ class _PrescriptionCheckoutScreenState
               setState(() {
                 isDelivery = false;
               });
+              _loadPreview();
             },
           ),
         ),
@@ -485,6 +539,7 @@ class _PrescriptionCheckoutScreenState
             final code = await showCouponsSheet(context);
             if (code == null || !mounted) return;
             setState(() => _couponController.text = code);
+            _loadPreview();
           },
           child: Text(
             'pw_view_coupons'.tr,
@@ -519,6 +574,7 @@ class _PrescriptionCheckoutScreenState
           Expanded(
             child: TextField(
               controller: _couponController,
+              onSubmitted: (_) => _loadPreview(),
               style: AppFonts.outfit(
                 fontSize: 12,
                 color: const Color(0xFF2C2520),
@@ -627,14 +683,39 @@ class _PrescriptionCheckoutScreenState
             'mru'.trParams({'amount': '$_itemTotal'}),
           ),
           const SizedBox(height: 10),
-          Text(
-            'pw_fees_worked_out_on_pay'.tr,
-            style: AppFonts.outfit(
-              color: Colors.white.withValues(alpha: 0.75),
-              fontSize: 11.5,
-              height: 1.35,
-            ),
-          ),
+          if (_preview == null)
+            Text(
+              _previewLoading ? '...' : 'pw_fees_worked_out_on_pay'.tr,
+              style: AppFonts.outfit(
+                color: Colors.white.withValues(alpha: 0.75),
+                fontSize: 11.5,
+                height: 1.35,
+              ),
+            )
+          else ...[
+            if (isDelivery) ...[
+              _summaryRow(
+                'pw_delivery_fee'.tr,
+                'mru'.trParams({
+                  'amount': '${_previewNum('delivery_charge').round()}',
+                }),
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (_previewNum('tax') > 0) ...[
+              _summaryRow(
+                'svc_tax'.tr,
+                'mru'.trParams({'amount': '${_previewNum('tax').round()}'}),
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (_previewNum('coupon_discount') > 0)
+              _summaryRow(
+                'orders_coupon_discount'.tr,
+                '- ${'mru'.trParams({'amount': '${_previewNum('coupon_discount').round()}'})}',
+                valueColor: const Color(0xFF7DD87D),
+              ),
+          ],
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 14),
             child: Divider(height: 1, color: Color(0xFF3A434E)),

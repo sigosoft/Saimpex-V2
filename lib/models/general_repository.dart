@@ -314,6 +314,7 @@ class GeneralRepository {
             : kmLabel(
                 double.tryParse('$distance')?.toStringAsFixed(1) ?? distance,
               ),
+        'deliveryFee': deliveryFeeLabel(vendor),
         'discount': offerText.isNotEmpty
             ? offerText
             : (offer > 0 ? offLabel(_number(offer)) : ''),

@@ -9,6 +9,7 @@ const storesStrings = <String, Map<String, String>>{
     'st_closed': 'Closed',
     'st_continue': 'Continue',
     'st_deliver_to': 'Deliver To',
+    'st_pickup_colon': 'Pickup :',
     'st_deliver_to_colon': 'Deliver To:',
     'st_express': 'Express',
     'st_filter': 'Filter',
@@ -76,7 +77,7 @@ const storesStrings = <String, Map<String, String>>{
     'st_order_status': 'Order Status',
     'st_otp_copied': 'OTP copied',
     'st_pin_after_booking':
-        'After you book, your delivery PIN appears on the tracking screen. Share it with the recipient: the driver asks for it at drop-off.',
+        'If your delivery needs a PIN, it appears on the tracking screen after you book. Share it with the recipient: the driver asks for it at drop-off.',
     'st_otp_share_hint':
         'Share this 6-digit code with the recipient via call or message to ensure a secure handoff.',
     'st_otp_verification': 'OTP Verification',
@@ -133,6 +134,9 @@ const storesStrings = <String, Map<String, String>>{
     'st_step_on_the_way': 'On the way',
     'st_terms_note':
         'By confirming, you agree to our Terms of Service. Our fleet ensures secure transit with 2026 standard infrastructure.',
+    'st_terms_before': 'By confirming, you agree to our ',
+    'st_terms_link': 'Terms of Service',
+    'st_terms_after': '. Our fleet ensures secure transit with 2026 standard infrastructure.',
     'st_to_pay': 'To pay',
     'st_total_paid': 'Total paid',
     'st_track_delivery': 'Track Delivery',
@@ -231,6 +235,7 @@ const storesStrings = <String, Map<String, String>>{
     'st_closed': 'Fermé',
     'st_continue': 'Continuer',
     'st_deliver_to': 'Livrer à',
+    'st_pickup_colon': 'Collecte :',
     'st_deliver_to_colon': 'Livrer à :',
     'st_express': 'Express',
     'st_filter': 'Filtrer',
@@ -301,7 +306,7 @@ const storesStrings = <String, Map<String, String>>{
     'st_order_status': 'Statut de la commande',
     'st_otp_copied': 'Code copié',
     'st_pin_after_booking':
-        "Après la réservation, votre code de livraison s'affiche sur l'écran de suivi. Communiquez-le au destinataire : le livreur le demande à la remise.",
+        "Si votre livraison demande un code, il s'affiche sur l'écran de suivi après la réservation. Communiquez-le au destinataire : le livreur le demande à la remise.",
     'st_otp_share_hint':
         'Partagez ce code à 6 chiffres avec le destinataire par appel ou message pour une remise sécurisée.',
     'st_otp_verification': 'Vérification du code',
@@ -360,6 +365,9 @@ const storesStrings = <String, Map<String, String>>{
     'st_step_on_the_way': 'En route',
     'st_terms_note':
         'En confirmant, vous acceptez nos conditions d’utilisation. Notre flotte assure un transport sécurisé selon les normes d’infrastructure 2026.',
+    'st_terms_before': 'En confirmant, vous acceptez nos ',
+    'st_terms_link': 'conditions d’utilisation',
+    'st_terms_after': '. Notre flotte assure un transport sécurisé selon les normes d’infrastructure 2026.',
     'st_to_pay': 'À payer',
     'st_total_paid': 'Total payé',
     'st_track_delivery': 'Suivre la livraison',
@@ -458,6 +466,7 @@ const storesStrings = <String, Map<String, String>>{
     'st_closed': 'مغلق',
     'st_continue': 'متابعة',
     'st_deliver_to': 'التوصيل إلى',
+    'st_pickup_colon': 'الاستلام:',
     'st_deliver_to_colon': 'التوصيل إلى:',
     'st_express': 'سريع',
     'st_filter': 'تصفية',
@@ -524,7 +533,7 @@ const storesStrings = <String, Map<String, String>>{
     'st_order_status': 'حالة الطلب',
     'st_otp_copied': 'تم نسخ الرمز',
     'st_pin_after_booking':
-        'بعد الحجز، يظهر رمز التسليم في شاشة التتبع. شاركه مع المستلم: سيطلبه السائق عند التسليم.',
+        'إذا كان التوصيل يتطلب رمزًا، فسيظهر في شاشة التتبع بعد الحجز. شاركه مع المستلم: سيطلبه السائق عند التسليم.',
     'st_otp_share_hint':
         'شارك هذا الرمز المكوّن من 6 أرقام مع المستلم عبر مكالمة أو رسالة لضمان تسليم آمن.',
     'st_otp_verification': 'رمز التحقق',
@@ -580,6 +589,9 @@ const storesStrings = <String, Map<String, String>>{
     'st_step_on_the_way': 'في الطريق',
     'st_terms_note':
         'بتأكيدك للطلب، فإنك توافق على شروط الخدمة. يضمن أسطولنا نقلًا آمنًا وفق معايير البنية التحتية لعام 2026.',
+    'st_terms_before': 'بتأكيدك للطلب، فإنك توافق على ',
+    'st_terms_link': 'شروط الخدمة',
+    'st_terms_after': '. يضمن أسطولنا نقلًا آمنًا وفق معايير البنية التحتية لعام 2026.',
     'st_to_pay': 'المبلغ المطلوب',
     'st_total_paid': 'إجمالي المدفوع',
     'st_track_delivery': 'تتبع التوصيل',

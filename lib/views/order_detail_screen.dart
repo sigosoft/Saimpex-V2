@@ -7,6 +7,7 @@ import 'track_order_screen.dart';
 import '../widgets/app_back_button.dart';
 import '../widgets/cancel_order_bottom_sheet.dart';
 import '../widgets/cancel_reason_note.dart';
+import '../utils/order_status_label.dart';
 import 'widgets/scheduled_for_banner.dart';
 
 import '../utils/app_fonts.dart';
@@ -40,9 +41,9 @@ class OrderDetailScreen extends StatelessWidget {
     final status = int.tryParse('${detail['status'] ?? ''}');
     final isCancelled = status == 10;
     final isFinished = status == 9 || isCancelled;
-    // The backend refuses a cancel once the driver has picked the order up
-    // (status 7 or later), so the button is hidden from that point.
-    final canCancel = status == null || status < 7;
+    // The backend refuses a cancel from status 3 (preparing) on, so the
+    // button is hidden from then (BUG-027).
+    final canCancel = isOrderCancellable(status);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -685,9 +686,10 @@ class OrderDetailScreen extends StatelessWidget {
       tracking.timeOf(3).isNotEmpty ? tracking.timeOf(3) : tracking.timeOf(2),
       pickup
           ? tracking.timeOf(4)
-          : (tracking.timeOf(7).isNotEmpty
-                ? tracking.timeOf(7)
-                : tracking.timeOf(8)),
+          // When the driver started the delivery (8); picked up (7) until then.
+          : (tracking.timeOf(8).isNotEmpty
+                ? tracking.timeOf(8)
+                : tracking.timeOf(7)),
       tracking.timeOf(9),
     ];
     final titles = [

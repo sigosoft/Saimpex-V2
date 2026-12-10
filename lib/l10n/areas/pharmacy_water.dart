@@ -274,6 +274,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_new': 'New',
     'pw_call_driver_soon': 'Calling your driver from the app is coming soon',
     'pw_item': 'Item',
+    'pw_delivery_fee': 'Delivery fee',
     'pw_discount': 'Discount',
     'pw_points_short': '@points pts',
     'pw_online': 'Online',
@@ -576,6 +577,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_call_driver_soon':
         'L\'appel du livreur depuis l\'application sera bientôt disponible',
     'pw_item': 'Article',
+    'pw_delivery_fee': 'Frais de livraison',
     'pw_discount': 'Remise',
     'pw_points_short': '@points pts',
     'pw_online': 'En ligne',
@@ -863,6 +865,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_new': 'جديد',
     'pw_call_driver_soon': 'ستتوفر قريبًا ميزة الاتصال بالسائق من التطبيق',
     'pw_item': 'منتج',
+    'pw_delivery_fee': 'رسوم التوصيل',
     'pw_discount': 'الخصم',
     'pw_points_short': '@points نقطة',
     'pw_online': 'عبر الإنترنت',

@@ -8,6 +8,7 @@ import 'service_cancelled_card.dart';
 import 'service_pay_now_card.dart';
 import '../../utils/store_labels.dart';
 import '../../utils/toast_helper.dart';
+import '../../widgets/reschedule_booking.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
 import '../help_support_screen.dart';
 
@@ -1200,6 +1201,15 @@ class _LaundryBookingDetailScreenState
                     ),
                   ),
                 ),
+              ),
+            ),
+            if (_canCancel) const SizedBox(width: 12),
+          ],
+          if (_detail?.canReschedule ?? booking['canReschedule'] == true) ...[
+            Expanded(
+              child: RescheduleBookingButton(
+                apiOrderId: booking['apiOrderId'] as int?,
+                onDone: () => Navigator.of(context).pop(true),
               ),
             ),
             if (_canCancel) const SizedBox(width: 12),

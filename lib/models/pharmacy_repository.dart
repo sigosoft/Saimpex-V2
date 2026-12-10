@@ -564,6 +564,34 @@ class PharmacyRepository {
     return data;
   }
 
+  /// What paying the quote would cost (delivery fee, tax, discounts, total),
+  /// without paying: prescription/{id}/payPreview.
+  Future<Map<String, dynamic>> payPreview({
+    required int prescriptionId,
+    required bool selfPickup,
+    required double latitude,
+    required double longitude,
+    required String location,
+    required String language,
+    String couponCode = '',
+  }) async {
+    final envelope = await _send(
+      () => _client.dio.post(
+        ApiConstants.prescriptionPayPreview(prescriptionId),
+        data: {
+          'is_self_pickup': selfPickup ? '1' : '0',
+          'lat': latitude.toString(),
+          'long': longitude.toString(),
+          'location': location,
+          if (couponCode.isNotEmpty) 'coupon_code': couponCode,
+        },
+        options: Options(contentType: Headers.jsonContentType),
+      ),
+      language,
+    );
+    return asJsonMap(envelope.data) ?? <String, dynamic>{};
+  }
+
   Future<String> acceptPrescription({
     required int prescriptionId,
     required String language,
@@ -773,7 +801,7 @@ class PharmacyRepository {
               'reviewed',
               'quoted',
             }.contains(rxStatus)
-          : !cancelled && !delivered,
+          : !cancelled && !delivered && isOrderCancellable(item['status']),
       'orderId': orderId,
       'numericOrderId': _asInt(item['order_id'] ?? item['id']),
       'vendorId': _asInt(item['vendor_id']),
@@ -1066,7 +1094,9 @@ class PharmacyRepository {
     if (number == null) {
       final text = '${value ?? ''}'.trim();
       if (text.isEmpty) return '';
-      return text.toUpperCase().contains('MRU') ? localizeMru(text) : mruAmount(text);
+      return text.toUpperCase().contains('MRU')
+          ? localizeMru(text)
+          : mruAmount(text);
     }
     final text = number == number.roundToDouble()
         ? number.toInt().toString()

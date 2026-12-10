@@ -6,6 +6,7 @@ import '../../models/courier_repository.dart';
 import '../../utils/api_language.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/app_back_button.dart';
+import '../terms_conditions_screen.dart';
 import '../widgets/country_code_picker.dart';
 
 import 'courier_review_booking_screen.dart';
@@ -822,23 +823,31 @@ class _CourierDeliveryDetailsScreenState
             ),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Text(
-                'st_view_policy'.tr,
-                style: AppFonts.outfit(
-                  color: const Color(0xFFFF5216),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+          // M01: no separate courier policy exists yet, so the link opens the
+          // Terms & Conditions page.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Get.to(
+              () => const TermsConditionsScreen(isTermsAndConditions: true),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  'st_view_policy'.tr,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFFFF5216),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFFFF5216),
-                size: 18,
-              ),
-            ],
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFFFF5216),
+                  size: 18,
+                ),
+              ],
+            ),
           ),
         ],
       ),

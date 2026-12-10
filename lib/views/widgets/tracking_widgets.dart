@@ -102,8 +102,9 @@ class TrackingSummary extends StatelessWidget {
         const SizedBox(height: 16),
         if (!data.isCancelled) _progress(data),
         // The driver asks for this code at the door (their app says it is
-        // "under Track Order"); not needed once the order is finished.
-        if (data.deliveryPin.isNotEmpty && !data.isFinished) ...[
+        // "under Track Order"); not needed once the order is finished. Orders
+        // placed while Admin had the PIN off have none: no card at all.
+        if (data.showsDeliveryPin && !data.isFinished) ...[
           const SizedBox(height: 16),
           _pinCard(data.deliveryPin),
         ],
@@ -161,7 +162,8 @@ class TrackingSummary extends StatelessWidget {
               stage >= 2,
               Icons.delivery_dining_rounded,
               'core_tracking_on_the_way'.tr,
-              data.timeOf(7),
+              // When the driver started the delivery (8); picked up (7) until then.
+              data.timeOf(8).isNotEmpty ? data.timeOf(8) : data.timeOf(7),
             ),
             _node(
               stage >= 3,

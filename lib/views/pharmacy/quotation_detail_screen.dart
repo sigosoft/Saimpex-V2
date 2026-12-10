@@ -235,6 +235,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         () => PrescriptionCheckoutScreen(
           pharmacyName: _pharmacyName,
           quoteAmount: _quoteAmount,
+          prescriptionId: id,
         ),
       );
       if (choice == null || !mounted) return;
