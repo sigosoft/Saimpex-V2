@@ -49,7 +49,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | 16 Grocery category tiles | Final grocery category list and approach (#15, #16). |
 | R3-BUG-014 / R2-BUG-058 Prescription quote totals | A dev pharmacy vendor login. |
 | BUG-085 Prescription in My Orders > All | Same: a quoted prescription. |
-| BUG-101 Gas tile on Home | Decision: Gas is on and reachable under Services; Admin can't move it to Home. Home tile only if wanted (app change). |
+| BUG-101 Gas tile on Home | Deferred (owner, 10 Dec): Home tile to be built later. Gas is reachable under Services meanwhile. |
 | M01 Courier policy link | Decision: where the link should show and whether a policy text exists. |
 | BUG-036 / BUG-057 "% OFF" badge | Decision: should it read "Up to X% OFF"? |
 | BUG-091 Express laundry turnaround | Decision on the rule. |
