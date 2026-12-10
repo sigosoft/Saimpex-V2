@@ -17,6 +17,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_account_about_us': 'About Us',
     'core_account_app_preferences': 'App Preferences',
     'core_account_check_update': 'Check for update',
+    'core_account_up_to_date': 'You are on the latest version',
+    'core_account_update_failed': 'Could not check for updates. Try again.',
     'core_account_delete_account': 'Delete Account',
     'core_account_delete_confirm':
         'Are you sure you want to delete your account?',
@@ -541,6 +543,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_account_about_us': 'À propos',
     'core_account_app_preferences': 'Préférences de l\'application',
     'core_account_check_update': 'Rechercher une mise à jour',
+    'core_account_up_to_date': 'Vous avez la dernière version',
+    'core_account_update_failed': 'Impossible de vérifier les mises à jour. Réessayez.',
     'core_account_delete_account': 'Supprimer le compte',
     'core_account_delete_confirm':
         'Voulez-vous vraiment supprimer votre compte ?',
@@ -1090,6 +1094,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_account_about_us': 'من نحن',
     'core_account_app_preferences': 'تفضيلات التطبيق',
     'core_account_check_update': 'البحث عن تحديث',
+    'core_account_up_to_date': 'أنت تستخدم أحدث إصدار',
+    'core_account_update_failed': 'تعذّر البحث عن تحديث. حاول مرة أخرى.',
     'core_account_delete_account': 'حذف الحساب',
     'core_account_delete_confirm': 'هل أنت متأكد أنك تريد حذف حسابك؟',
     'core_account_help_support': 'المساعدة والدعم',

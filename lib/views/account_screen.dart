@@ -7,6 +7,7 @@ import '../constants/text_styles.dart';
 import '../controllers/home_controller.dart';
 import '../core/network/api_exception.dart';
 import '../core/push/push_notifications.dart';
+import '../core/update/app_update.dart';
 import '../core/storage/session_store.dart';
 import '../models/auth_repository.dart';
 import '../models/profile_repository.dart';
@@ -216,6 +217,18 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  /// Profile → "Check for update": opens the Update screen when a newer
+  /// version is set in Admin, otherwise says so.
+  Future<void> _checkForUpdate() async {
+    final result = await AppUpdate.checkManually();
+    if (result == true) return;
+    if (result == false) {
+      ToastHelper.show('core_account_up_to_date'.tr);
+    } else {
+      ToastHelper.showError('core_account_update_failed'.tr);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -238,7 +251,8 @@ class _AccountScreenState extends State<AccountScreen> {
                   Expanded(
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 120),
+                      // Bottom space keeps the version line clear of the floating nav bar.
+                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 180),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -276,12 +290,22 @@ class _AccountScreenState extends State<AccountScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
-                                  'core_account_check_update'.tr,
-                                  style: AppFonts.outfit(
-                                    color: const Color(0xFFA59A94),
-                                    fontSize: 12,
-                                    decoration: TextDecoration.underline,
+                                InkWell(
+                                  onTap: _checkForUpdate,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 10,
+                                    ),
+                                    child: Text(
+                                      'core_account_check_update'.tr,
+                                      style: AppFonts.outfit(
+                                        color: const Color(0xFFFF5216),
+                                        fontSize: 12,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],

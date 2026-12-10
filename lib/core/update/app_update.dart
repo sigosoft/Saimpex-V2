@@ -80,6 +80,32 @@ class AppUpdate {
     }
   }
 
+  /// Manual check from Profile. Returns true when the Update screen was
+  /// shown, false when the app is up to date, null when the check failed.
+  static Future<bool?> checkManually() async {
+    if (kIsWeb || !Get.isRegistered<DioClient>()) return null;
+    try {
+      final settings = await _settings();
+      if (settings == null) return null;
+      final prefix = Platform.isIOS ? 'app_store' : 'play_store';
+      final latest = '${settings['${prefix}_version'] ?? ''}'.trim();
+      final force = '${settings['${prefix}_update'] ?? 0}' == '1';
+      final link = '${settings['${prefix}_link'] ?? ''}'.trim();
+      final current = (await PackageInfo.fromPlatform()).version;
+      if (latest.isEmpty || !isNewer(latest, current)) return false;
+      final screen = UpdateRequiredScreen(force: force, storeLink: link);
+      if (force) {
+        Get.offAll(() => screen);
+      } else {
+        Get.to(() => screen);
+      }
+      return true;
+    } catch (error) {
+      debugPrint('Manual update check failed: $error');
+      return null;
+    }
+  }
+
   /// True when [latest] (e.g. "2.1") is higher than [current] (e.g. "2.0.3").
   static bool isNewer(String latest, String current) {
     List<int> parts(String v) =>
