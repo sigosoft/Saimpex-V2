@@ -26,7 +26,7 @@ The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 9
 
 | Task | Where it stands |
 |---|---|
-| R2-BUG-030 Local store categories | Grocery category filter works (BOISSONS shows 1 store). Local Stores tiles come from the server and tapping reloads the list, but on dev every local store sells in every category so the list never changes. Needs dev data: a store in one category only. No app change needed. |
+| R2-BUG-030 Local store categories | Closed 11 Dec: phone-checked after dev data change (Test Local Store sells Phones & Accessories only): Phones shows 4 stores, Stationery 3. |
 | M01 courier policy link | The link is in `CourierDeliveryDetailsScreen` (opens Terms & Conditions) but nothing in the app opens that screen, so customers can't reach it. Needs a decision where the link should show / whether a courier policy text exists. |
 | [URGENT] Delivery charge on the restaurant list | Works (store lists show "50 MRU"); waits only for the client's OK on the look. |
 | BUG-012 Pushes for a customer cancel | Customer "Order Cancelled" notification verified; the vendor push was not (needs a vendor device/login). |
