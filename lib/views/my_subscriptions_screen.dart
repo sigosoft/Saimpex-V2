@@ -99,7 +99,10 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
     return text.isEmpty ? '—' : text;
   }
 
-  bool _isActiveState(String state) => state == 'active' || state == 'new';
+  // new = waiting for the supplier; pending_payment = online payment not
+  // finished. Both are live, so they stay under Active.
+  bool _isActiveState(String state) =>
+      state == 'active' || state == 'new' || state == 'pending_payment';
 
   Future<void> _changeSubscription(
     Map<String, dynamic> item,
@@ -434,13 +437,13 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
   // API's English label, so the text stayed English and "New" had no colour).
   Color _statusBg(String state) {
     switch (state) {
-      case 'new':
       case 'active':
         return const Color(0xFFE8F5E9);
       case 'cancelled':
         return const Color(0xFFFFEAEA);
       case 'expired':
         return const Color(0xFFBDB8B3);
+      case 'new':
       case 'paused':
       case 'pending_payment':
         return const Color(0xFFFFF4CC);
@@ -451,13 +454,13 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
 
   Color _statusColor(String state) {
     switch (state) {
-      case 'new':
       case 'active':
         return const Color(0xFF2E7D32);
       case 'cancelled':
         return const Color(0xFFD32F2F);
       case 'expired':
         return const Color(0xFF5A5A5A);
+      case 'new':
       case 'paused':
       case 'pending_payment':
         return const Color(0xFFFF9800);
@@ -467,7 +470,8 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
   }
 
   static String _stateLabel(String state) => switch (state) {
-    'new' || 'active' => 'core_subscriptions_state_active'.tr,
+    'new' => 'core_subscriptions_state_new'.tr,
+    'active' => 'core_subscriptions_state_active'.tr,
     'paused' => 'core_subscriptions_state_paused'.tr,
     'cancelled' => 'core_subscriptions_state_cancelled'.tr,
     'expired' => 'core_subscriptions_state_expired'.tr,
@@ -554,25 +558,29 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
                     onTap: busy ? () {} : () => _confirmCancel(item),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildGradientButton(
-                    icon: Icons.pause_rounded,
-                    label: busy
-                        ? 'core_subscriptions_please_wait'.tr
-                        : 'core_subscriptions_pause'.tr,
-                    onTap: busy
-                        ? () {}
-                        : () => _changeSubscription(
-                            item,
-                            (repo, id) => repo.pauseSubscription(
-                              subscriptionId: id,
-                              language: apiLanguageCode(),
+                // Only an accepted subscription can be paused (the API refuses
+                // the others).
+                if (item['state'] == 'active') ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildGradientButton(
+                      icon: Icons.pause_rounded,
+                      label: busy
+                          ? 'core_subscriptions_please_wait'.tr
+                          : 'core_subscriptions_pause'.tr,
+                      onTap: busy
+                          ? () {}
+                          : () => _changeSubscription(
+                              item,
+                              (repo, id) => repo.pauseSubscription(
+                                subscriptionId: id,
+                                language: apiLanguageCode(),
+                              ),
                             ),
-                          ),
-                    pill: true,
+                      pill: true,
+                    ),
                   ),
-                ),
+                ],
               ],
             )
           else

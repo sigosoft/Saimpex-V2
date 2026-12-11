@@ -1079,3 +1079,17 @@ Reported as "water subscription screens are missing". The screens existed (Figma
   - `test/test_report_4nov_test.dart` calls the removed `SelectLocationController.isInServiceCountry`.
   - `test/iso_time_test.dart` fails twice since the switch to Mauritania time.
   - Release builds on this 8 GB machine need a lower Gradle heap: `-Xmx8G` in `android/gradle.properties` crashed the daemon. Built locally with `-Xmx3G`, not committed.
+- **Backend follow-up (11 Dec):** backend PR praveensigo/saimpex-backend-new#320 (not merged or deployed yet) fixes #318 points 1, 2 and 4:
+  - The delivery job stops at the end date.
+  - The customer API returns `expired`.
+  - New `POST water/subscription/pay` to retry an online payment.
+  - Pause, resume and cancel check the current status.
+
+  `new` means the supplier hasn't accepted yet, which is why the next delivery date never moved (not a bug). The app now:
+  - labels `new` "Awaiting confirmation" (amber), in EN/FR/AR;
+  - shows only Cancel on it (the API refuses to pause it);
+  - keeps `pending_payment` under Active with Cancel.
+
+  Still to do once #320 is on dev:
+  - a "Pay now" button on `pending_payment` that calls `water/subscription/pay` and opens `payment_url`, like checkout;
+  - the app can drop its own expiry check, though keeping it is harmless.
