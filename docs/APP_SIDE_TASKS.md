@@ -28,6 +28,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | 10 Voice notes in the support chat | Both directions pass on dev (customer ↔ admin, played on the phone and in admin). Admin mic icon fixed (admin PR #98, deployed 11 Dec). Closed in Asana. |
 | BUG-062 Express tile listed a test store | 11 Dec: blocked pharmacy "test" (id 35) in dev Admin; Express screen checked on the phone, no test store. Closed in Asana. |
 | BUG-079 Restaurant page header showed a grey placeholder | App bug, not data: customer/restaurant/details sends no image, so the header got an empty string and never fell back to the card's photo. Fixed in restaurant_details_screen.dart; phone-checked 11 Dec (Le Méchoui du Ksar shows its cover). Closed in Asana. |
+| BUG-099 Water: 0.5 L dearer than 1.5 L | Prices were right (0.5 L x 12 = 6 L for 110 MRU, 1.5 L x 6 = 9 L for 90 MRU); the supplier page cut the name before the pack size. Names now wrap to two lines (cards slightly taller). Phone-checked 11 Dec. Closed in Asana. |
 
 ## Not completed
 
@@ -56,4 +57,4 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | BUG-036 / BUG-057 "% OFF" badge | Decision: should it read "Up to X% OFF"? |
 | BUG-091 Express laundry turnaround | Decision on the rule. |
 | CAD 003, CAD 018, CAD 021, home placeholder/tiles/icons, R2-BUG-051, R2-BUG-047 | Details or a decision. |
-| BUG-099, CAD 017, R2-BUG-063, R2-BUG-039 | Admin / dev data, not app code. |
+| CAD 017, R2-BUG-063, R2-BUG-039 | Admin / dev data, not app code. |
