@@ -10,9 +10,9 @@ void main() {
     expect(readableDay('11-Dec-2026', now: now), 'svc_tomorrow');
     expect(
       readableDay('2026-11-06 08:00:00', now: now),
-      '06 svc_month_11‎ 2026',
+      '06 svc_month_11 \u200E2026',
     );
-    expect(readableDay('06-Nov-2026', now: now), '06 svc_month_11‎ 2026');
+    expect(readableDay('06-Nov-2026', now: now), '06 svc_month_11 \u200E2026');
     expect(readableDay('', now: now), '');
     expect(readableDay(null, now: now), '');
     expect(readableDay('soon', now: now), 'soon');

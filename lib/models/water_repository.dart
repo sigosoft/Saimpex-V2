@@ -335,7 +335,8 @@ class WaterRepository {
     // date; Figma shows it as Expired with "Renew Plan".
     final ends = DateTime.tryParse(text(item['ends_at']));
     final today = DateTime.now();
-    if ((status == 'new' || status == 'active') &&
+    // Same rule as the backend (#320): paused and unpaid ones end too.
+    if (const {'new', 'active', 'paused', 'pending_payment'}.contains(status) &&
         ends != null &&
         DateTime(
           ends.year,
@@ -346,7 +347,12 @@ class WaterRepository {
     }
     final bottles = _asInt(item['bottles_per_delivery']);
     final slot = '${item['delivery_slot'] ?? ''}'.trim();
-    final frequency = '${item['frequency_label'] ?? ''}'.trim();
+    // The API's frequency_label is English only; translate the known keys.
+    final frequencyKey = text(item['frequency_key']).toLowerCase();
+    final frequency =
+        const {'daily', 'weekly', 'biweekly', 'monthly'}.contains(frequencyKey)
+        ? 'pw_type_$frequencyKey'.tr
+        : text(item['frequency_label']);
     return {
       'id': _asInt(item['subscription_id']),
       'state': status,

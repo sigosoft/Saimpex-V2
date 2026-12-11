@@ -69,8 +69,11 @@ String readableDay(Object? raw, {DateTime? now}) {
   ).difference(DateTime(today.year, today.month, today.day)).inDays;
   if (diff == 0) return 'svc_today'.tr;
   if (diff == 1) return 'svc_tomorrow'.tr;
-  final month = 'svc_month_${time.month}'.tr + String.fromCharCode(0x200E);
-  return '${time.day.toString().padLeft(2, '0')} $month ${time.year}';
+  // The left-to-right mark goes before the year, after the space: after the
+  // month it joined the space to the year and Arabic showed "ديسمبر2026".
+  final month = 'svc_month_${time.month}'.tr;
+  final lrm = String.fromCharCode(0x200E);
+  return '${time.day.toString().padLeft(2, '0')} $month $lrm${time.year}';
 }
 
 /// "06-Nov-2026" (the subscriptions' start_date / end_date) as a date.
