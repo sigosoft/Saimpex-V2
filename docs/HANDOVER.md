@@ -1052,3 +1052,8 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - Patches download in the background on launch and apply on the next start (`auto_update` default).
 - Published to Shorebird 3 Dec, 09:38 (release id 1037058, android active). Not yet uploaded to Play.
 - **Patch tested end to end (3 Dec):** patch 1 (Profile version line "V2.0.0 · patch test") published to the **staging** track only, installed on the vivo with `shorebird preview --release-version=2.0.0+14 --track=staging --ks=<V1 keystore> --ks-key-alias=myflutterkey --ks-pass=file:… --ks-key-pass=file:…` (without `--ks` the APK is unsigned and Android refuses it). The app downloaded patch 1 (219 KB) on the first start and ran it on the next start; the line changed with no reinstall. Stable has no patch; the test text is not in the code. Note: `shorebird patch` takes the Flutter version from the release, it has no `--flutter-version` option.
+
+### Dish note to the restaurant (BUG-002, backend #192), 4 Dec (`fix/item-note-to-cart`) ✅ code, 🟡 needs dev deploy
+- The food customise sheet sends the "Add remarks" text, plus the quantity remark if any (joined with " · "), as `item_note` on `customer/catalog/cart/add` (trimmed, at most 500). Files: `lib/models/cart_repository.dart`, `lib/views/widgets/food_customize_sheet.dart`, `lib/views/restaurant_details_screen.dart`.
+- The backend saves it per cart line and order line, and returns it to the Kitchen app and the vendor app (backend PR #250, merged into `main`).
+- **Checked on the phone (dev, 4 Dec):** the request carries `item_note` and returns 200. Dev does not run #250 yet, so the note is not stored there. It still reaches the restaurant as the order note: the existing copy of dish notes into `notes` is unchanged.
