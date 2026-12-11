@@ -10,6 +10,7 @@ import '../../widgets/app_back_button.dart';
 import 'water_subscription_cart_screen.dart';
 
 import '../../utils/app_fonts.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 class WaterProductSubscriptionScreen extends StatefulWidget {
   final Map<String, dynamic> product;
   final Map<String, dynamic>? supplier;
@@ -60,7 +61,7 @@ class _WaterProductSubscriptionScreenState
   @override
   void initState() {
     super.initState();
-    final today = DateTime.now();
+    final today = mauritaniaNow();
     startDate = DateTime(today.year, today.month, today.day + 1);
     endDate = startDate.add(const Duration(days: 30));
     _loadPlans();
@@ -219,7 +220,7 @@ class _WaterProductSubscriptionScreenState
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: isStart ? DateTime.now() : startDate,
+      firstDate: isStart ? mauritaniaToday() : startDate,
       lastDate: DateTime(2030),
       builder: (context, child) {
         return Theme(
