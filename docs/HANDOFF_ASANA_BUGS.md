@@ -69,7 +69,7 @@ The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 9
 
 ### Data / admin, not app code
 
-R2-BUG-039 (admin panel booking IDs: fix in admin PR #99, waiting for merge and deploy), R2-BUG-044 (needs the server status values).
+R2-BUG-044 (needs the server status values).
 
 ### Owner decisions already made (don't ask again)
 
