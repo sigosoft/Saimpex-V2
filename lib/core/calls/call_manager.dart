@@ -193,6 +193,8 @@ class CallManager extends GetxController {
   Future<void> declineFromSystem(CallKitParams params) async {
     final callId = int.tryParse('${params.extra?['call_id'] ?? ''}');
     if (callId == null) return;
+    // Ring closed by a call_update (answered on another phone, cancelled...).
+    if (await CallSystem.isOver(params.id)) return;
     await _quiet(() => _repo.reject(callId));
   }
 
@@ -205,12 +207,15 @@ class CallManager extends GetxController {
 
   /// Foreground `call_update` push.
   void onCallUpdate(Map<String, dynamic> data) {
-    unawaited(CallSystem.onUpdate(data));
     final current = call.value;
     final id = int.tryParse('${data['call_id'] ?? ''}');
-    if (current == null || id != current.id || !busy) return;
     final status = '${data['status'] ?? ''}';
-    if (status == 'ringing' || status == 'answered') return;
+    final mine = current != null && id == current.id && busy;
+    final accepting = id != null && id == _acceptingId;
+    // "answered" for the call on this phone: it is ours, keep it.
+    if (status == 'answered' && (mine || accepting)) return;
+    unawaited(CallSystem.onUpdate(data));
+    if (!mine || status == 'ringing' || status == 'answered') return;
     _finish(_statusText(status));
   }
 
@@ -318,6 +323,7 @@ class CallManager extends GetxController {
 
   void _onRemoteJoined() {
     _remoteJoined = true;
+    showScreenIfLive();
     _ringTimer?.cancel();
     _pollTimer?.cancel();
     _stopReconnecting();
@@ -441,6 +447,12 @@ class CallManager extends GetxController {
     _remoteJoined = false;
     _pendingName = '';
     _pendingImage = '';
+  }
+
+  /// Brings the call screen back when a call is live but no screen shows it
+  /// (Accept opened the app and its start-up navigation replaced the screen).
+  void showScreenIfLive() {
+    if (busy && !screenOpen) _openScreen();
   }
 
   void _openScreen() {

@@ -45,6 +45,9 @@ class CallSystem {
   static Future<void> showIncoming(Map<String, dynamic> data) async {
     final uuid = '${data['uuid'] ?? ''}';
     if (uuid.isEmpty) return;
+    // A late ring (slow push, cold start) for a call already answered,
+    // declined or ended elsewhere.
+    if (await isOver(uuid)) return;
     try {
       final active = await FlutterCallkitIncoming.activeCalls();
       if (active.any((c) => c.id == uuid)) return;
@@ -69,27 +72,69 @@ class CallSystem {
         },
       ),
     );
+    // The update may have landed while the ring was being shown.
+    if (await isOver(uuid)) {
+      try {
+        await FlutterCallkitIncoming.endCall(uuid);
+      } catch (_) {}
+    }
   }
 
   /// Push data `call_update`: stop the ringing once the call is no longer
-  /// ringing (cancelled, missed, answered on another device...).
-  ///
-  /// The server sends `answered` to every device of the account, the one that
-  /// accepted included. That one keeps its call; any other phone still
-  /// ringing for it stops, without a missed-call notice.
+  /// ringing (cancelled, missed, declined, answered on another phone of the
+  /// same account). The server also sends it to the phone that acted.
   static Future<void> onUpdate(Map<String, dynamic> data) async {
     final uuid = '${data['uuid'] ?? ''}';
     final status = '${data['status'] ?? ''}';
-    if (uuid.isEmpty || status == 'ringing') return;
+    if (uuid.isEmpty || status.isEmpty || status == 'ringing') return;
+    await _markOver(uuid);
+    if (status == 'answered' && !await _ringingHere(uuid)) return;
+    // endCall closes the ring without a missed-call notification.
     try {
-      if (status == 'answered') {
-        final calls = await FlutterCallkitIncoming.activeCalls();
-        final here = calls.where((c) => c.id == uuid);
-        // Not shown on this phone, or accepted here: nothing to stop.
-        if (here.isEmpty || here.any((c) => c.isAccepted)) return;
-      }
       await FlutterCallkitIncoming.endCall(uuid);
     } catch (_) {}
+  }
+
+  /// True only while this phone still rings for the call. A call this phone
+  /// accepted or placed is marked accepted by the plugin and is never ended
+  /// by another phone's answer.
+  static Future<bool> _ringingHere(String uuid) async {
+    try {
+      final active = await FlutterCallkitIncoming.activeCalls();
+      return active.any((c) => c.id == uuid && !c.isAccepted);
+    } catch (_) {
+      return false; // unsure: never end a call that may be live here
+    }
+  }
+
+  static const _overKey = 'calls_over_uuids';
+
+  /// Calls that stopped ringing, shared with the background isolate, so a
+  /// ring push arriving late is not shown.
+  static Future<void> _markOver(String uuid) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final list = prefs.getStringList(_overKey) ?? <String>[];
+      if (list.contains(uuid)) return;
+      list.add(uuid);
+      await prefs.setStringList(
+        _overKey,
+        list.length > 20 ? list.sublist(list.length - 20) : list,
+      );
+    } catch (_) {}
+  }
+
+  /// True once a call_update ended this call here: its ring was closed by
+  /// the app, so the plugin's Decline event for it is not the user's.
+  static Future<bool> isOver(String uuid) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      return (prefs.getStringList(_overKey) ?? const []).contains(uuid);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Outgoing or accepted call in the system UI (ongoing-call notification /
@@ -157,34 +202,53 @@ class CallSystem {
   /// An accepted call left in the system UI (Accept tapped while the app was
   /// closed, which launched it): join it now.
   ///
-  /// The system list can also hold an old accepted call (the app was killed
-  /// or updated mid-call). Joining that one only flashed "Call ended", so the
-  /// server is asked first and a call that is no longer ringing is cleared
-  /// quietly.
+  /// Only a call the server still has ringing is joined. An accepted entry
+  /// can be left over from an earlier call (app closed mid-call); joining it
+  /// would block the real Accept, which the app then refuses as "busy". Only
+  /// an entry the server has finished is closed: "answered" is usually the
+  /// call this very Accept is joining.
   static Future<void> resumeAcceptedCall() async {
+    // A call already live (Accept reached the app first): show its screen.
+    CallManager.to.showScreenIfLive();
     try {
       final calls = await FlutterCallkitIncoming.activeCalls();
-      for (final c in calls.where((c) => c.isAccepted)) {
-        final callId = int.tryParse('${c.extra?['call_id'] ?? ''}');
-        if (callId == null || !await _stillRinging(callId)) {
-          await end(c.id);
-          continue;
+      for (final c in calls) {
+        if (!c.isAccepted) continue;
+        // Accept already reached the app (event path): that call is ours.
+        if (CallManager.to.busy) return CallManager.to.showScreenIfLive();
+        final status = await _serverStatus(c);
+        if (CallManager.to.busy) {
+          return CallManager.to.showScreenIfLive(); // joined meanwhile
         }
-        await CallManager.to.acceptFromSystem(c);
-        return;
+        if (status == null) continue; // offline: leave it alone
+        if (status == 'ringing') {
+          await CallManager.to.acceptFromSystem(c);
+          return;
+        }
+        // "answered" is the call this Accept is joining (its event is on the
+        // way) or one another phone took: never close it from here.
+        if (status == 'answered') continue;
+        // Over on the server: close the stale entry on this phone only.
+        await _markOver(c.id);
+        if (CallManager.to.busy) return;
+        await end(c.id);
       }
     } catch (_) {}
   }
 
-  /// True when the server still has [callId] waiting for an answer. On a
-  /// network error the call is tried anyway: accepting reports a real end.
-  static Future<bool> _stillRinging(int callId) async {
+  /// The server's status for [c]: "gone" when the server refuses to show it,
+  /// null when it can't be asked. Always asks the server: this phone's
+  /// "over" list also holds calls that were only answered.
+  static Future<String?> _serverStatus(CallKitParams c) async {
+    final callId = int.tryParse('${c.extra?['call_id'] ?? ''}');
+    if (callId == null) return 'gone';
     try {
-      return (await CallRepository.instance.show(callId)).isRinging;
+      final fresh = await CallRepository.instance.show(callId);
+      return fresh.status;
     } on CallApiException {
-      return false;
+      return 'gone';
     } catch (_) {
-      return true;
+      return null;
     }
   }
 
@@ -264,6 +328,8 @@ class CallSystem {
 @pragma('vm:entry-point')
 Future<void> callSystemBackgroundHandler(CallEvent event) async {
   if (event is! CallEventActionCallDecline) return;
+  // Ring closed by a call_update (answered on another phone, cancelled...).
+  if (await CallSystem.isOver(event.callKitParams.id)) return;
   final id = int.tryParse('${event.callKitParams.extra?['call_id'] ?? ''}');
   if (id == null) return;
   try {

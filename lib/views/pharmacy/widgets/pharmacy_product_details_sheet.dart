@@ -93,8 +93,13 @@ void showPharmacyProductDetailsSheet(
                                 ),
                                 child: AspectRatio(
                                   aspectRatio: 16 / 10,
-                                  child: AutoSlideNetworkImages(
-                                    images: foodGalleryImages(food),
+                                  child: ColoredBox(
+                                    color: Colors.white,
+                                    // Whole product photo, not cropped.
+                                    child: AutoSlideNetworkImages(
+                                      images: foodGalleryImages(food),
+                                      fit: BoxFit.contain,
+                                    ),
                                   ),
                                 ),
                               ),
