@@ -368,7 +368,12 @@ class WaterRepository {
       'status': text(item['status_label']),
       'imageUrl':
           ApiConstants.mediaUrl(item['product_image']?.toString()) ?? '',
-      'frequency': slot.isEmpty ? frequency : '$frequency ($slot)',
+      // The slot is isolated left to right: in Arabic "8 - 10 AM" showed as
+      // "(AM 10 - 8".
+      'frequency': slot.isEmpty
+          ? frequency
+          : '$frequency (${String.fromCharCode(0x2066)}$slot'
+                '${String.fromCharCode(0x2069)})',
       // Readable, like Figma ("Tomorrow", "06 Nov 2026"); raw ISO before.
       'nextDelivery': readableDay(item['next_delivery_at']),
       'startDate': readableDay(item['start_date'] ?? item['starts_at']),
