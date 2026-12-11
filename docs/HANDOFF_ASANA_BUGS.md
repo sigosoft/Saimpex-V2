@@ -69,7 +69,7 @@ The phone re-test pass was run on 9 Dec against dev with a demo customer (+222 9
 
 ### Data / admin, not app code
 
-CAD 017 (water description says 19L), R2-BUG-063 (no water plans), HS-14 (test providers visible), R2-BUG-039 (admin panel booking IDs), R2-BUG-044 (needs the server status values).
+R2-BUG-063 (no water plans), HS-14 (test providers visible), R2-BUG-039 (admin panel booking IDs), R2-BUG-044 (needs the server status values).
 
 ### Owner decisions already made (don't ask again)
 
