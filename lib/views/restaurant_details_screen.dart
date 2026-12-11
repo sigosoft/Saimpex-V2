@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/home_controller.dart';
 import '../controllers/select_location_controller.dart';
+import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/dio_client.dart';
 import '../core/storage/session_store.dart';
@@ -159,10 +160,13 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
         : '';
   }
 
+  /// Cover photo for the header. customer/restaurant/details sends no image,
+  /// so its parsed 'image' is an empty string: fall back to the image of the
+  /// card that opened this page instead of showing the placeholder.
   String? get _restaurantImage {
-    final img = _restaurantDetails?['image'] ?? widget.restaurant['image'];
-    if (img != null && img.toString().trim().isNotEmpty) {
-      return img.toString().trim();
+    for (final img in [_restaurantDetails?['image'], widget.restaurant['image']]) {
+      final value = img?.toString().trim() ?? '';
+      if (value.isNotEmpty) return ApiConstants.mediaUrl(value);
     }
     return null;
   }
