@@ -10,6 +10,7 @@ import '../../widgets/app_back_button.dart';
 import 'water_subscription_cart_screen.dart';
 
 import '../../utils/app_fonts.dart';
+
 class WaterProductSubscriptionScreen extends StatefulWidget {
   final Map<String, dynamic> product;
   final Map<String, dynamic>? supplier;
@@ -40,7 +41,30 @@ class _WaterProductSubscriptionScreenState
   bool _plansLoading = true;
   String? _plansError;
 
-  final subscriptionTypes = ['Daily', 'Weekly', 'Custom'];
+  static const _typeNames = {
+    'daily': 'Daily',
+    'weekly': 'Weekly',
+    'custom': 'Custom',
+  };
+
+  /// This product's plans (all of the supplier's when the product is
+  /// unknown).
+  Iterable<Map<String, dynamic>> get _productPlans => _productId > 0
+      ? _plans.where((plan) => plan['productId'] == _productId)
+      : _plans;
+
+  /// The subscription types the supplier offers (water/plans →
+  /// subscription_types), in Figma's order; all three until plans load.
+  List<String> get subscriptionTypes {
+    final keys = <String>{
+      for (final plan in _productPlans)
+        ...((plan['subscriptionTypes'] as List?) ?? const []).cast<String>(),
+    };
+    return [
+      for (final key in const ['daily', 'weekly', 'custom'])
+        if (keys.isEmpty || keys.contains(key)) _typeNames[key]!,
+    ];
+  }
 
   // Display text for the internal type and duration values above and below.
   static const _labelKeys = {
@@ -93,6 +117,17 @@ class _WaterProductSubscriptionScreenState
         _plans = plans;
         _plansLoading = false;
         _plansError = plans.isEmpty ? 'pw_no_subscription_plans'.tr : null;
+        // Open on the first type that has a plan for this product (it
+        // opened on Daily and said "no daily plan" when only weekly and
+        // monthly plans exist), and on the supplier's first delivery slot.
+        final types = subscriptionTypes;
+        selectedTypeIndex = 0;
+        for (var i = 0; i < types.length; i++) {
+          selectedTypeIndex = i;
+          if (_selectedPlan != null) break;
+        }
+        if (_selectedPlan == null) selectedTypeIndex = 0;
+        selectedSlotIndex = timeSlots.isEmpty ? null : 0;
       });
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -106,11 +141,10 @@ class _WaterProductSubscriptionScreenState
   /// The plan for this product and the chosen type. Custom matches any plan
   /// that isn't daily or weekly (bi-weekly, monthly, every N days).
   Map<String, dynamic>? get _selectedPlan {
-    final type = subscriptionTypes[selectedTypeIndex].toLowerCase();
-    final forProduct = _productId > 0
-        ? _plans.where((plan) => plan['productId'] == _productId)
-        : _plans;
-    for (final plan in forProduct) {
+    final types = subscriptionTypes;
+    if (selectedTypeIndex >= types.length) return null;
+    final type = types[selectedTypeIndex].toLowerCase();
+    for (final plan in _productPlans) {
       final key = plan['frequencyKey'];
       final matches = type == 'custom'
           ? key != 'daily' && key != 'weekly'
@@ -121,14 +155,21 @@ class _WaterProductSubscriptionScreenState
   }
 
   final durations = ['1 Week', '2 Weeks', '1 Month', '3 Months', '6 Months'];
-  final timeSlots = [
-    '8–10 AM',
-    '10–12 PM',
-    '12–2 PM',
-    '2–4 PM',
-    '4–6 PM',
-    'Late night',
-  ];
+
+  /// The delivery windows the supplier serves (water/plans →
+  /// delivery_slots), sent back as `delivery_slot`. A fixed list before,
+  /// with a "12–2 PM" the supplier doesn't serve and without "6-8 PM".
+  List<String> get timeSlots {
+    final plan = _selectedPlan;
+    final source = plan == null ? _productPlans : [plan];
+    final slots = <String>[];
+    for (final p in source) {
+      for (final slot in ((p['deliverySlots'] as List?) ?? const [])) {
+        if (!slots.contains('$slot')) slots.add('$slot');
+      }
+    }
+    return slots;
+  }
 
   String get _planPriceText {
     if (_plansLoading) return '…';
@@ -373,7 +414,11 @@ class _WaterProductSubscriptionScreenState
                         final selected = selectedTypeIndex == i;
                         return Expanded(
                           child: GestureDetector(
-                            onTap: () => setState(() => selectedTypeIndex = i),
+                            onTap: () => setState(() {
+                              selectedTypeIndex = i;
+                              // Each plan has its own slots.
+                              selectedSlotIndex = timeSlots.isEmpty ? null : 0;
+                            }),
                             child: Container(
                               height: 40,
                               margin: EdgeInsetsDirectional.only(
@@ -475,14 +520,21 @@ class _WaterProductSubscriptionScreenState
                       );
                       return;
                     }
-                    final slotLabel = selectedSlotIndex == null
-                        ? '8:00 - 10:00 AM'
-                        : (timeSlots[selectedSlotIndex!] == 'Late night'
-                              ? 'Late night'
-                              : timeSlots[selectedSlotIndex!].replaceAll(
-                                  '–',
-                                  ' - ',
-                                ));
+                    // The supplier's own slot text, as water/plans sent it
+                    // (no made-up "8:00 - 10:00 AM" when none is picked).
+                    final slots = timeSlots;
+                    if (slots.isNotEmpty &&
+                        (selectedSlotIndex == null ||
+                            selectedSlotIndex! >= slots.length)) {
+                      showAppToast(
+                        'pw_choose_delivery_slot'.tr,
+                        backgroundColor: const Color(0xFFEF4444),
+                      );
+                      return;
+                    }
+                    final slotLabel = slots.isEmpty
+                        ? ''
+                        : slots[selectedSlotIndex!];
 
                     final storeName =
                         widget.supplier?['title']?.toString() ??
