@@ -32,7 +32,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 
 | # / Task | Done so far | What is left |
 |---|---|---|
-| 10 Voice notes in the support chat | Customer side passed on the phone. Admin code is on both admin `main` and `fix/admin-launch-gaps` (admin PRs #93, #94; checked 10 Dec, locale files valid). | Dev admin site still serves the 2 Nov build: redeploy must actually rebuild `/var/www/saimpex-admin-dev/dist` (Kiran/Praveen), then test admin record/send/play. |
+| 10 Voice notes in the support chat | Customer side passed on the phone. 11 Dec on the real dev admin (dev-admin.saimpexenterprise.com, built 10 Dec): admin plays the customer's voice note (ORD-001438); an admin voice note (test clip, ORD-001736) reaches the customer app and plays. | One real mic recording from admin in a normal Chrome window (the test browser blocks the mic), then close. |
 | 5 Optional delivery code | Delivery PIN card checked in FR and AR (ORD-001745). | Switch off, lockout and legacy orders: needs Admin to turn the PIN off. |
 | 8 Calling rules (in-app Agora calls) | Android tested both ways (7 Dec). Rules match SPX-ADM-02 item 15 (driver: in-app masked call, no chat; vendor: chat only; only SAIMPEX numbers dialled). 10 Dec: a second phone on the same account now stops ringing when the call is answered elsewhere, and an old accepted call no longer replays at launch (PR fix/call-answered-elsewhere). Same fix in the driver app (Saimpex-Delivery #81). | Two-phone test of the stop-ringing fix (needs a second phone). |
 | 13 Delivery charge on the restaurant list | Works: lists and Home cards show "50 MRU". | Client's OK on the look. |
