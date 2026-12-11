@@ -32,6 +32,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | CAD 017 Water description said 19L on a 10L product | The text was the app's old built-in description, no longer used; the sheet shows only the product's own data. The 10L product no longer exists on dev. Phone-checked 11 Dec. Closed in Asana. |
 | R2-BUG-063 Water: recurring / subscription order | Dev now has plans: SUBSCRIBE shows on 19 L Jug with Bottle (Source Tevragh Zeina) and opens the Subscription screen with the weekly plan. Phone-checked 11 Dec (no subscription placed). Closed in Asana. |
 | R2-BUG-039 Bookings: booking ID consistency | Admin bookings lists showed only the numeric id; admin PR #99 shows the order code first (id underneath) and the all-services search finds by code. Checked on dev-admin 11 Dec. Closed in Asana. |
+| R2-BUG-030 Local store / grocery category filter | Tiles come from the server and filter. Dev data changed so it shows: Test Local Store now sells only Phones & Accessories (items 28-32 blocked in Admin). Phone-checked 11 Dec: Phones shows 4 stores, Stationery 3. Closed in Asana. |
 
 ## Not completed
 
@@ -45,7 +46,6 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | 12 Call option on the delivery booking screen | Built (app PR #114, backend #303). Phone-tested 9 Dec: "Call to order" logs a phone order, opens the dialer with the server's dispatcher number, and the order shows "WAITING FOR YOUR CALL". | Admin must set the client's real Nouakchott dispatcher number (dev has +222 00000000), service area and prices. No app change needed. |
 | R2-BUG-044 Orders list status matches tracking | Fixed (PR #131), list reloads after tracking and on resume. | Re-test with a real driver pickup. |
 | BUG-012 Pushes for a customer cancel | Customer push verified. | Vendor push: needs a vendor device or login. |
-| R2-BUG-030 Local store categories | Categories come from the server, filter works. | Dev data: a store in one category only. |
 
 ### Blocked
 
