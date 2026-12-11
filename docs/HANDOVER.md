@@ -1067,7 +1067,16 @@ Reported as "water subscription screens are missing". The screens existed (Figma
   - The Subscription screen opens on Weekly with the supplier's six slots, including 6–8 PM.
   - The cart shows 110 MRU (plan price × 1), wallet.
   - My Subscriptions (new build): the two 5 Nov subscriptions (ended 6 Dec) moved from Active to Inactive with "Started On 06 Nov 2026 · Ended On 06 Dec 2026" and "Renew Plan". The badge then still read "New" (the inactive card passed the API label); fixed after, not re-checked on the phone.
-  - Renew Plan and the badge fix: not seen on the phone (the phone was taken for other work).
+  - **Rechecked 11 Dec** (new build, English, French and Arabic):
+    - The Expired badge, Started/Ended On dates and Renew Plan show correctly.
+    - Renew Plan opens that product's subscription screen.
+    - A subscription still waiting for the supplier (Aqua Ksar) shows "Awaiting confirmation" with only Cancel.
+    - Fixed during this check, all in Arabic:
+      - The dates read "06 ديسمبر2026".
+      - "Weekly" and "Monthly" stayed English.
+      - The slot read "(AM 10 - 8".
+      - A paused subscription past its end date stayed Paused.
+    - The phone is set back to English.
   - Stopped before Pay: a test subscription would spend the account's dev wallet. Success after payment not seen.
 - **Backend / data gaps** (issue praveensigo/saimpex-backend-new#318):
   1. `next_delivery_at` is never moved forward: subscriptions from 5 Nov still say 6 Nov.
