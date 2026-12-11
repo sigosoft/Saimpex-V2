@@ -25,6 +25,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | Product photo cut off in the item sheet (grocery, pharmacy) | PR #144: the sheet shows the whole photo instead of a crop. Passed on the phone 10 Dec (COCA COLA 33CL, SAIMPEX ZOUERATT). Store item cards keep the photo filling the card, by the owner's choice (whole-photo cards tried in PR #146, then reverted). |
 | Product image search with Claude | Built (backend proxies Claude; every camera icon uses it). Phone-tested on every screen 5 Dec. Closed in Asana 10 Dec. |
 | HS-14 Test service providers visible | 10 Dec: blocked Test Laundry, Test Car Wash, Test Home Cleaning, Home service1 in dev Admin; laundry list checked on the phone. Closed in Asana. |
+| 10 Voice notes in the support chat | Both directions pass on dev (customer ↔ admin, played on the phone and in admin). Admin mic icon fixed (admin PR #98, deployed 11 Dec). Closed in Asana. |
 
 ## Not completed
 
@@ -32,7 +33,6 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 
 | # / Task | Done so far | What is left |
 |---|---|---|
-| 10 Voice notes in the support chat | Customer side passed on the phone. 11 Dec on the real dev admin (dev-admin.saimpexenterprise.com, built 10 Dec): admin plays the customer's voice note (ORD-001438); an admin voice note (test clip, ORD-001736) reaches the customer app and plays. | One real mic recording from admin in a normal Chrome window (the test browser blocks the mic), then close. |
 | 5 Optional delivery code | Delivery PIN card checked in FR and AR (ORD-001745). | Switch off, lockout and legacy orders: needs Admin to turn the PIN off. |
 | 8 Calling rules (in-app Agora calls) | Android tested both ways (7 Dec). Rules match SPX-ADM-02 item 15 (driver: in-app masked call, no chat; vendor: chat only; only SAIMPEX numbers dialled). 10 Dec: a second phone on the same account now stops ringing when the call is answered elsewhere, and an old accepted call no longer replays at launch (PR fix/call-answered-elsewhere). Same fix in the driver app (Saimpex-Delivery #81). | Two-phone test of the stop-ringing fix (needs a second phone). |
 | 13 Delivery charge on the restaurant list | Works: lists and Home cards show "50 MRU". | Client's OK on the look. |
