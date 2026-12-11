@@ -31,6 +31,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | BUG-099 Water: 0.5 L dearer than 1.5 L | Prices were right (0.5 L x 12 = 6 L for 110 MRU, 1.5 L x 6 = 9 L for 90 MRU); the supplier page cut the name before the pack size. Names now wrap to two lines (cards slightly taller). Phone-checked 11 Dec. Closed in Asana. |
 | CAD 017 Water description said 19L on a 10L product | The text was the app's old built-in description, no longer used; the sheet shows only the product's own data. The 10L product no longer exists on dev. Phone-checked 11 Dec. Closed in Asana. |
 | R2-BUG-063 Water: recurring / subscription order | Dev now has plans: SUBSCRIBE shows on 19 L Jug with Bottle (Source Tevragh Zeina) and opens the Subscription screen with the weekly plan. Phone-checked 11 Dec (no subscription placed). Closed in Asana. |
+| R2-BUG-039 Bookings: booking ID consistency | Admin bookings lists showed only the numeric id; admin PR #99 shows the order code first (id underneath) and the all-services search finds by code. Checked on dev-admin 11 Dec. Closed in Asana. |
 
 ## Not completed
 
@@ -59,4 +60,3 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | BUG-036 / BUG-057 "% OFF" badge | Decision: should it read "Up to X% OFF"? |
 | BUG-091 Express laundry turnaround | Decision on the rule. |
 | CAD 003, CAD 018, CAD 021, home placeholder/tiles/icons, R2-BUG-051, R2-BUG-047 | Details or a decision. |
-| R2-BUG-039 | Admin panel change, not app code: admin PR praveensigo/saimpex-admin-phase2#99 shows the order code in the bookings lists. Waiting for merge and deploy to dev-admin, then check and close. |
