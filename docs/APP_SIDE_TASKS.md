@@ -26,6 +26,7 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | Product image search with Claude | Built (backend proxies Claude; every camera icon uses it). Phone-tested on every screen 5 Dec. Closed in Asana 10 Dec. |
 | HS-14 Test service providers visible | 10 Dec: blocked Test Laundry, Test Car Wash, Test Home Cleaning, Home service1 in dev Admin; laundry list checked on the phone. Closed in Asana. |
 | 10 Voice notes in the support chat | Both directions pass on dev (customer ↔ admin, played on the phone and in admin). Admin mic icon fixed (admin PR #98, deployed 11 Dec). Closed in Asana. |
+| BUG-062 Express tile listed a test store | 11 Dec: blocked pharmacy "test" (id 35) in dev Admin; Express screen checked on the phone, no test store. Closed in Asana. |
 
 ## Not completed
 
@@ -54,4 +55,4 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | BUG-036 / BUG-057 "% OFF" badge | Decision: should it read "Up to X% OFF"? |
 | BUG-091 Express laundry turnaround | Decision on the rule. |
 | CAD 003, CAD 018, CAD 021, home placeholder/tiles/icons, R2-BUG-051, R2-BUG-047 | Details or a decision. |
-| BUG-062, BUG-079, BUG-099, CAD 017, R2-BUG-063, R2-BUG-039 | Admin / dev data, not app code. |
+| BUG-079, BUG-099, CAD 017, R2-BUG-063, R2-BUG-039 | Admin / dev data, not app code. |
