@@ -59,4 +59,4 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | BUG-036 / BUG-057 "% OFF" badge | Decision: should it read "Up to X% OFF"? |
 | BUG-091 Express laundry turnaround | Decision on the rule. |
 | CAD 003, CAD 018, CAD 021, home placeholder/tiles/icons, R2-BUG-051, R2-BUG-047 | Details or a decision. |
-| R2-BUG-039 | Admin / dev data, not app code. |
+| R2-BUG-039 | Admin panel change, not app code: admin PR praveensigo/saimpex-admin-phase2#99 shows the order code in the bookings lists. Waiting for merge and deploy to dev-admin, then check and close. |
