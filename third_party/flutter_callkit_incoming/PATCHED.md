@@ -1,7 +1,7 @@
 # flutter_callkit_incoming 3.1.6, patched
 
 A copy of [flutter_callkit_incoming](https://pub.dev/packages/flutter_callkit_incoming)
-3.1.6 (MIT, see LICENSE) with two changes. `example/`, `images/` and `test/`
+3.1.6 (MIT, see LICENSE) with three changes. `example/`, `images/` and `test/`
 are left out.
 
 ## Change 1: the ringing screen closes when the call ends
@@ -41,6 +41,26 @@ the call silent on both sides.
 Found 10 Dec 2026 on the driver phone (Android 14): `dumpsys telecom` showed
 two self-managed calls created 0.2 s apart for one call, one still RINGING
 after the call ended.
+
+## Change 3: the speaker button works during a call
+
+`android/.../CallkitConnection.kt`: new `setSpeaker()` and `isSpeakerOn()`.
+On Android 14 and later they use `requestCallEndpointChange()` with the
+endpoints Telecom lists; on older versions, `setAudioRoute()`.
+`FlutterCallkitIncomingPlugin.kt`: the `setAudioRoute` method was an empty stub;
+it now switches the call's speaker through that Connection, and a new
+`isSpeakerOn` method reads it back. `lib/flutter_callkit_incoming.dart`: Dart
+`setAudioRoute(id, speaker:)` and `isSpeakerOn(id)`.
+
+### Why
+
+Every call, incoming and outgoing, is a self-managed Telecom call. Telecom
+owns the audio route of such a call, so the app's own speaker switch
+(Agora's `setEnableSpeakerphone`, which goes through AudioManager) is
+overridden and the sound stays in the earpiece. The route has to be asked of
+Telecom through the call's Connection.
+
+Reported 14 Dec 2026: the speaker did not work once a call was answered.
 
 ## Upstream
 

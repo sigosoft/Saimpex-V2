@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:flutter/foundation.dart';
@@ -247,9 +248,28 @@ class CallManager extends GetxController {
   Future<void> toggleSpeaker() async {
     final value = !speaker.value;
     speaker.value = value;
+    // Android: the call is a Telecom call, which owns the audio route and
+    // overrides Agora's speaker switch, so ask Telecom. Agora only when the
+    // call is not in Telecom (permission missing) or on iOS.
+    if (await CallSystem.setSpeaker(call.value?.uuid ?? '', value)) return;
     try {
       await _engine?.setEnableSpeakerphone(value);
     } catch (_) {}
+  }
+
+  /// The route changed (button, headset, Bluetooth). On Android Telecom's
+  /// route is the real one; it settles a moment after Agora reports.
+  Future<void> _syncSpeaker(int routing) async {
+    final uuid = call.value?.uuid ?? '';
+    if (Platform.isAndroid && uuid.isNotEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      final telecom = await CallSystem.speakerOn(uuid);
+      if (telecom != null) {
+        speaker.value = telecom;
+        return;
+      }
+    }
+    speaker.value = routing == 3; // speakerphone
   }
 
   // ------------------------------------------------------------ Agora
@@ -299,9 +319,7 @@ class CallManager extends GetxController {
           // 3 poor, 4 bad, 5 very bad, 6 down; 0 unknown.
           poorNetwork.value = worst >= QualityType.qualityPoor.index;
         },
-        onAudioRoutingChanged: (routing) {
-          speaker.value = routing == 3; // speakerphone
-        },
+        onAudioRoutingChanged: (routing) => unawaited(_syncSpeaker(routing)),
         onError: (err, msg) => debugPrint('Agora error $err'),
       ),
     );
