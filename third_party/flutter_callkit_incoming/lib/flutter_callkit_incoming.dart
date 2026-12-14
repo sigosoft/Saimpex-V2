@@ -177,6 +177,21 @@ class FlutterCallkitIncoming {
     await _channel.invokeMethod("callConnected", {'id': id});
   }
 
+  /// Android only (patched, see PATCHED.md "Change 3"): speaker on/off for a
+  /// call Telecom manages. False when the call has no Telecom connection.
+  static Future<bool> setAudioRoute(String id, {required bool speaker}) async {
+    final done = await _channel.invokeMethod<bool>(
+      "setAudioRoute",
+      {'id': id, 'speaker': speaker},
+    );
+    return done ?? false;
+  }
+
+  /// Android only: whether Telecom has the call on the loudspeaker; null when
+  /// the call has no Telecom connection.
+  static Future<bool?> isSpeakerOn(String id) =>
+      _channel.invokeMethod<bool>("isSpeakerOn", {'id': id});
+
   /// End all calls.
   static Future<void> endAllCalls() async {
     await _channel.invokeMethod("endAllCalls");

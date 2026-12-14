@@ -441,8 +441,28 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
                     reply.success(true)
                 }
 
+                // Patched (PATCHED.md "Change 3"): the speaker of a call Telecom
+                // manages. Replies false when this call has no Connection, so
+                // the app can switch the speaker itself.
                 "setAudioRoute" -> {
-                    reply.success(true)
+                    val id = call.argument<String>("id") ?: ""
+                    val speaker = call.argument<Boolean>("speaker") ?: false
+                    val connection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        CallkitConnection.find(id)
+                    } else {
+                        null
+                    }
+                    reply.success(connection?.setSpeaker(speaker) ?: false)
+                }
+
+                "isSpeakerOn" -> {
+                    val id = call.argument<String>("id") ?: ""
+                    val connection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        CallkitConnection.find(id)
+                    } else {
+                        null
+                    }
+                    reply.success(connection?.isSpeakerOn())
                 }
 
                 else -> {

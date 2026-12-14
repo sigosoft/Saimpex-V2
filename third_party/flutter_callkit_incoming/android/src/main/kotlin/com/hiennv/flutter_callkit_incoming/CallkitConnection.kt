@@ -7,6 +7,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.OutcomeReceiver
+import android.telecom.CallAudioState
+import android.telecom.CallEndpoint
+import android.telecom.CallEndpointException
 import android.telecom.Connection
 import android.telecom.DisconnectCause
 import android.telecom.TelecomManager
@@ -161,6 +165,85 @@ class CallkitConnection(
             CallkitConstants.ACTION_CALL_TOGGLE_HOLD,
             mapOf("id" to callId, "isOnHold" to false),
         )
+    }
+
+    // -------------------------------------------------------------------------
+    // Speaker (patched, see PATCHED.md "Change 3")
+    //
+    // Telecom owns the audio route of a self-managed call, so the app's own
+    // AudioManager speaker switch (what Agora uses) is overridden. The route
+    // has to be asked of Telecom through this Connection.
+    // -------------------------------------------------------------------------
+
+    @Volatile private var availableEndpoints: List<Any> = emptyList()
+    @Volatile private var currentEndpoint: Any? = null
+
+    @RequiresApi(34)
+    override fun onAvailableCallEndpointsChanged(endpoints: MutableList<CallEndpoint>) {
+        super.onAvailableCallEndpointsChanged(endpoints)
+        availableEndpoints = endpoints.toList()
+    }
+
+    @RequiresApi(34)
+    override fun onCallEndpointChanged(endpoint: CallEndpoint) {
+        super.onCallEndpointChanged(endpoint)
+        currentEndpoint = endpoint
+        Log.d(TAG, "call endpoint id=$callId type=${endpoint.endpointType}")
+    }
+
+    /** Speaker on, or back to Bluetooth / wired headset / earpiece. */
+    @Suppress("DEPRECATION")
+    fun setSpeaker(on: Boolean): Boolean {
+        if (Build.VERSION.SDK_INT >= 34) {
+            val endpoints = availableEndpoints.filterIsInstance<CallEndpoint>()
+            val order = if (on) {
+                listOf(CallEndpoint.TYPE_SPEAKER)
+            } else {
+                listOf(
+                    CallEndpoint.TYPE_BLUETOOTH,
+                    CallEndpoint.TYPE_WIRED_HEADSET,
+                    CallEndpoint.TYPE_EARPIECE,
+                )
+            }
+            val target = order.firstNotNullOfOrNull { type ->
+                endpoints.firstOrNull { it.endpointType == type }
+            }
+            if (target != null) {
+                requestCallEndpointChange(
+                    target,
+                    appContext.mainExecutor,
+                    object : OutcomeReceiver<Void, CallEndpointException> {
+                        override fun onResult(result: Void?) {
+                            Log.d(TAG, "speaker=$on applied id=$callId")
+                        }
+
+                        override fun onError(error: CallEndpointException) {
+                            Log.w(TAG, "speaker=$on failed id=$callId: ${error.code}")
+                        }
+                    },
+                )
+                return true
+            }
+        }
+        val supported = callAudioState?.supportedRouteMask ?: 0
+        val route = when {
+            on -> CallAudioState.ROUTE_SPEAKER
+            supported and CallAudioState.ROUTE_BLUETOOTH != 0 -> CallAudioState.ROUTE_BLUETOOTH
+            else -> CallAudioState.ROUTE_WIRED_OR_EARPIECE
+        }
+        setAudioRoute(route)
+        Log.d(TAG, "speaker=$on route=$route id=$callId")
+        return true
+    }
+
+    /** Whether Telecom has this call on the loudspeaker right now. */
+    @Suppress("DEPRECATION")
+    fun isSpeakerOn(): Boolean {
+        if (Build.VERSION.SDK_INT >= 34) {
+            val endpoint = currentEndpoint as? CallEndpoint
+            if (endpoint != null) return endpoint.endpointType == CallEndpoint.TYPE_SPEAKER
+        }
+        return callAudioState?.route == CallAudioState.ROUTE_SPEAKER
     }
 
     // -------------------------------------------------------------------------
