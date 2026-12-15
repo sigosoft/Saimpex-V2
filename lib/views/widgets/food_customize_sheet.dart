@@ -779,13 +779,19 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                             children: [
                               SizedBox(
                                 width: double.infinity,
-                                height: 210,
-                                child: Image.network(
-                                  image,
-                                  fit: BoxFit.cover,
-                                  alignment: Alignment.center,
-                                  errorBuilder: (_, _, _) =>
-                                      Container(color: const Color(0xFFFFE8DC)),
+                                height: 260,
+                                // contain: show the whole dish. cover zoomed in and
+                                // cut the top and bottom off a square photo.
+                                child: ColoredBox(
+                                  color: const Color(0xFFFFFFFF),
+                                  child: Image.network(
+                                    image,
+                                    fit: BoxFit.contain,
+                                    alignment: Alignment.center,
+                                    errorBuilder: (_, _, _) => Container(
+                                      color: const Color(0xFFFFE8DC),
+                                    ),
+                                  ),
                                 ),
                               ),
                               Positioned(
