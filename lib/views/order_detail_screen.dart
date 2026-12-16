@@ -551,6 +551,7 @@ class OrderDetailScreen extends StatelessWidget {
                                   () => TrackOrderScreen(
                                     orderId: orderId,
                                     apiOrderId: apiOrderId,
+                                    isSelfPickup: isSelfPickup,
                                   ),
                                 );
                               },

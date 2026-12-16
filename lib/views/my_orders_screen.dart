@@ -771,6 +771,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       () => TrackOrderScreen(
         orderId: '${order['orderId'] ?? ''}',
         apiOrderId: orderId,
+        isSelfPickup: order['isSelfPickup'] == true,
       ),
     );
   }
