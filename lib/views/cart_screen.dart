@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../utils/currency.dart';
 import 'order_success_screen.dart';
 import 'payment_failed_screen.dart';
 import 'payment_webview_screen.dart';
@@ -861,9 +862,7 @@ class _CartScreenState extends State<CartScreen> {
         pointsToEarn: points,
         orderId: orderId,
         orderCode: '${placed['order_code'] ?? ''}'.trim(),
-        amount: 'mru'.trParams({
-          'amount': '${(num.tryParse('$amount') ?? payable).round()}',
-        }),
+        amount: mruMoney(num.tryParse('$amount') ?? payable),
         catalog: _isCatalogCart,
         selfPickup: !isDelivery,
       ),

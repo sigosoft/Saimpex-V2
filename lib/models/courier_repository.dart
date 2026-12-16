@@ -254,7 +254,7 @@ class CourierRepository {
       // A phone order has no price until the dispatcher sets it: say so instead of "0 MRU".
       'total': directCall && _asDouble(item['total']) <= 0
           ? 'cd_price_by_phone'.tr
-          : mruAmount(_asDouble(item['total']).round()),
+          : mruMoney(_asDouble(item['total'])),
       // Card title for a phone order whose drop-off is not entered yet.
       'cardTitle':
           directCall &&
