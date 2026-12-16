@@ -9,6 +9,7 @@ import '../../utils/toast_helper.dart';
 import '../../utils/app_fonts.dart';
 import '../../utils/item_notes.dart';
 import '../../utils/voice_input.dart';
+import 'mic_button.dart';
 
 /// Group id for the item's extras; the API gives extras no option_group_id.
 const int _extrasGroupId = -1;
@@ -990,40 +991,15 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                                       child: ValueListenableBuilder<bool>(
                                         valueListenable: _voice.listening,
                                         builder: (context, listening, _) =>
-                                            GestureDetector(
-                                              behavior: HitTestBehavior.opaque,
-                                              onTap: _dictateNote,
-                                              child: Container(
-                                                width: 32,
-                                                height: 32,
-                                                decoration: BoxDecoration(
-                                                  color: const Color(
-                                                    0xFFFF5216,
-                                                  ),
-                                                  shape: BoxShape.circle,
-                                                  boxShadow: listening
-                                                      ? [
-                                                          BoxShadow(
-                                                            color:
-                                                                const Color(
-                                                                  0xFFFF5216,
-                                                                ).withValues(
-                                                                  alpha: 0.4,
-                                                                ),
-                                                            blurRadius: 10,
-                                                            spreadRadius: 4,
-                                                          ),
-                                                        ]
-                                                      : null,
-                                                ),
-                                                child: Icon(
-                                                  listening
-                                                      ? Icons.mic_rounded
-                                                      : Icons.mic_none_rounded,
-                                                  color: Colors.white,
-                                                  size: 16,
-                                                ),
+                                            MicButton(
+                                              listening: listening,
+                                              size: 32,
+                                              iconSize: 16,
+                                              idleColor: const Color(
+                                                0xFFFF5216,
                                               ),
+                                              idleIconColor: Colors.white,
+                                              onTap: _dictateNote,
                                             ),
                                       ),
                                     ),
