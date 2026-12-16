@@ -12,6 +12,7 @@ import '../models/food_repository.dart';
 import '../utils/api_language.dart';
 import '../utils/store_labels.dart';
 import '../utils/toast_helper.dart';
+import '../utils/voice_input.dart';
 import '../widgets/app_back_button.dart';
 import '../widgets/filter_chip_style.dart';
 import '../widgets/replace_cart_item_dialog.dart';
@@ -73,6 +74,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
       _ratingFourPlus;
 
   Timer? _searchDebounce;
+  final VoiceInput _voice = VoiceInput();
 
   int _itemsRequestId = 0;
 
@@ -378,6 +380,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
 
   @override
   void dispose() {
+    _voice.dispose();
     _searchDebounce?.cancel();
     _scrollController.removeListener(_handleScroll);
     _scrollController.dispose();
@@ -439,17 +442,36 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                 ),
               ),
             ),
-            Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0EA),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.mic_none_rounded,
-                color: Color(0xFFFF5216),
-                size: 15,
+            // Mic: speak the search; the words fill the box and filter the menu.
+            ValueListenableBuilder<bool>(
+              valueListenable: _voice.listening,
+              builder: (context, listening, _) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _voice.toggle(
+                  onWords: (words, isFinal) {
+                    if (!mounted) return;
+                    searchController.value = TextEditingValue(
+                      text: words,
+                      selection: TextSelection.collapsed(offset: words.length),
+                    );
+                    _onSearchChanged(words);
+                  },
+                ),
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: listening
+                        ? const Color(0xFFFF5216)
+                        : const Color(0xFFFFF0EA),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    listening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                    color: listening ? Colors.white : const Color(0xFFFF5216),
+                    size: 16,
+                  ),
+                ),
               ),
             ),
           ],

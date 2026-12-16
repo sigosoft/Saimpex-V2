@@ -8,6 +8,7 @@ import '../../utils/toast_helper.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../utils/item_notes.dart';
+import '../../utils/voice_input.dart';
 
 /// Group id for the item's extras; the API gives extras no option_group_id.
 const int _extrasGroupId = -1;
@@ -293,10 +294,28 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
   // Chosen option ids, keyed by option group id
   final Map<int, Set<int>> _selectedOptions = {};
   final TextEditingController _notesController = TextEditingController();
+  final VoiceInput _voice = VoiceInput();
+  String _notesBase = '';
+
+  void _dictateNote() {
+    if (!_voice.listening.value) _notesBase = _notesController.text.trim();
+    _voice.toggle(
+      onWords: (words, isFinal) {
+        if (!mounted) return;
+        final text = _notesBase.isEmpty ? words : '$_notesBase $words';
+        _notesController.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+      },
+    );
+  }
+
   final TextEditingController _qtyNoteController = TextEditingController();
 
   @override
   void dispose() {
+    _voice.dispose();
     _notesController.dispose();
     _qtyNoteController.dispose();
     super.dispose();
@@ -966,18 +985,46 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                                     PositionedDirectional(
                                       end: 10,
                                       bottom: 10,
-                                      child: Container(
-                                        width: 32,
-                                        height: 32,
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFFFF5216),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.mic_none_rounded,
-                                          color: Colors.white,
-                                          size: 16,
-                                        ),
+                                      // Mic: dictate the note; the words are
+                                      // added after what is already typed.
+                                      child: ValueListenableBuilder<bool>(
+                                        valueListenable: _voice.listening,
+                                        builder: (context, listening, _) =>
+                                            GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: _dictateNote,
+                                              child: Container(
+                                                width: 32,
+                                                height: 32,
+                                                decoration: BoxDecoration(
+                                                  color: const Color(
+                                                    0xFFFF5216,
+                                                  ),
+                                                  shape: BoxShape.circle,
+                                                  boxShadow: listening
+                                                      ? [
+                                                          BoxShadow(
+                                                            color:
+                                                                const Color(
+                                                                  0xFFFF5216,
+                                                                ).withValues(
+                                                                  alpha: 0.4,
+                                                                ),
+                                                            blurRadius: 10,
+                                                            spreadRadius: 4,
+                                                          ),
+                                                        ]
+                                                      : null,
+                                                ),
+                                                child: Icon(
+                                                  listening
+                                                      ? Icons.mic_rounded
+                                                      : Icons.mic_none_rounded,
+                                                  color: Colors.white,
+                                                  size: 16,
+                                                ),
+                                              ),
+                                            ),
                                       ),
                                     ),
                                   ],
