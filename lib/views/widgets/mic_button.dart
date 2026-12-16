@@ -99,21 +99,21 @@ class _MicButtonState extends State<MicButton>
                 ),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutBack,
+                curve: Curves.easeOutCubic,
                 width: listening ? grown : widget.size,
                 height: listening ? grown : widget.size,
                 decoration: BoxDecoration(
                   color: listening ? _active : widget.idleColor,
                   shape: BoxShape.circle,
-                  boxShadow: listening
-                      ? [
-                          BoxShadow(
-                            color: _active.withValues(alpha: 0.4),
-                            blurRadius: 10,
-                            spreadRadius: 2,
-                          ),
-                        ]
-                      : null,
+                  // Always the same shadow, only its strength changes, so the
+                  // grow/shrink animation never interpolates to "no shadow".
+                  boxShadow: [
+                    BoxShadow(
+                      color: _active.withValues(alpha: listening ? 0.4 : 0),
+                      blurRadius: 10,
+                      spreadRadius: 2,
+                    ),
+                  ],
                 ),
                 child: Icon(
                   listening ? Icons.mic_rounded : Icons.mic_none_rounded,
