@@ -50,6 +50,14 @@ class OrderTracking {
     return 0;
   }
 
+  /// Self-pickup steps: 0 placed, 1 preparing, 2 ready for pickup, 3 picked up.
+  int get pickupStage {
+    if (status >= 7) return 3;
+    if (status >= 4) return 2;
+    if (status >= 2) return 1;
+    return 0;
+  }
+
   String get orderCode => '${_data['order_code'] ?? ''}'.trim();
 
   /// The 4-digit code the customer gives the driver at the door; empty when
