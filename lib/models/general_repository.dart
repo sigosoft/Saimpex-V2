@@ -346,6 +346,8 @@ class GeneralRepository {
         // For Reorder: which order, which cart, which store.
         'orderId': _asInt(order['reorder_order_id'] ?? order['order_id']),
         'orderType': _asInt(order['order_type']),
+        // Shown on the card so two orders from the same store are told apart.
+        'orderCode': _cleanText(order['order_code']),
         'vendorId': _asInt(order['vendor_id']),
         'canReorder': _asInt(order['can_reorder']) == 1,
         'title': name.isNotEmpty ? name : (order['title'] ?? '').toString(),
