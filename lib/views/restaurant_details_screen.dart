@@ -13,6 +13,7 @@ import '../utils/api_language.dart';
 import '../utils/store_labels.dart';
 import '../utils/toast_helper.dart';
 import '../utils/voice_input.dart';
+import 'widgets/mic_button.dart';
 import '../widgets/app_back_button.dart';
 import '../widgets/filter_chip_style.dart';
 import '../widgets/replace_cart_item_dialog.dart';
@@ -445,8 +446,10 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
             // Mic: speak the search; the words fill the box and filter the menu.
             ValueListenableBuilder<bool>(
               valueListenable: _voice.listening,
-              builder: (context, listening, _) => GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              builder: (context, listening, _) => MicButton(
+                listening: listening,
+                size: 30,
+                iconSize: 16,
                 onTap: () => _voice.toggle(
                   onWords: (words, isFinal) {
                     if (!mounted) return;
@@ -456,21 +459,6 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                     );
                     _onSearchChanged(words);
                   },
-                ),
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: listening
-                        ? const Color(0xFFFF5216)
-                        : const Color(0xFFFFF0EA),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    listening ? Icons.mic_rounded : Icons.mic_none_rounded,
-                    color: listening ? Colors.white : const Color(0xFFFF5216),
-                    size: 16,
-                  ),
                 ),
               ),
             ),
