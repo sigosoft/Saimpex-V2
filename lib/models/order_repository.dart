@@ -291,7 +291,9 @@ class OrderRepository {
         data: {
           'order_id': '$orderId',
           if (trimmed.isNotEmpty)
-            'reason': trimmed.length > 255 ? trimmed.substring(0, 255) : trimmed,
+            'reason': trimmed.length > 255
+                ? trimmed.substring(0, 255)
+                : trimmed,
         },
         options: Options(contentType: Headers.jsonContentType),
       ),
@@ -585,6 +587,9 @@ class OrderRepository {
     // Home cleaning with an assigned cleaner: rated apart from the business.
     int cleanerRating = 0,
     String cleanerComment = '',
+    // Per-item ratings: {product_id, product_type (1 food, 2 grocery),
+    // rating}; only rated items.
+    List<Map<String, dynamic>> products = const [],
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
@@ -601,7 +606,7 @@ class OrderRepository {
             'driver_tags': driverTags,
           if (cleanerRating > 0) 'cleaner_rating': '$cleanerRating',
           if (cleanerRating > 0) 'cleaner_comment': cleanerComment,
-          'products': '',
+          'products': products.isEmpty ? '' : products,
         },
         options: Options(contentType: Headers.jsonContentType),
       ),
