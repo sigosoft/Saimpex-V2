@@ -115,7 +115,7 @@ class _ChatBotHeadState extends State<ChatBotHead>
       // Bottom-end (right in EN/FR, left in AR), fully above bottom nav +
       // help bubble. Same start position as before; _center is in screen
       // (left-based) coordinates so dragging follows the finger in RTL too.
-      final fromStart = screen.width - 72 - (_expandedSize / 2);
+      final fromStart = screen.width - 8 - (_expandedSize / 2);
       final isRtl = Directionality.of(context) == TextDirection.rtl;
       _center = Offset(
         isRtl ? screen.width - fromStart : fromStart,
