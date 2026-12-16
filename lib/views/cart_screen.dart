@@ -1918,8 +1918,9 @@ class _CartScreenState extends State<CartScreen> {
                       ],
 
                       if (!_cartLoading && quantity > 0) ...[
-                        if (isDelivery) ...[
-                          // Add Delivery Note — delivery only
+                        ...[
+                          // Add order note — shown for delivery and Self Pickup
+                          // so the vendor only gets a note the customer can see.
                           if (_deliveryNoteOpen)
                             CustomPaint(
                               painter: _DashedRRectPainter(
@@ -1950,7 +1951,9 @@ class _CartScreenState extends State<CartScreen> {
                                     fontWeight: FontWeight.w500,
                                   ),
                                   decoration: InputDecoration(
-                                    hintText: 'orders_delivery_note_hint'.tr,
+                                    hintText: isDelivery
+                                        ? 'orders_delivery_note_hint'.tr
+                                        : 'orders_pickup_note_hint'.tr,
                                     hintStyle: AppFonts.outfit(
                                       color: const Color(0xFFA59A94),
                                       fontSize: 12,
@@ -1991,7 +1994,9 @@ class _CartScreenState extends State<CartScreen> {
                                     borderRadius: BorderRadius.circular(24),
                                   ),
                                   child: Text(
-                                    'orders_add_delivery_note'.tr,
+                                    isDelivery
+                                        ? 'orders_add_delivery_note'.tr
+                                        : 'orders_add_pickup_note'.tr,
                                     style: AppFonts.outfit(
                                       color: const Color(0xFFA59A94),
                                       fontSize: 12,
