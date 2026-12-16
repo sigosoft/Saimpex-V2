@@ -158,7 +158,12 @@ class GeneralRepository {
       // returns the latest orders of any status, so ask for the maximum and
       // keep the first five delivered ones.
       'recentOrders': _orders(data['recent_orders'], language)
-          .where((order) => order['status'] == _deliveredStatus)
+          .where(
+            (order) =>
+                order['status'] == _deliveredStatus &&
+                _reorderableTypes.contains(order['orderType']) &&
+                (order['vendorId'] as int) > 0,
+          )
           .take(5)
           .toList(),
       // Fastest first; the server orders by rating, then distance.
@@ -336,6 +341,11 @@ class GeneralRepository {
 
   /// Order status 9 = Delivered (backend hubRecentOrders status list).
   static const int _deliveredStatus = 9;
+
+  /// Only food, grocery, pharmacy and water orders can be reordered
+  /// (utils/reorder.dart). Courier orders have no store, name or items, so
+  /// they showed as blank cards.
+  static const Set<int> _reorderableTypes = {1, 2, 3, 4};
 
   List<Map<String, dynamic>> _orders(dynamic raw, String language) {
     if (raw is! List) return const [];
