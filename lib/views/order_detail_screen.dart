@@ -1,3 +1,4 @@
+import '../utils/currency.dart';
 import '../widgets/help_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -649,7 +650,7 @@ class OrderDetailScreen extends StatelessWidget {
 
   static String _money(dynamic value) {
     final number = double.tryParse('${value ?? ''}') ?? 0;
-    return 'mru'.trParams({'amount': '${number.round()}'});
+    return mruMoney(number);
   }
 
   /// 0 placed, 1 preparing, 2 on the way (or ready for pickup), 3 delivered.
