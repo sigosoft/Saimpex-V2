@@ -656,7 +656,88 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
 
   /// Sets the cart bar's count and amount from the server's restaurant cart.
   /// If the cart can't be read, the locally tracked values stay as they are.
+  /// This restaurant's lines in the cart (empty when the cart holds another
+  /// restaurant's items): the menu cards show a quantity stepper for these.
+  List<Map<String, dynamic>> _cartLines = const [];
+  bool _stepBusy = false;
+
+  List<Map<String, dynamic>> _linesFor(Map<String, dynamic> food) {
+    final raw = food['raw'] is Map ? food['raw'] as Map : const {};
+    final menuId = int.tryParse('${raw['menu_id'] ?? ''}') ?? 0;
+    if (menuId < 1) return const [];
+    return [
+      for (final line in _cartLines)
+        if (line['menuId'] == menuId) line,
+    ];
+  }
+
+  int _qtyOf(Map<String, dynamic> food) => _linesFor(
+    food,
+  ).fold<int>(0, (sum, line) => sum + ((line['quantity'] as int?) ?? 0));
+
+  Future<void> _loadCartLines() async {
+    if (!Get.isRegistered<CartRepository>()) return;
+    try {
+      final cart = await Get.find<CartRepository>().fetchCatalogListOrEmpty(
+        apiLanguageCode(),
+      );
+      if (!mounted) return;
+      final mine =
+          cart.vendorId != null && cart.vendorId == _parsedRestaurantId;
+      setState(() => _cartLines = mine ? cart.items : const []);
+    } catch (_) {}
+  }
+
+  /// + on the card: a plain single line goes up by one; an item with several
+  /// lines or add-ons opens the customise sheet to add another.
+  Future<void> _stepUp(BuildContext context, Map<String, dynamic> food) async {
+    final lines = _linesFor(food);
+    if (lines.length != 1 || lines.first['customised'] == true) {
+      return _showCustomizeBottomSheet(context, food, fromBottomSheet: false);
+    }
+    final line = lines.first;
+    final max = line['maxQuantity'] is int ? line['maxQuantity'] as int : 0;
+    final next = ((line['quantity'] as int?) ?? 0) + 1;
+    if (max > 0 && next > max) return;
+    await _setLineQuantity(line, next);
+  }
+
+  /// − on the card: takes one off the latest line; at 0 the line is removed.
+  Future<void> _stepDown(Map<String, dynamic> food) async {
+    final lines = _linesFor(food);
+    if (lines.isEmpty) return;
+    final line = lines.last;
+    await _setLineQuantity(line, ((line['quantity'] as int?) ?? 1) - 1);
+  }
+
+  Future<void> _setLineQuantity(Map<String, dynamic> line, int quantity) async {
+    final id = line['cartItemId'] as int? ?? 0;
+    if (_stepBusy || id < 1 || !Get.isRegistered<CartRepository>()) return;
+    _stepBusy = true;
+    final repo = Get.find<CartRepository>();
+    try {
+      if (quantity < 1) {
+        await repo.deleteCatalogItem(
+          cartItemId: id,
+          language: apiLanguageCode(),
+        );
+      } else {
+        await repo.updateCatalogItem(
+          cartItemId: id,
+          quantity: quantity,
+          language: apiLanguageCode(),
+        );
+      }
+    } on ApiException catch (error) {
+      showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      _stepBusy = false;
+    }
+    await _refreshCartTotals();
+  }
+
   Future<void> _refreshCartTotals() async {
+    _loadCartLines();
     if (!Get.isRegistered<CartRepository>() ||
         !Get.isRegistered<HomeController>()) {
       return;
@@ -1515,7 +1596,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                       }(),
                       itemImage: lastAddedFood?['image']?.toString(),
                     ),
-                  );
+                  )?.then((_) => _refreshCartTotals());
                 },
                 child: Container(
                   height: 56,
@@ -1814,80 +1895,88 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                             ],
                           ],
                         ),
-                        GestureDetector(
-                          // ADD goes straight to the customize sheet; card tap still opens details
-                          onTap: () {
-                            if (_isNotAccepting) {
-                              showAppToast(_notAcceptingMessage);
-                              return;
-                            }
-                            if (food['inStock'] == false) {
-                              showAppToast('core_restaurant_out_of_stock'.tr);
-                              return;
-                            }
-                            _showCustomizeBottomSheet(
-                              context,
-                              food,
-                              fromBottomSheet: false,
-                            );
-                          },
-                          child: Container(
-                            height: 28,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            decoration: BoxDecoration(
-                              gradient: _isNotAccepting
-                                  ? null
-                                  : const LinearGradient(
-                                      colors: [
-                                        Color(0xFFFF5216),
-                                        Color(0xFFFFAE00),
-                                      ],
-                                      begin: Alignment.centerLeft,
-                                      end: Alignment.centerRight,
-                                    ),
-                              color: _isNotAccepting
-                                  ? const Color(0xFFA59A94)
-                                  : null,
-                              borderRadius: BorderRadius.circular(14),
-                              boxShadow: _isNotAccepting
-                                  ? null
-                                  : [
-                                      BoxShadow(
-                                        color: const Color(
-                                          0xFFFF5216,
-                                        ).withValues(alpha: 0.2),
-                                        blurRadius: 6,
-                                        offset: const Offset(0, 2),
+                        _qtyOf(food) > 0 &&
+                                food['inStock'] != false &&
+                                !_isNotAccepting
+                            ? _qtyStepper(context, food)
+                            : GestureDetector(
+                                // ADD goes straight to the customize sheet; card tap still opens details
+                                onTap: () {
+                                  if (_isNotAccepting) {
+                                    showAppToast(_notAcceptingMessage);
+                                    return;
+                                  }
+                                  if (food['inStock'] == false) {
+                                    showAppToast(
+                                      'core_restaurant_out_of_stock'.tr,
+                                    );
+                                    return;
+                                  }
+                                  _showCustomizeBottomSheet(
+                                    context,
+                                    food,
+                                    fromBottomSheet: false,
+                                  );
+                                },
+                                child: Container(
+                                  height: 28,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    gradient: _isNotAccepting
+                                        ? null
+                                        : const LinearGradient(
+                                            colors: [
+                                              Color(0xFFFF5216),
+                                              Color(0xFFFFAE00),
+                                            ],
+                                            begin: Alignment.centerLeft,
+                                            end: Alignment.centerRight,
+                                          ),
+                                    color: _isNotAccepting
+                                        ? const Color(0xFFA59A94)
+                                        : null,
+                                    borderRadius: BorderRadius.circular(14),
+                                    boxShadow: _isNotAccepting
+                                        ? null
+                                        : [
+                                            BoxShadow(
+                                              color: const Color(
+                                                0xFFFF5216,
+                                              ).withValues(alpha: 0.2),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.shopping_cart_outlined,
+                                        color: Colors.white,
+                                        size: 11,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        _isTemporarilyClosed
+                                            ? 'st_unavailable_caps'.tr
+                                            : _isNotAccepting
+                                            ? 'st_closed_caps'.tr
+                                            : food['inStock'] == false
+                                            ? 'core_restaurant_sold_out'.tr
+                                            : 'core_restaurant_add'.tr,
+                                        style: AppFonts.outfit(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
                                     ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.shopping_cart_outlined,
-                                  color: Colors.white,
-                                  size: 11,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _isTemporarilyClosed
-                                      ? 'st_unavailable_caps'.tr
-                                      : _isNotAccepting
-                                      ? 'st_closed_caps'.tr
-                                      : food['inStock'] == false
-                                      ? 'core_restaurant_sold_out'.tr
-                                      : 'core_restaurant_add'.tr,
-                                  style: AppFonts.outfit(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                        ),
+                              ),
                       ],
                     ),
                   ],
@@ -1896,6 +1985,50 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// "− 2 +" in place of ADD once the item is in the cart.
+  Widget _qtyStepper(BuildContext context, Map<String, dynamic> food) {
+    Widget button(IconData icon, VoidCallback onTap) => GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: 30,
+        height: 28,
+        child: Icon(icon, color: Colors.white, size: 16),
+      ),
+    );
+    return Container(
+      height: 28,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFF5216), Color(0xFFFFAE00)],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFFF5216).withValues(alpha: 0.2),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(Icons.remove_rounded, () => _stepDown(food)),
+          Text(
+            '${_qtyOf(food)}',
+            style: AppFonts.outfit(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          button(Icons.add_rounded, () => _stepUp(context, food)),
+        ],
       ),
     );
   }
