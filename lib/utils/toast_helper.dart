@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'app_fonts.dart';
+
 void showAppToast(
   String message, {
   Color backgroundColor = const Color(0xFF2C2520),
+  // Distance from the bottom of the screen; raise it to sit above a bar.
+  double bottomMargin = 70,
 }) {
   if (message.trim().isEmpty) return; // e.g. a guest's quiet background load
   Get.closeAllSnackbars(); // Dismiss any active toast immediately
@@ -24,7 +27,7 @@ void showAppToast(
       ),
       backgroundColor: backgroundColor.withValues(alpha: 0.95),
       borderRadius: 25,
-      margin: const EdgeInsets.only(bottom: 70, left: 40, right: 40),
+      margin: EdgeInsets.only(bottom: bottomMargin, left: 40, right: 40),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       duration: const Duration(seconds: 2),
       snackPosition: SnackPosition.BOTTOM,

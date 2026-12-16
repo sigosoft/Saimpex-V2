@@ -164,7 +164,10 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
   /// so its parsed 'image' is an empty string: fall back to the image of the
   /// card that opened this page instead of showing the placeholder.
   String? get _restaurantImage {
-    for (final img in [_restaurantDetails?['image'], widget.restaurant['image']]) {
+    for (final img in [
+      _restaurantDetails?['image'],
+      widget.restaurant['image'],
+    ]) {
       final value = img?.toString().trim() ?? '';
       if (value.isNotEmpty) return ApiConstants.mediaUrl(value);
     }
@@ -690,7 +693,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
       return;
     }
     try {
-      final message = await Get.find<CartRepository>().addCatalogItem(
+      await Get.find<CartRepository>().addCatalogItem(
         restaurantId: restaurantId,
         variantId: variantId,
         optionIds: optionIds,
@@ -698,9 +701,8 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
         quantity: quantity,
         language: apiLanguageCode(),
       );
-      if (message.trim().isNotEmpty) {
-        showAppToast(message.trim(), backgroundColor: const Color(0xFFFF5216));
-      }
+      // The server's "Item added to cart." is not shown: the one toast below
+      // is the confirmation (two stacked toasts covered the View Cart bar).
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
       return;
@@ -743,17 +745,12 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
     });
 
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'core_restaurant_added_to_cart'.trParams({
-            'name': '${food['title']}',
-          }),
-          style: AppFonts.outfit(),
-        ),
-        backgroundColor: const Color(0xFFFF5216),
-        duration: const Duration(seconds: 2),
-      ),
+    // One rounded toast (the app's style), above the View Cart bar so the
+    // cart count and total stay visible and tappable.
+    showAppToast(
+      'core_restaurant_added_to_cart'.trParams({'name': '${food['title']}'}),
+      backgroundColor: const Color(0xFFFF5216),
+      bottomMargin: MediaQuery.viewPaddingOf(context).bottom + 100,
     );
   }
 
