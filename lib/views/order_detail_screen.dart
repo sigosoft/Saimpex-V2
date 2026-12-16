@@ -173,7 +173,8 @@ class OrderDetailScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 20),
+                          // Tighter under the title for the plain pickup status.
+                          SizedBox(height: isSelfPickup ? 8 : 20),
 
                           // A cancelled order says so instead of showing
                           // its steps stuck at "placed".
