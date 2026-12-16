@@ -118,7 +118,7 @@ class GeneralRepository {
           'latitude': latitude.toString(),
           'longitude': longitude.toString(),
           'limit': '10',
-          'recent_limit': '5',
+          'recent_limit': '20',
           'city': '',
         },
         options: Options(contentType: Headers.jsonContentType),
@@ -154,7 +154,13 @@ class GeneralRepository {
       'sliders': _images(data['sliders']),
       'promos': _images(data['promos']),
       'trending': _vendors(data['trending'], language),
-      'recentOrders': _orders(data['recent_orders'], language),
+      // Recent Orders is the reorder list: delivered orders only. The server
+      // returns the latest orders of any status, so ask for the maximum and
+      // keep the first five delivered ones.
+      'recentOrders': _orders(data['recent_orders'], language)
+          .where((order) => order['status'] == _deliveredStatus)
+          .take(5)
+          .toList(),
       // Fastest first; the server orders by rating, then distance.
       'under30': sortByDeliveryTime(
         _vendors(data['under_30_minutes'], language),
@@ -328,6 +334,9 @@ class GeneralRepository {
     return cards;
   }
 
+  /// Order status 9 = Delivered (backend hubRecentOrders status list).
+  static const int _deliveredStatus = 9;
+
   List<Map<String, dynamic>> _orders(dynamic raw, String language) {
     if (raw is! List) return const [];
     final orders = <Map<String, dynamic>>[];
@@ -346,6 +355,7 @@ class GeneralRepository {
         // For Reorder: which order, which cart, which store.
         'orderId': _asInt(order['reorder_order_id'] ?? order['order_id']),
         'orderType': _asInt(order['order_type']),
+        'status': _asInt(order['status']),
         // Shown on the card so two orders from the same store are told apart.
         'orderCode': _cleanText(order['order_code']),
         'vendorId': _asInt(order['vendor_id']),
