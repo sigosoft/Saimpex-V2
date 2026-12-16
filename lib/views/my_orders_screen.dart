@@ -553,13 +553,16 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
               text: 'cancel'.tr,
               onTap: () => _cancelRestaurantOrder(order),
             ),
-          if (_groceryChanges.containsKey(order['numericOrderId']) ||
-              order['canCancel'] != false)
+          if ((_groceryChanges.containsKey(order['numericOrderId']) ||
+                  order['canCancel'] != false) &&
+              order['isSelfPickup'] != true)
             const SizedBox(width: 12),
-          _buildGradientButton(
-            text: 'orders_track_order_btn'.tr,
-            onTap: () => _trackRestaurantOrder(order),
-          ),
+          // A self-pickup order has no delivery to track.
+          if (order['isSelfPickup'] != true)
+            _buildGradientButton(
+              text: 'orders_track_order_btn'.tr,
+              onTap: () => _trackRestaurantOrder(order),
+            ),
         ] else ...[
           if (delivered && !RatedOrders.contains(_orderId(order)))
             _buildOrderButton(
@@ -740,12 +743,14 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
               text: 'cancel'.tr,
               onTap: () => _cancelRestaurantOrder(order),
             ),
-            const SizedBox(width: 12),
+            if (order['isSelfPickup'] != true) const SizedBox(width: 12),
           ],
-          _buildGradientButton(
-            text: 'orders_track_order_btn'.tr,
-            onTap: () => _trackRestaurantOrder(order),
-          ),
+          // A self-pickup order has no delivery to track.
+          if (order['isSelfPickup'] != true)
+            _buildGradientButton(
+              text: 'orders_track_order_btn'.tr,
+              onTap: () => _trackRestaurantOrder(order),
+            ),
         ],
         if (_canReorder(order)) ...[
           if (delivered && !RatedOrders.contains(_orderId(order)))
@@ -992,10 +997,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       showPrescription:
           order['isPrescription'] == true &&
           '${order['fileName'] ?? ''}'.isNotEmpty,
-      // No Track on a delivered or cancelled order, nor on a prescription.
+      // No Track on a delivered, cancelled or self-pickup order, nor on a
+      // prescription.
       showTrack:
           order['isCancelled'] != true &&
           order['isDelivered'] != true &&
+          order['isSelfPickup'] != true &&
           order['isPrescription'] != true,
     );
   }
