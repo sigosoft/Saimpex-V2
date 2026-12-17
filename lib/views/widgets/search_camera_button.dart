@@ -1,38 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
 
-import '../../utils/toast_helper.dart';
+import '../all_search_screen.dart';
 import '../home_scanner_screen.dart';
-
-/// Opens the home scanner and returns a title-cased label for [path].
-Future<String?> labelScannedImage(String path) async {
-  final labeler = ImageLabeler(
-    options: ImageLabelerOptions(confidenceThreshold: 0.4),
-  );
-  try {
-    final labels = await labeler.processImage(InputImage.fromFilePath(path));
-    if (labels.isEmpty) {
-      showAppToast('core_scan_not_identified'.tr);
-      return null;
-    }
-    labels.sort((a, b) => b.confidence.compareTo(a.confidence));
-    return titleCaseScanLabel(labels.first.label);
-  } catch (_) {
-    showAppToast('core_scan_failed'.tr);
-    return null;
-  } finally {
-    await labeler.close();
-  }
-}
-
-String titleCaseScanLabel(String value) {
-  return value
-      .split(RegExp(r'\s+'))
-      .where((word) => word.isNotEmpty)
-      .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
-      .join(' ');
-}
 
 /// Holds a search controller for screens that are not stateful.
 class ScanSearchHost extends StatefulWidget {
@@ -76,22 +46,19 @@ class SearchCameraButton extends StatefulWidget {
 class _SearchCameraButtonState extends State<SearchCameraButton> {
   bool _busy = false;
 
+  /// The photo goes to the server's image search (Claude), the same as the
+  /// home search box: it names the main product and lists only matching
+  /// products. The on-device labeller used before said "Food" for a tomato
+  /// photo and typed that into the box.
   Future<void> _scan() async {
     if (_busy) return;
-    final path = await Get.to<String>(() => const HomeScannerScreen());
-    if (path == null || !mounted) return;
-
-    setState(() => _busy = true);
+    _busy = true;
     try {
-      final text = await labelScannedImage(path);
-      if (!mounted || text == null) return;
-      widget.controller.value = TextEditingValue(
-        text: text,
-        selection: TextSelection.collapsed(offset: text.length),
-      );
-      widget.onFilled?.call(text);
+      final path = await Get.to<String>(() => const HomeScannerScreen());
+      if (path == null || !mounted) return;
+      await Get.to(() => AllSearchScreen(imagePath: path));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      _busy = false;
     }
   }
 

@@ -7,6 +7,8 @@ import 'laundry_choose_pickup_sheet.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
+import 'service_booking_submit.dart';
+
 class LaundryServiceConfigureScreen extends StatefulWidget {
   final Map<String, String> service;
   final String providerName;
@@ -44,17 +46,9 @@ class _LaundryServiceConfigureScreenState
 
   int get _estimatedPrice => _kg * _pricePerKg;
 
-  String _slotRangeFromLabel(String label) {
-    final match = RegExp(
-      r'(\d+)\s*[–-]\s*(\d+)\s*(AM|PM)',
-      caseSensitive: false,
-    ).firstMatch(label);
-    if (match == null) return label;
-    final start = match.group(1)!;
-    final end = match.group(2)!;
-    final period = match.group(3)!.toUpperCase();
-    return '$start:00 $period – $end:00 $period';
-  }
+  // "10-12 PM" is 10 AM to noon; the shared formatter keeps the start in the
+  // morning so the booking is not sent as 22:00.
+  String _slotRangeFromLabel(String label) => formatServiceSlotLabel(label);
 
   Future<void> _openPickupAndCart() async {
     final result = await LaundryChoosePickupSheet.show(context);

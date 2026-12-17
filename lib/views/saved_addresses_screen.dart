@@ -12,6 +12,7 @@ import '../widgets/app_back_button.dart';
 import 'select_location_screen.dart';
 
 import '../utils/app_fonts.dart';
+
 /// The customer's address book (customer/addresses). Tap an address to
 /// deliver there; add and edit go through the map picker.
 class SavedAddressesScreen extends StatefulWidget {
@@ -58,9 +59,54 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
 
   static double? _coord(dynamic value) => double.tryParse('${value ?? ''}');
 
+  /// Whether [address] is the delivery location the app is using now.
+  static bool _isActive(Map<String, dynamic> address) {
+    final latitude = _coord(address['latitude']);
+    final longitude = _coord(address['longitude']);
+    if (latitude == null || longitude == null) return false;
+    return (latitude - SelectLocationController.selectedLatitude).abs() <
+            0.0005 &&
+        (longitude - SelectLocationController.selectedLongitude).abs() < 0.0005;
+  }
+
   Future<void> _deleteAddress(Map<String, dynamic> address) async {
     final id = _id(address);
     if (id == null || _busyId != null) return;
+    final active = _isActive(address);
+    // Deleting is asked about first: it was immediate and could not be undone.
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(
+          'core_addresses_delete_title'.tr,
+          style: AppFonts.outfit(fontWeight: FontWeight.w800, fontSize: 17),
+        ),
+        content: Text(
+          active
+              ? 'core_addresses_delete_active_body'.tr
+              : 'core_addresses_delete_body'.tr,
+          style: AppFonts.outfit(fontSize: 14, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: Text('cancel'.tr, style: AppFonts.outfit()),
+          ),
+          TextButton(
+            onPressed: () => Get.back(result: true),
+            child: Text(
+              'core_addresses_delete'.tr,
+              style: AppFonts.outfit(
+                color: const Color(0xFFEF4444),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _busyId = id);
     try {
       final message = await Get.find<ProfileRepository>().deleteAddress(
@@ -77,13 +123,26 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
       showAppToast(message, backgroundColor: const Color(0xFFFF5216));
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
-    } finally {
       if (mounted) setState(() => _busyId = null);
+      return;
+    }
+    if (mounted) setState(() => _busyId = null);
+    // The deleted address must not stay as the delivery location: use the
+    // next saved one, or ask for a new location when none is left.
+    if (active) {
+      if (_addresses.isNotEmpty) {
+        await _useAddress(_addresses.first, closeScreen: false);
+      } else {
+        showAppToast('core_addresses_pick_new'.tr);
+      }
     }
   }
 
   /// Makes [address] the delivery location, here and on the server.
-  Future<void> _useAddress(Map<String, dynamic> address) async {
+  Future<void> _useAddress(
+    Map<String, dynamic> address, {
+    bool closeScreen = true,
+  }) async {
     final id = _id(address);
     final text = '${address['address'] ?? ''}'.trim();
     final latitude = _coord(address['latitude']);
@@ -118,7 +177,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
         }),
         backgroundColor: const Color(0xFFFF5216),
       );
-      Get.back();
+      if (closeScreen) Get.back();
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     } finally {
