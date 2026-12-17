@@ -46,8 +46,8 @@ class _LaundryServiceConfigureScreenState
 
   int get _estimatedPrice => _kg * _pricePerKg;
 
-  // "10-12 PM" is 10 AM – 12 PM; the local copy made it 10 PM – 12 PM, and
-  // that night-time slot was booked. The shared helper gets it right.
+  // "10-12 PM" is 10 AM to noon; the shared formatter keeps the start in the
+  // morning so the booking is not sent as 22:00.
   String _slotRangeFromLabel(String label) => formatServiceSlotLabel(label);
 
   Future<void> _openPickupAndCart() async {

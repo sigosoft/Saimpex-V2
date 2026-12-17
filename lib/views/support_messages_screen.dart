@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 import 'package:get/get.dart';
 
 import '../constants/colors.dart';
@@ -9,6 +14,7 @@ import '../utils/toast_helper.dart';
 import '../widgets/app_back_button.dart';
 
 import '../utils/app_fonts.dart';
+
 /// Messages from SAIMPEX support, one thread per order (API §6.37).
 class SupportMessagesScreen extends StatefulWidget {
   const SupportMessagesScreen({super.key});
@@ -197,6 +203,15 @@ class _SupportThreadScreenState extends State<SupportThreadScreen> {
   bool _loading = true;
   bool _sending = false;
 
+  // Voice notes (client meeting 7 Dec 2026): tap the mic to record, then
+  // send or cancel; voice messages play in the thread.
+  final AudioRecorder _recorder = AudioRecorder();
+  final AudioPlayer _player = AudioPlayer();
+  bool _recording = false;
+  Duration _recorded = Duration.zero;
+  Timer? _recordTimer;
+  String? _playing;
+
   @override
   void initState() {
     super.initState();
@@ -205,10 +220,108 @@ class _SupportThreadScreenState extends State<SupportThreadScreen> {
 
   @override
   void dispose() {
+    _recordTimer?.cancel();
+    _recorder.dispose();
+    _player.dispose();
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
   }
+
+  Future<void> _startRecording() async {
+    try {
+      if (!await _recorder.hasPermission()) {
+        showAppToast('core_chat_mic_permission'.tr);
+        return;
+      }
+      final dir = await getTemporaryDirectory();
+      await _recorder.start(
+        const RecordConfig(encoder: AudioEncoder.aacLc),
+        path:
+            '${dir.path}/support_voice_${DateTime.now().millisecondsSinceEpoch}.m4a',
+      );
+      setState(() {
+        _recording = true;
+        _recorded = Duration.zero;
+      });
+      _recordTimer?.cancel();
+      _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => _recorded += const Duration(seconds: 1));
+      });
+    } catch (_) {
+      showAppToast('core_chat_record_failed'.tr);
+    }
+  }
+
+  Future<void> _cancelRecording() async {
+    _recordTimer?.cancel();
+    try {
+      await _recorder.cancel();
+    } catch (_) {}
+    if (mounted) setState(() => _recording = false);
+  }
+
+  Future<void> _sendRecording() async {
+    _recordTimer?.cancel();
+    final length = _recorded;
+    String? path;
+    try {
+      path = await _recorder.stop();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _recording = false);
+    if (path == null || path.isEmpty) return;
+    if (length.inSeconds < 1) {
+      showAppToast('orders_support_voice_too_short'.tr);
+      return;
+    }
+    setState(() => _sending = true);
+    try {
+      final message = await SupportRepository.instance.replyVoice(
+        widget.orderId,
+        path,
+        apiLanguageCode(),
+      );
+      if (!mounted) return;
+      setState(
+        () => _messages.add(
+          message ?? {'from': 'customer', 'text': '', 'voice_path': path},
+        ),
+      );
+      _toBottom();
+    } on ApiException catch (error) {
+      if (mounted) showAppToast(error.message);
+    } catch (_) {
+      if (mounted) showAppToast('core_chat_voice_send_failed'.tr);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _togglePlay(String source) async {
+    if (_playing == source) {
+      await _player.stop();
+      if (mounted) setState(() => _playing = null);
+      return;
+    }
+    await _player.stop();
+    setState(() => _playing = source);
+    _player.onPlayerComplete.first.then((_) {
+      if (mounted && _playing == source) setState(() => _playing = null);
+    });
+    try {
+      await _player.play(
+        source.startsWith('http')
+            ? UrlSource(source)
+            : DeviceFileSource(source),
+      );
+    } catch (_) {
+      if (mounted) setState(() => _playing = null);
+    }
+  }
+
+  static String _clock(Duration d) =>
+      '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
   Future<void> _load() async {
     try {
@@ -312,15 +425,18 @@ class _SupportThreadScreenState extends State<SupportThreadScreen> {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                              Text(
-                                '${message['text'] ?? ''}',
-                                style: AppFonts.outfit(
-                                  color: mine
-                                      ? Colors.white
-                                      : const Color(0xFF2C2520),
-                                  fontSize: 13.5,
+                              if (_voiceOf(message) != null)
+                                _voiceRow(_voiceOf(message)!, mine),
+                              if ('${message['text'] ?? ''}'.trim().isNotEmpty)
+                                Text(
+                                  '${message['text'] ?? ''}',
+                                  style: AppFonts.outfit(
+                                    color: mine
+                                        ? Colors.white
+                                        : const Color(0xFF2C2520),
+                                    fontSize: 13.5,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),
@@ -332,53 +448,144 @@ class _SupportThreadScreenState extends State<SupportThreadScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      minLines: 1,
-                      maxLines: 4,
-                      maxLength: 2000,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      style: AppFonts.outfit(fontSize: 14),
-                      decoration: InputDecoration(
-                        counterText: '',
-                        hintText: 'orders_support_reply_hint'.tr,
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.primaryOrange,
-                    ),
-                    onPressed: _sending ? null : _send,
-                    icon: _sending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+              child: _recording
+                  ? _recordingBar()
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _controller,
+                            onChanged: (_) => setState(() {}),
+                            minLines: 1,
+                            maxLines: 4,
+                            maxLength: 2000,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _send(),
+                            style: AppFonts.outfit(fontSize: 14),
+                            decoration: InputDecoration(
+                              counterText: '',
+                              hintText: 'orders_support_reply_hint'.tr,
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(24),
+                                borderSide: BorderSide.none,
+                              ),
                             ),
-                          )
-                        : const Icon(Icons.send_rounded, color: Colors.white),
-                  ),
-                ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          style: IconButton.styleFrom(
+                            backgroundColor: AppColors.primaryOrange,
+                          ),
+                          // Empty box: the button records a voice note.
+                          onPressed: _sending
+                              ? null
+                              : (_controller.text.trim().isEmpty
+                                    ? _startRecording
+                                    : _send),
+                          icon: _sending
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Icon(
+                                  _controller.text.trim().isEmpty
+                                      ? Icons.mic_rounded
+                                      : Icons.send_rounded,
+                                  color: Colors.white,
+                                ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+extension on _SupportThreadScreenState {
+  String? _voiceOf(Map<String, dynamic> message) {
+    final url = '${message['voice_url'] ?? ''}'.trim();
+    if (url.isNotEmpty && url != 'null') return url;
+    final path = '${message['voice_path'] ?? ''}'.trim();
+    return path.isEmpty ? null : path;
+  }
+
+  Widget _voiceRow(String source, bool mine) {
+    final color = mine ? Colors.white : AppColors.primaryOrange;
+    return GestureDetector(
+      onTap: () => _togglePlay(source),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            _playing == source
+                ? Icons.stop_circle_rounded
+                : Icons.play_circle_fill_rounded,
+            color: color,
+            size: 30,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'orders_support_voice_message'.tr,
+            style: AppFonts.outfit(
+              color: mine ? Colors.white : const Color(0xFF2C2520),
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _recordingBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: _cancelRecording,
+            icon: const Icon(Icons.close_rounded, color: Color(0xFFEF4444)),
+          ),
+          const Icon(
+            Icons.fiber_manual_record,
+            color: Color(0xFFEF4444),
+            size: 14,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '${'core_chat_recording'.tr} ${_SupportThreadScreenState._clock(_recorded)}',
+              style: AppFonts.outfit(
+                color: const Color(0xFF2C2520),
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
+          ),
+          IconButton.filled(
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.primaryOrange,
+            ),
+            onPressed: _sendRecording,
+            icon: const Icon(Icons.send_rounded, color: Colors.white),
           ),
         ],
       ),
