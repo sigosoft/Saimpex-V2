@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.0.0+100
+version: 2.0.0+17
 
 environment:
   sdk: ^3.12.2
@@ -59,6 +59,13 @@ dependencies:
   flutter_local_notifications: ^22.3.3
   url_launcher: ^6.3.3
   package_info_plus: ^9.0.1
+  firebase_crashlytics: ^6.1.0
+  agora_rtc_engine: ^6.6.4
+  # Patched copy of 3.1.6: the ringing screen did not close when the call
+  # ended on a locked phone. See third_party/flutter_callkit_incoming/PATCHED.md.
+  flutter_callkit_incoming:
+    path: third_party/flutter_callkit_incoming
+  permission_handler: ^12.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -94,6 +101,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - lib/assets/images/
+    - shorebird.yaml
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

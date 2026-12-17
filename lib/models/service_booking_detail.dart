@@ -38,6 +38,7 @@ class ServiceBookingDetail {
   String get statusLabel => _text('status_label');
   bool get isCancelled => status == 10;
   bool get canCancel => _data['can_cancel'] == true;
+  bool get canReschedule => _data['can_reschedule'] == true;
 
   String get serviceName => _text('service_name_en');
   String get providerName => _text('provider_name');
@@ -55,6 +56,20 @@ class ServiceBookingDetail {
   bool get isPaid => int.tryParse(_text('payment_status')) == 2;
   String get paymentLabel => _text('payment_type_label');
   bool get paymentRequired => _data['payment_required'] == true;
+
+  /// HS-21: `customer`, `provider`, `admin`, `system` (24 h auto-cancel) or
+  /// '' on a booking that isn't cancelled (or from an older server).
+  String get cancelledBy => _text('cancelled_by');
+
+  /// The reject or cancel reason, '' when none was given.
+  String get cancelReason =>
+      _text('cancel_reason') == 'null' ? '' : _text('cancel_reason');
+
+  /// False when the provider never accepted; null from an older server.
+  bool? get wasAccepted {
+    final value = _data['was_accepted'];
+    return value is bool ? value : null;
+  }
 
   /// Home cleaning: 'vendor' when the provider brings the products.
   String get productSupply => _text('product_supply');
@@ -106,7 +121,8 @@ class ServiceBookingDetail {
   /// increasing (8 "on the way" comes before 3 "in progress" for home
   /// cleaning), so the timeline is checked too.
   bool reached(int status) {
-    if (isCancelled) return status == 1;
+    // A rejected booking was never confirmed (HS-21).
+    if (isCancelled) return status == 1 && wasAccepted != false;
     if (this.status == status || this.status == 9) return true;
     return _timeline.any(
       (entry) => int.tryParse('${entry['status']}') == status,
@@ -144,7 +160,9 @@ String formatServiceTime(String value) {
     'Nov',
     'Dec',
   ];
-  final local = time.isUtc ? time.toLocal() : time;
+  // Mauritania time (UTC) whatever the phone's zone: a time with an offset is
+  // already UTC here, and one without is the server's own clock time.
+  final local = time;
   final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
   final minute = local.minute.toString().padLeft(2, '0');
   final period = local.hour < 12 ? 'AM' : 'PM';

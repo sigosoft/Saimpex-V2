@@ -12,7 +12,6 @@ import '../core/network/api_exception.dart';
 import '../models/chatbot_repository.dart';
 import '../utils/ai_assistant_consent.dart';
 import '../widgets/app_back_button.dart';
-import 'terms_conditions_screen.dart';
 
 import '../utils/app_fonts.dart';
 
@@ -54,7 +53,8 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
   ];
 
   /// Null while loading; nothing is sent until the customer agreed.
-  bool? _consented;
+  /// The consent screen is switched off by request: the chat opens directly.
+  bool? _consented = true;
 
   bool get _hasChat => _messages.isNotEmpty || _sending;
 
@@ -63,9 +63,6 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
     super.initState();
     _languageCode = widget.languageCode;
     _resetIdleTimer();
-    AiAssistantConsent.load().then((given) {
-      if (mounted) setState(() => _consented = given);
-    });
   }
 
   Future<void> _agree() async {
@@ -762,25 +759,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
               ],
             ),
           ),
-          TextButton(
-            onPressed: () => Get.to(
-              () => TermsConditionsScreen(
-                title: 'core_account_privacy'.tr,
-                isPrivacyPolicy: true,
-              ),
-            ),
-            child: Text(
-              _inChatLanguage('core_chatbot_consent_privacy'),
-              style: AppFonts.outfit(
-                color: AppColors.primaryOrange,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                decoration: TextDecoration.underline,
-                decorationColor: AppColors.primaryOrange,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           GestureDetector(
             onTap: _agree,
             child: Container(
@@ -1237,6 +1216,8 @@ class _MessageBubble extends StatelessWidget {
                   children: [
                     Text(
                       timeLabel,
+                      // "10:45 AM" keeps its order in a right-to-left chat.
+                      textDirection: TextDirection.ltr,
                       style: AppFonts.outfit(
                         color: const Color(0xFF9A9088),
                         fontSize: 11,

@@ -4,12 +4,16 @@ import 'package:get/get.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/service_booking_detail.dart';
+import 'service_cancelled_card.dart';
+import 'service_pay_now_card.dart';
 import '../../utils/toast_helper.dart';
+import '../../widgets/reschedule_booking.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/help_sheet.dart';
 
 import '../../utils/app_fonts.dart';
+
 class CarWashBookingDetailScreen extends StatefulWidget {
   final Map<String, dynamic> booking;
 
@@ -199,6 +203,14 @@ class _CarWashBookingDetailScreenState
                           const SizedBox(height: 10),
                         if (_slot.isNotEmpty) _buildSlotCard(),
                         const SizedBox(height: 22),
+                      ],
+                      if (ServiceCancelledCard.shows(_detail)) ...[
+                        ServiceCancelledCard(detail: _detail!),
+                        const SizedBox(height: 16),
+                      ],
+                      if (ServicePayNowCard.shows(_detail)) ...[
+                        ServicePayNowCard(detail: _detail!, onPaid: _load),
+                        const SizedBox(height: 16),
                       ],
                       _buildPaymentDetails(),
                     ],
@@ -830,6 +842,10 @@ class _CarWashBookingDetailScreenState
     } else if (detail.isPaid) {
       bottomLabel = 'svc_total_paid'.tr;
       bottomValue = serviceMru(detail.totalPaid);
+    } else if (detail.isCancelled) {
+      // Nothing to pay on a cancelled booking (HS-21).
+      bottomLabel = 'svc_total'.tr;
+      bottomValue = serviceMru(detail.total);
     } else {
       bottomLabel = 'svc_to_pay'.tr;
       bottomValue = serviceMru(detail.total);
@@ -923,25 +939,39 @@ class _CarWashBookingDetailScreenState
     return Container(
       padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + bottomInset),
       color: const Color(0xFFFDFBF7),
-      child: GestureDetector(
-        onTap: _cancel,
-        child: Container(
-          width: double.infinity,
-          height: 52,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF2ECE4),
-            borderRadius: BorderRadius.circular(30),
-          ),
-          child: Text(
-            'cancel'.tr,
-            style: AppFonts.outfit(
-              color: const Color(0xFF1A1A1A),
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_detail?.canReschedule ?? _booking['canReschedule'] == true) ...[
+            RescheduleBookingButton(
+              apiOrderId: _booking['apiOrderId'] as int?,
+              onDone: () {
+                if (mounted) Navigator.of(context).pop(true);
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+          GestureDetector(
+            onTap: _cancel,
+            child: Container(
+              width: double.infinity,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF2ECE4),
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: Text(
+                'cancel'.tr,
+                style: AppFonts.outfit(
+                  color: const Color(0xFF1A1A1A),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

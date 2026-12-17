@@ -86,6 +86,28 @@ class SupportRepository {
     return asJsonMap((asJsonMap(envelope.data) ?? {})['message']);
   }
 
+  /// A recorded voice note as the reply (client meeting 7 Dec 2026).
+  Future<Map<String, dynamic>?> replyVoice(
+    int orderId,
+    String filePath,
+    String language,
+  ) async {
+    final envelope = await _send(
+      () async => _client.dio.post(
+        ApiConstants.replySupportMessage,
+        data: FormData.fromMap({
+          'order_id': orderId,
+          'voice_note': await MultipartFile.fromFile(
+            filePath,
+            filename: filePath.split(RegExp(r'[/\\]')).last,
+          ),
+        }),
+      ),
+      language,
+    );
+    return asJsonMap((asJsonMap(envelope.data) ?? {})['message']);
+  }
+
   Future<ApiEnvelope> _send(
     Future<Response<dynamic>> Function() call,
     String language,

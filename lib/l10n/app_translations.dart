@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 
+import 'areas/calls.dart';
 import 'areas/core.dart';
+import 'areas/courier_dispatch.dart';
 import 'areas/ease.dart';
 import 'areas/orders.dart';
 import 'areas/pharmacy_water.dart';
@@ -13,7 +15,9 @@ import 'areas/stores.dart';
 /// strings in the area files under `areas/` (one per part of the app).
 class AppTranslations extends Translations {
   static const _areas = [
+    callsStrings,
     coreStrings,
+    courierDispatchStrings,
     easeStrings,
     ordersStrings,
     pharmacyWaterStrings,
@@ -144,7 +148,18 @@ const _en = {
   'search_hint': 'Search stores and products',
   'search_prompt': 'Type what you are looking for',
   'search_no_results': 'No results for "@query"',
+  'search_image_no_results':
+      'No matching products for this photo. Try another photo or type a name.',
+  'search_image_scanning_1': 'Looking at your photo…',
+  'search_image_scanning_2': 'Recognising the product…',
+  'search_image_scanning_3': 'Finding it in stores near you…',
   'search_products': 'Products',
+  'search_photo_title': 'Searching by photo',
+  'search_photo_failed': "We couldn't read this photo.",
+  'search_photo_failed_hint':
+      'Try another photo, or type what you are looking for.',
+  'search_photo_no_match': 'No match found for this photo.',
+  'search_photo_retry': 'Try another photo',
   'search_vertical_food': 'Food',
   'search_vertical_grocery': 'Grocery',
   'search_vertical_local_store': 'Local Store',
@@ -294,7 +309,18 @@ const _fr = {
   'search_hint': 'Rechercher des magasins et des produits',
   'search_prompt': 'Tapez ce que vous cherchez',
   'search_no_results': 'Aucun résultat pour « @query »',
+  'search_image_no_results':
+      'Aucun produit ne correspond à cette photo. Essayez une autre photo ou tapez un nom.',
+  'search_image_scanning_1': 'Analyse de votre photo…',
+  'search_image_scanning_2': 'Reconnaissance du produit…',
+  'search_image_scanning_3': 'Recherche dans les magasins proches…',
   'search_products': 'Produits',
+  'search_photo_title': 'Recherche par photo',
+  'search_photo_failed': "Nous n'avons pas pu lire cette photo.",
+  'search_photo_failed_hint':
+      'Essayez une autre photo ou tapez ce que vous cherchez.',
+  'search_photo_no_match': 'Aucun résultat pour cette photo.',
+  'search_photo_retry': 'Essayer une autre photo',
   'search_vertical_food': 'Restauration',
   'search_vertical_grocery': 'Épicerie',
   'search_vertical_local_store': 'Commerce local',
@@ -441,7 +467,17 @@ const _ar = {
   'search_hint': 'ابحث عن المتاجر والمنتجات',
   'search_prompt': 'اكتب ما تبحث عنه',
   'search_no_results': 'لا توجد نتائج لـ "@query"',
+  'search_image_no_results':
+      'لا توجد منتجات تطابق هذه الصورة. جرّب صورة أخرى أو اكتب اسماً.',
+  'search_image_scanning_1': 'جارٍ فحص صورتك…',
+  'search_image_scanning_2': 'جارٍ التعرّف على المنتج…',
+  'search_image_scanning_3': 'جارٍ البحث في المتاجر القريبة منك…',
   'search_products': 'المنتجات',
+  'search_photo_title': 'البحث بالصورة',
+  'search_photo_failed': 'تعذّرت قراءة هذه الصورة.',
+  'search_photo_failed_hint': 'جرّب صورة أخرى، أو اكتب ما تبحث عنه.',
+  'search_photo_no_match': 'لا توجد نتائج لهذه الصورة.',
+  'search_photo_retry': 'جرّب صورة أخرى',
   'search_vertical_food': 'الطعام',
   'search_vertical_grocery': 'البقالة',
   'search_vertical_local_store': 'المتجر المحلي',
