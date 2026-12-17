@@ -7,6 +7,10 @@ import '../../utils/api_language.dart';
 import '../../utils/toast_helper.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/item_notes.dart';
+import '../../utils/voice_input.dart';
+import 'mic_button.dart';
+
 /// Group id for the item's extras; the API gives extras no option_group_id.
 const int _extrasGroupId = -1;
 
@@ -291,10 +295,28 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
   // Chosen option ids, keyed by option group id
   final Map<int, Set<int>> _selectedOptions = {};
   final TextEditingController _notesController = TextEditingController();
+  final VoiceInput _voice = VoiceInput();
+  String _notesBase = '';
+
+  void _dictateNote() {
+    if (!_voice.listening.value) _notesBase = _notesController.text.trim();
+    _voice.toggle(
+      onWords: (words, isFinal) {
+        if (!mounted) return;
+        final text = _notesBase.isEmpty ? words : '$_notesBase $words';
+        _notesController.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+      },
+    );
+  }
+
   final TextEditingController _qtyNoteController = TextEditingController();
 
   @override
   void dispose() {
+    _voice.dispose();
     _notesController.dispose();
     _qtyNoteController.dispose();
     super.dispose();
@@ -424,7 +446,12 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
     if (index > 0) _variantIndex = index;
   }
 
-  void _addToCart() {
+  /// True while the add request runs: the button shows a spinner and a
+  /// second tap is ignored.
+  bool _adding = false;
+
+  Future<void> _addToCart() async {
+    if (_adding) return;
     final selected = _selectedVariant;
     if (selected != null && !_variantInStock(selected)) {
       showAppToast('core_food_portion_out_of_stock'.tr);
@@ -450,15 +477,25 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
         if (_intOf(group['option_group_id']) == _extrasGroupId)
           ..._chosen(group),
     ];
-    widget.onAddToCart(
-      context,
-      variantId: _intOf(_selectedVariant?['item_id']),
-      optionIds: optionIds,
-      extraIds: extraIds,
-      portion: _variantLabel(_selectedVariant),
-      price: _unitPrice,
-      quantity: _quantity,
+    // The note goes to the vendor and kitchen with the order (ItemNotes).
+    ItemNotes.add(
+      '${widget.food['title'] ?? widget.food['name'] ?? ''}',
+      _notesController.text,
     );
+    setState(() => _adding = true);
+    try {
+      await widget.onAddToCart(
+        context,
+        variantId: _intOf(_selectedVariant?['item_id']),
+        optionIds: optionIds,
+        extraIds: extraIds,
+        portion: _variantLabel(_selectedVariant),
+        price: _unitPrice,
+        quantity: _quantity,
+      );
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
   }
 
   Widget _portionSection(String? image) {
@@ -637,10 +674,7 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
               name,
               maxLines: 1,
               softWrap: false,
-              style: AppFonts.outfit(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppFonts.outfit(fontSize: 12, fontWeight: FontWeight.w600),
             ),
             Text(
               price > 0
@@ -814,8 +848,9 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                                               ),
                                             ),
                                           ),
-                                          if (_text(food['rating'])
-                                              .isNotEmpty) ...[
+                                          if (_text(
+                                            food['rating'],
+                                          ).isNotEmpty) ...[
                                             const Icon(
                                               Icons.star_rounded,
                                               color: Color(0xFFFFAE00),
@@ -829,8 +864,9 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
-                                            if (_text(food['reviews'])
-                                                .isNotEmpty)
+                                            if (_text(
+                                              food['reviews'],
+                                            ).isNotEmpty)
                                               Text(
                                                 ' (${_text(food['reviews'])})',
                                                 style: AppFonts.outfit(
@@ -843,8 +879,9 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                                           ],
                                         ],
                                       ),
-                                      if (_text(food['description'])
-                                          .isNotEmpty) ...[
+                                      if (_text(
+                                        food['description'],
+                                      ).isNotEmpty) ...[
                                         const SizedBox(height: 6),
                                         Text(
                                           _text(food['description']),
@@ -949,18 +986,21 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                                     PositionedDirectional(
                                       end: 10,
                                       bottom: 10,
-                                      child: Container(
-                                        width: 32,
-                                        height: 32,
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFFFF5216),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.mic_none_rounded,
-                                          color: Colors.white,
-                                          size: 16,
-                                        ),
+                                      // Mic: dictate the note; the words are
+                                      // added after what is already typed.
+                                      child: ValueListenableBuilder<bool>(
+                                        valueListenable: _voice.listening,
+                                        builder: (context, listening, _) =>
+                                            MicButton(
+                                              listening: listening,
+                                              size: 32,
+                                              iconSize: 16,
+                                              idleColor: const Color(
+                                                0xFFFF5216,
+                                              ),
+                                              idleIconColor: Colors.white,
+                                              onTap: _dictateNote,
+                                            ),
                                       ),
                                     ),
                                   ],
@@ -1078,25 +1118,37 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                                   ),
                                 ],
                               ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.shopping_cart_outlined,
-                                    color: Colors.white,
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'core_food_add'.tr,
-                                    style: AppFonts.outfit(
-                                      color: Colors.white,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
+                              child: _adding
+                                  ? const Center(
+                                      child: SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    )
+                                  : Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.shopping_cart_outlined,
+                                          color: Colors.white,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'core_food_add'.tr,
+                                          style: AppFonts.outfit(
+                                            color: Colors.white,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ],
-                              ),
                             ),
                           ),
                         ),

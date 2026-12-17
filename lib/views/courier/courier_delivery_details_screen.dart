@@ -6,6 +6,7 @@ import '../../models/courier_repository.dart';
 import '../../utils/api_language.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/app_back_button.dart';
+import '../terms_conditions_screen.dart';
 import '../widgets/country_code_picker.dart';
 
 import 'courier_review_booking_screen.dart';
@@ -51,6 +52,11 @@ class _CourierDeliveryDetailsScreenState
     extends State<CourierDeliveryDetailsScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
+
+  /// Shown under the field after Confirm (BUG-103): every missing or wrong
+  /// field at once, not only the first one in a 2-second toast.
+  String? _nameError;
+  String? _phoneError;
   final _descriptionController = TextEditingController();
   String countryCode = '+222';
   String countryFlag = '🇲🇷';
@@ -480,11 +486,19 @@ class _CourierDeliveryDetailsScreenState
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFEAD8C9), width: 0.8),
+              border: Border.all(
+                color: _nameError != null
+                    ? const Color(0xFFEF4444)
+                    : const Color(0xFFEAD8C9),
+                width: _nameError != null ? 1.2 : 0.8,
+              ),
             ),
             alignment: AlignmentDirectional.centerStart,
             child: TextField(
               controller: _nameController,
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
               style: AppFonts.outfit(
                 color: const Color(0xFF2C2520),
                 fontSize: 13,
@@ -502,6 +516,7 @@ class _CourierDeliveryDetailsScreenState
               ),
             ),
           ),
+          if (_nameError != null) _fieldError(_nameError!),
           const SizedBox(height: 16),
           Text(
             'st_phone_number'.tr,
@@ -518,7 +533,12 @@ class _CourierDeliveryDetailsScreenState
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFEAD8C9), width: 0.8),
+              border: Border.all(
+                color: _phoneError != null
+                    ? const Color(0xFFEF4444)
+                    : const Color(0xFFEAD8C9),
+                width: _phoneError != null ? 1.2 : 0.8,
+              ),
             ),
             child: Row(
               children: [
@@ -561,6 +581,11 @@ class _CourierDeliveryDetailsScreenState
                   child: TextField(
                     controller: _phoneController,
                     keyboardType: TextInputType.phone,
+                    onChanged: (_) {
+                      if (_phoneError != null) {
+                        setState(() => _phoneError = null);
+                      }
+                    },
                     // Digits only; "Test95200022" was accepted (CA-38).
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
@@ -586,10 +611,23 @@ class _CourierDeliveryDetailsScreenState
               ],
             ),
           ),
+          if (_phoneError != null) _fieldError(_phoneError!),
         ],
       ),
     );
   }
+
+  Widget _fieldError(String text) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 4, top: 6),
+    child: Text(
+      text,
+      style: AppFonts.outfit(
+        color: const Color(0xFFEF4444),
+        fontSize: 11.5,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 
   Widget _buildConfirmButton() {
     return GestureDetector(
@@ -597,21 +635,26 @@ class _CourierDeliveryDetailsScreenState
         if (_quoting) return;
         final name = _nameController.text.trim();
         final phone = _phoneController.text.trim();
-        if (name.isEmpty || phone.isEmpty) {
-          showAppToast(
-            'st_recipient_required'.tr,
-            backgroundColor: const Color(0xFFEF4444),
-          );
-          return;
-        }
         // Mauritanian numbers have 8 digits; others at least 6.
         final digits = phone.replaceAll(RegExp(r'\D'), '');
         final validLength = countryCode == '+222'
             ? digits.length == 8
             : digits.length >= 6;
-        if (digits != phone || !validLength) {
+        final nameError = name.isEmpty ? 'st_recipient_name_missing'.tr : null;
+        final phoneError = phone.isEmpty
+            ? 'st_recipient_phone_missing'.tr
+            : (digits != phone || !validLength)
+            ? 'st_recipient_phone_invalid'.tr
+            : null;
+        setState(() {
+          _nameError = nameError;
+          _phoneError = phoneError;
+        });
+        if (nameError != null || phoneError != null) {
           showAppToast(
-            'st_recipient_phone_invalid'.tr,
+            nameError != null && phoneError != null
+                ? 'st_recipient_required'.tr
+                : (nameError ?? phoneError)!,
             backgroundColor: const Color(0xFFEF4444),
           );
           return;
@@ -780,23 +823,31 @@ class _CourierDeliveryDetailsScreenState
             ),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Text(
-                'st_view_policy'.tr,
-                style: AppFonts.outfit(
-                  color: const Color(0xFFFF5216),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+          // M01: no separate courier policy exists yet, so the link opens the
+          // Terms & Conditions page.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Get.to(
+              () => const TermsConditionsScreen(isTermsAndConditions: true),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  'st_view_policy'.tr,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFFFF5216),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFFFF5216),
-                size: 18,
-              ),
-            ],
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFFFF5216),
+                  size: 18,
+                ),
+              ],
+            ),
           ),
         ],
       ),

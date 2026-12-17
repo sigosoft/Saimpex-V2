@@ -12,6 +12,7 @@ import '../../utils/toast_helper.dart';
 import '../../utils/wallet_balance.dart';
 
 import '../../utils/app_fonts.dart';
+
 /// Places the booking for the service picked on the provider screen
 /// ([ServiceBookingDraft]) through customer/service/book. Returns the created
 /// booking, or null after showing why it failed.
@@ -76,6 +77,9 @@ Future<Map<String, dynamic>?> placeServiceBooking({
     return null;
   }
 
+  // True once the booking request is on its way, so a timeout can say the
+  // booking may exist instead of "the connection is slow".
+  var booking = false;
   try {
     // Booked online but not paid yet: reopen that booking's payment page.
     final unpaid = ServiceBookingDraft.unpaidOrderId;
@@ -91,23 +95,34 @@ Future<Map<String, dynamic>?> placeServiceBooking({
       return null;
     }
 
+    booking = true;
     final result = await Get.find<ServiceRepository>().book(
       request: request,
       language: apiLanguageCode(),
     );
-    final booking = result.booking;
-    final url = paymentPageUrl(booking['payment_url']);
-    final orderId = int.tryParse('${booking['order_id'] ?? ''}');
+    final created = result.booking;
+    final url = paymentPageUrl(created['payment_url']);
+    final orderId = int.tryParse('${created['order_id'] ?? ''}');
     if (url != null && orderId != null) {
-      return await _payServiceBooking(orderId, url, booking);
+      return await _payServiceBooking(orderId, url, created);
     }
     showAppToast(
       result.message.isEmpty ? 'svc_booking_created'.tr : result.message,
       backgroundColor: const Color(0xFFFF5216),
     );
-    return booking;
+    return created;
   } on ApiException catch (error) {
-    showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    showAppToast(
+      booking && error.isTimeout ? 'svc_booking_timeout'.tr : error.message,
+      backgroundColor: const Color(0xFFEF4444),
+    );
+    return null;
+  } catch (_) {
+    // Anything else (BUG-048): never leave the customer on a silent Pay.
+    showAppToast(
+      booking ? 'svc_booking_timeout'.tr : 'ease_err_generic'.tr,
+      backgroundColor: const Color(0xFFEF4444),
+    );
     return null;
   }
 }
@@ -395,21 +410,28 @@ List<Map<String, dynamic>> _catalogRows(
   final raw = ServiceBookingDraft.item[catalogKey];
   if (raw is! List || rows.isEmpty) return const [];
   final byName = <String, String>{};
+  final byId = <String, String>{};
   for (final entry in raw) {
     final name = entry is Map ? '${entry['name'] ?? ''}'.trim() : '$entry';
-    if (name.isNotEmpty) byName[name.toLowerCase()] = name;
+    if (name.isEmpty) continue;
+    byName[name.toLowerCase()] = name;
+    final id = entry is Map ? '${entry['id'] ?? ''}' : '';
+    if (id.isNotEmpty) byId[id] = name;
   }
   final matched = <Map<String, dynamic>>[];
   for (final row in rows) {
-    final name = '${row['name'] ?? ''}'.trim().toLowerCase();
-    final catalogName = byName[name];
+    // The catalog id first (names can be shown translated), then the name.
+    final id = '${row['id'] ?? ''}';
+    final byIdName = id.isEmpty ? null : byId[id];
+    final catalogName =
+        byIdName ?? byName['${row['name'] ?? ''}'.trim().toLowerCase()];
     if (catalogName == null) continue;
     final quantity = row['quantity'];
-    matched.add({
-      ...row,
-      'name': catalogName,
-      if (quantity is num && quantity > 0) 'quantity': quantity,
-    });
+    final copy = <String, dynamic>{...row, 'name': catalogName};
+    // An id that isn't this catalog's would make the server match another row.
+    if (byIdName == null) copy.remove('id');
+    if (quantity is num && quantity > 0) copy['quantity'] = quantity;
+    matched.add(copy);
   }
   return matched;
 }
@@ -472,4 +494,21 @@ String formatServiceSlotLabel(String label) {
   final startMinute = match.group(2) ?? '00';
   final endMinute = match.group(4) ?? '00';
   return '$startHour:$startMinute $startPeriod - $endHour:$endMinute $period';
+}
+
+/// The clock in Mauritania (UTC) as a plain date and time, whatever the
+/// phone's time zone: slots are on the server's clock, so "today" and "has
+/// this slot passed" must use it too.
+DateTime mauritaniaNow() {
+  final now = DateTime.now().toUtc();
+  return DateTime(now.year, now.month, now.day, now.hour, now.minute);
+}
+
+/// True when the slot [label] on [day] has already started in Mauritania time,
+/// so it can no longer be booked.
+bool serviceSlotPassed(DateTime day, String label) {
+  final window = serviceSlotWindow(day, label);
+  if (window == null) return false;
+  final start = DateTime.tryParse(window.$1.replaceFirst(' ', 'T'));
+  return start != null && !start.isAfter(mauritaniaNow());
 }
