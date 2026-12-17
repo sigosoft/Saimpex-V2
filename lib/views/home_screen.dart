@@ -19,7 +19,9 @@ import 'pharmacy/pharmacy_screen.dart';
 import 'express/express_screen.dart';
 import 'courier/courier_screen.dart';
 import 'local_store/local_store_screen.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/app_bottom_nav_bar.dart';
+import '../widgets/home_background_blend.dart';
 import '../widgets/see_all_button.dart';
 import 'main_shell_screen.dart';
 import 'widgets/chatbot_head.dart';
@@ -33,7 +35,9 @@ import 'pharmacy/pharmacy_items_screen.dart';
 import 'water/water_supplier_details_screen.dart';
 
 import '../utils/app_fonts.dart';
-import '../utils/toast_helper.dart';
+import '../utils/reorder.dart';
+import 'widgets/rating_offer_badges.dart';
+import '../utils/store_labels.dart';
 
 class HomeScreen extends StatelessWidget {
   final bool showBottomNav;
@@ -95,9 +99,11 @@ class HomeScreen extends StatelessWidget {
                             ),
                           ),
 
+                          _buildNoDeliveryNotice(controller),
+
                           // Save More Today Section
                           _buildSaveMoreToday(),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
 
                           // Trending in Nouakchott
                           _buildTrendingSection(controller),
@@ -109,27 +115,24 @@ class HomeScreen extends StatelessWidget {
 
                           // Under 30 Minutes
                           _buildUnder30MinSection(controller),
-                          const SizedBox(height: 24),
 
                           // Mid-page Grocery Banner Slider
                           _buildGroceryPromoBanner(controller),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
 
                           // Top Grocery Stores Near You
                           _buildTopGroceryStores(controller),
-                          const SizedBox(height: 24),
 
                           // Mid-page Pharmacy Banner Slider
                           _buildPharmacyPromoBanner(controller),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
 
                           // Trusted Pharmacies
                           _buildTrustedPharmacies(controller),
-                          const SizedBox(height: 24),
 
                           // Mid-page Water Banner Slider
                           _buildWaterPromoBanner(controller),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
 
                           // Top Rated Suppliers (Water)
                           _buildTopRatedSuppliers(controller),
@@ -415,6 +418,8 @@ class HomeScreen extends StatelessWidget {
                           alignment: Alignment.center,
                           child: Text(
                             count > 99 ? '99+' : '$count',
+                            // "99+" read "+99" in Arabic.
+                            textDirection: TextDirection.ltr,
                             style: AppFonts.outfit(
                               color: Colors.white,
                               fontSize: 9,
@@ -455,9 +460,14 @@ class HomeScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: GridView.builder(
+        // Unset padding makes the grid add the status-bar height above the
+        // first row; set the top gap explicitly to tighten it.
+        padding: const EdgeInsets.only(top: 18),
         itemCount: categories.length,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
+        // No status-bar inset above an embedded grid.
+        padding: EdgeInsets.zero,
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 4,
           crossAxisSpacing: 12,
@@ -551,6 +561,53 @@ class HomeScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  /// R2-BUG-043: the server only returns stores whose delivery radius covers
+  /// the chosen location; when it returns none at all, say so instead of
+  /// leaving every section empty.
+  Widget _buildNoDeliveryNotice(HomeController controller) {
+    return Obx(() {
+      final none =
+          controller.homeLoaded.value &&
+          controller.homeTrending.isEmpty &&
+          controller.homeUnder30.isEmpty &&
+          controller.homeTopGrocery.isEmpty &&
+          controller.homeTrusted.isEmpty &&
+          controller.homeSuppliers.isEmpty;
+      if (!none) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF3EC),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.location_off_rounded,
+                color: Color(0xFFFF5216),
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'core_home_no_delivery'.tr,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF2C2520),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 
   bool _homeBusy(HomeController controller) =>
@@ -718,11 +775,50 @@ class HomeScreen extends StatelessWidget {
         controller.selectSubcategory(0);
         Get.to(() => const CategoryScreen(categoryName: 'Food'));
       case 'all':
-        Get.to(() => const CategoryScreen(categoryName: 'All'));
+        // BUG-024: "All" lists every service to pick from; it used to open
+        // the food category screen under an "All" title.
+        Get.to(() => _buildAllServicesPage(controller));
       default:
         if (label.isEmpty) return;
         Get.to(() => CategoryScreen(categoryName: label));
     }
+  }
+
+  /// The "All" tile: every enabled service as a tile; tapping one opens it.
+  Widget _buildAllServicesPage(HomeController controller) {
+    return HomeBackgroundBlend(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          automaticallyImplyLeading: false,
+          leading: const Padding(
+            padding: EdgeInsetsDirectional.only(start: 16),
+            child: AppBackButton(),
+          ),
+          leadingWidth: 54,
+          centerTitle: true,
+          title: Text(
+            'core_home_vertical_all'.tr,
+            style: AppFonts.outfit(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF2C2520),
+            ),
+          ),
+        ),
+        body: Obx(() {
+          final tiles = _verticalTiles(
+            controller,
+          ).where((tile) => tile['slug'] != 'all').toList();
+          return SingleChildScrollView(
+            padding: const EdgeInsets.only(top: 12, bottom: 24),
+            child: _categoryGrid(controller, tiles),
+          );
+        }),
+      ),
+    );
   }
 
   void _openSeeAll(HomeController controller, String target) {
@@ -842,7 +938,10 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(height: 14),
         if (items.isNotEmpty)
           SizedBox(
-            height: under30 ? 230 : 240,
+            // The image fills what the text leaves. Under 30 cards have one
+            // text line less (time sits on the image), so their row is
+            // 25 dp shorter to give the same image height as the others.
+            height: under30 ? 215 : 240,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               itemCount: items.length,
@@ -877,7 +976,9 @@ class HomeScreen extends StatelessWidget {
     return GestureDetector(
       onTap: () => _openHomeVertical((banner['link'] ?? '').toString(), ''),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16),
+        // Top margin only exists when a banner shows, so an empty banner slot
+        // adds no extra space between the sections around it.
+        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         height: 140,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
@@ -1097,61 +1198,11 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                 ),
-                if ((item['discount'] ?? '').toString().trim().isNotEmpty)
-                  PositionedDirectional(
-                    top: 10,
-                    start: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE03A3A),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        (item['discount'] ?? '').toString(),
-                        style: AppFonts.outfit(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                // Star Rating
+                // Star rating first, then the offer next to it
                 PositionedDirectional(
                   top: 10,
-                  start: 70,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          color: Color(0xFFFFAE00),
-                          size: 10,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          (item['rating'] ?? '').toString(),
-                          style: AppFonts.outfit(
-                            color: Colors.black,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  start: 10,
+                  child: RatingOfferBadges.of(item),
                 ),
                 // Heart Fav Icon
                 PositionedDirectional(
@@ -1250,8 +1301,13 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // One line each: a long name wrapping took height
+                    // from the image (which fills the rest of the card), so
+                    // cards in a row had different image sizes.
                     Text(
                       (item['title'] ?? '').toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppFonts.outfit(
                         color: const Color(0xFF2C2520),
                         fontSize: 14,
@@ -1261,6 +1317,8 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       (item['subtitle'] ?? '').toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppFonts.outfit(
                         color: const Color(0xFF7A6A60),
                         fontSize: 10,
@@ -1298,6 +1356,27 @@ class HomeScreen extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
+                        // Delivery charge on the list (client, 7 Dec).
+                        if ('${item['deliveryFee'] ?? ''}'.isNotEmpty) ...[
+                          const SizedBox(width: 12),
+                          const Icon(
+                            Icons.delivery_dining_outlined,
+                            color: Color(0xFFFF5216),
+                            size: 13,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              '${item['deliveryFee']}',
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF4A453F),
+                                fontSize: 9,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ],
@@ -1353,7 +1432,9 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'core_home_opens_at'.trParams({'time': opensAt}),
+                      'core_home_opens_at'.trParams({
+                        'time': openingTimeLabel(opensAt),
+                      }),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,
@@ -1503,8 +1584,10 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (orders.isNotEmpty)
+            // 132, not 120: a two-line store name ("Car Clean Tevragh
+            // Zeina") overflowed the card by 3 px (BUG-105).
             SizedBox(
-              height: 120,
+              height: 132,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
@@ -1583,6 +1666,8 @@ class HomeScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             textOf('title'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: AppFonts.outfit(
                               color: const Color(0xFF2C2520),
                               fontSize: 14,
@@ -1646,11 +1731,15 @@ class HomeScreen extends StatelessWidget {
                           size: 11,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          textOf('date'),
-                          style: AppFonts.outfit(
-                            color: const Color(0xFF7A6A60),
-                            fontSize: 10,
+                        Flexible(
+                          child: Text(
+                            textOf('date'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppFonts.outfit(
+                              color: const Color(0xFF7A6A60),
+                              fontSize: 10,
+                            ),
                           ),
                         ),
                       ],
@@ -1664,49 +1753,64 @@ class HomeScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                textOf('itemsCount'),
-                style: AppFonts.outfit(
-                  color: const Color(0xFF7A6A60),
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  [
+                    textOf('itemsCount'),
+                    textOf('orderCode'),
+                  ].where((part) => part.isNotEmpty).join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF7A6A60),
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-              GestureDetector(
-                onTap: () => showAppToast('svc_coming_soon'.tr),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 5,
+              // Only delivered / cancelled orders can be reordered (can_reorder).
+              if (order['canReorder'] == true)
+                GestureDetector(
+                  onTap: () => reorderOrder(
+                    Get.context!,
+                    orderId: (order['orderId'] as int?) ?? 0,
+                    orderType: (order['orderType'] as int?) ?? 0,
+                    vendorId: (order['vendorId'] as int?) ?? 0,
+                    vendorName: textOf('title'),
                   ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: const Color(0xFFFF5216),
-                      width: 1.2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xFFFF5216),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.refresh_rounded,
+                          color: Color(0xFFFF5216),
+                          size: 12,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'core_home_reorder'.tr,
+                          style: AppFonts.outfit(
+                            color: const Color(0xFFFF5216),
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.refresh_rounded,
-                        color: Color(0xFFFF5216),
-                        size: 12,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'core_home_reorder'.tr,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFFFF5216),
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-              ),
             ],
           ),
         ],
@@ -1785,62 +1889,11 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                 ),
-                if ((item['discount'] ?? '').toString().trim().isNotEmpty)
-                  PositionedDirectional(
-                    top: 10,
-                    start: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE03A3A),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        (item['discount'] ?? '').toString(),
-                        style: AppFonts.outfit(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                // Star Rating overlay (top right)
+                // Rating, then the offer next to it (same as other cards)
                 PositionedDirectional(
                   top: 10,
-                  end: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          color: Color(0xFFFFAE00),
-                          size: 11,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          (item['rating'] ?? '').toString(),
-                          style: AppFonts.outfit(
-                            color: Colors.black,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  start: 10,
+                  child: RatingOfferBadges.of(item),
                 ),
                 // Bottom overlays: Left Points, Right Delivery Time
                 Positioned(
@@ -1943,8 +1996,12 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // One line each so every card's image is the same size
+                  // (the image fills what the text leaves).
                   Text(
                     (item['title'] ?? '').toString(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppFonts.outfit(
                       color: const Color(0xFF2C2520),
                       fontSize: 13,
@@ -1954,6 +2011,8 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     (item['subtitle'] ?? '').toString(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppFonts.outfit(
                       color: const Color(0xFF7A6A60),
                       fontSize: 10,
@@ -2146,19 +2205,26 @@ class _HomeAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final home = Get.find<HomeController>();
-    return Obx(() {
-      final imageUrl = ApiConstants.mediaUrl(home.profileImage.value);
-      if (imageUrl == null) return const _HomePersonIcon();
-      return ClipOval(
-        child: Image.network(
-          imageUrl,
-          width: 36,
-          height: 36,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => const _HomePersonIcon(),
-        ),
-      );
-    });
+    // The avatar opens the Account tab. A tab switch, not a pushed screen, so
+    // repeated taps cannot stack copies of the page (guests get the login
+    // sheet from selectNavigation).
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => home.selectNavigation(HomeController.navProfile),
+      child: Obx(() {
+        final imageUrl = ApiConstants.mediaUrl(home.profileImage.value);
+        if (imageUrl == null) return const _HomePersonIcon();
+        return ClipOval(
+          child: Image.network(
+            imageUrl,
+            width: 36,
+            height: 36,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const _HomePersonIcon(),
+          ),
+        );
+      }),
+    );
   }
 }
 

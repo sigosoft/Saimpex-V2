@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/store_map_button.dart';
+import '../store_map_screen.dart';
 import '../widgets/search_camera_button.dart';
 
 import '../../controllers/home_controller.dart';
@@ -14,6 +15,7 @@ import '../../utils/toast_helper.dart';
 import 'water_supplier_details_screen.dart';
 
 import '../../utils/app_fonts.dart';
+
 class WaterNearbySuppliersScreen extends StatefulWidget {
   const WaterNearbySuppliersScreen({super.key});
 
@@ -257,7 +259,18 @@ class _WaterNearbySuppliersScreenState
   }
 
   Widget _buildStoreMapButton() {
-    return const Center(child: StoreMapButton());
+    return Center(
+      child: StoreMapButton(
+        // These suppliers on a map (the button did nothing).
+        onTap: () => Get.to(
+          () => StoreMapScreen(
+            stores: suppliers,
+            onOpen: (supplier) =>
+                Get.to(() => WaterSupplierDetailsScreen(supplier: supplier)),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildSupplierCard(

@@ -8,7 +8,13 @@ import '../../navigation/bottom_nav_router.dart';
 
 import '../../utils/app_fonts.dart';
 class CourierBookingSuccessScreen extends StatelessWidget {
-  const CourierBookingSuccessScreen({super.key});
+  const CourierBookingSuccessScreen({super.key, this.title, this.message});
+
+  /// Defaults to "Courier Booked Successfully!".
+  final String? title;
+
+  /// Optional lines under the title (map orders: estimate and next steps).
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +49,7 @@ class CourierBookingSuccessScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      'st_courier_booked'.tr,
+                      title ?? 'st_courier_booked'.tr,
                       textAlign: TextAlign.center,
                       style: AppFonts.outfit(
                         color: const Color(0xFF1A1A1A),
@@ -52,6 +58,20 @@ class CourierBookingSuccessScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
+                    if (message != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Text(
+                          message!,
+                          textAlign: TextAlign.center,
+                          style: AppFonts.outfit(
+                            color: const Color(0xFF6B6560),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
