@@ -68,7 +68,7 @@ SAIMPEX is a multi-vendor delivery and services marketplace in Mauritania (curre
 - **Prescription orders:** online or wallet only. No cash.
 - **Self-pickup:** prepaid only, no COD (backend rule `732936e Enforce payment and cancellation rules`).
 - **Delivery fee:** set per vendor (free / fixed / % / per km) with who pays (customer / vendor / split); the checkout shows what the server returns. Gold+ = free delivery. *(Updated 31 Oct: client's SPX-ADM-02 is final.)*
-- **Masked customer ↔ driver calls ARE required** (client's SPX-ADM-02 item 15, final). Keep the call-driver button and wire it to the masked-call API when it lands (backend Phase 3).
+- **Masked customer ↔ driver calls ARE required** (client's SPX-ADM-02 item 15, final). Built as in-app internet calls (Agora), 7 Dec: see "In-app calls" below.
 - **Pre-orders:** up to 7 days ahead (admin can change).
 - **Grocery substitution:** vendor proposes a replacement; auto-accepted after 10 minutes without a customer answer.
 - **Car wash location:** home, workplace, other, or at the station.
@@ -133,6 +133,8 @@ Other values derived from `baseUrl`:
 - Image URLs: `ApiConstants.mediaUrl(path)` prefixes relative paths with `mediaBaseUrl`.
 
 **Which backend code runs on dev is unverified.** Wallet payment (type 3), addresses, favourites, loyalty and courier tracking need the backend branch `integration/v2`. If dev still runs older code, those calls fail with 404/422. Ask the backend owner what is deployed before you debug the app.
+
+**Delivery location in any country (2 Dec, owner's call):** the location screen no longer limits the delivery spot to Mauritania, in any build. After login it shows the phone's own current position wherever it is, Continue accepts any point, and place search covers all countries. Replaces the earlier Mauritania-only rule (C-B22) and the dev-server / `SAIMPEX_ANY_COUNTRY` bypass. Stores still only deliver within their own radius (backend `VendorOrderRules::outsideRadiusError`), so far-away addresses simply show no nearby stores.
 
 ### 2.4 Login for testing
 
@@ -285,9 +287,9 @@ Legend: **Done** = wired to a real API end to end in code (not device-tested unl
 | Water (one-off orders) | Done | Home, suppliers, products, add to cart (`cart/water/add`), checkout via main cart, orders, order details, live tracking. Supplier screens block "sample" items without a server id. | `lib/views/water/water_screen.dart`, `water_supplier_screen.dart`, `water_supplier_details_screen.dart`, `water_order_details_screen.dart`, `water_track_order_screen.dart`, `lib/models/water_repository.dart` |
 | Water subscriptions | Partial | My Subscriptions list + pause/resume/cancel are real. **Buying a subscription is fake**: `WaterSubscriptionScreen → WaterNearbySuppliersScreen` (hard-coded suppliers) → `WaterSubscriptionCartScreen` "Pay" goes straight to the success screen without calling `water/subscribe`. `water/plans` is in the repo but unused. | `lib/views/my_subscriptions_screen.dart`, `lib/views/water/water_subscription_screen.dart`, `water_nearby_suppliers_screen.dart`, `water_product_subscription_screen.dart`, `water_subscription_cart_screen.dart` |
 | Gas | Done (unverified on device; dev has no gas items yet) | Home tile → suppliers (`serviceProviders`, vertical gas) → products (`serviceProvider`) → order: number of cylinders, required "hand back one empty cylinder per refill" confirmation (`return_empty_cylinder`), address, delivery time, cash/online/wallet (Admin switch respected), server price from `service/quote`; booked with `service/book`. No Figma screen: built in the services style. | `lib/views/services/gas_screen.dart`, `gas_order_screen.dart` |
-| Courier | Done | Quote, create, orders list, order detail, live tracking are real. Customer picks the pickup point (C3); review total = quoted fee; Online opens Masrvi with retry (P1-6). | `lib/views/courier/courier_screen.dart`, `courier_review_booking_screen.dart`, `courier_order_detail_screen.dart`, `courier_track_order_screen.dart`, `lib/models/courier_repository.dart` |
+| Courier | Done (city dispatch 8 Dec) | City-based dispatch (API §6.63): opens on **Appel direct** (Moto preselected, city from GPS → last used → picker; "Appeler pour commander" logs a `pending_call` order via `courier/callOrder`, then dials the city dispatcher; retries in the background, server reuses the order for 10 min). **Sur la carte**: pickup/drop-off pickers, map preview A→B, both vehicles priced by `courier/quote` with `city_id`, "Confirmer la collecte" → `courier/mapOrder` (cash, estimate) → confirmation. Lists show the dispatch status. The older details/review/payment screens are no longer reached from Courier (kept for now). Order detail, live tracking real. **Not in Figma:** built from the client's 8 Dec mock-ups (replaces the CAD 020 header). Tested on a phone against dev 8–9 Dec (call order, map order, dispatcher assign, driver trip with PIN and photo, My Orders and Track Order). Track Order's driver pin shows a van for Express (car) orders and a motorbike for Moto. | `lib/views/courier/courier_screen.dart`, `courier_review_booking_screen.dart`, `courier_order_detail_screen.dart`, `courier_track_order_screen.dart`, `lib/models/courier_repository.dart` |
 | Car wash | Done | Providers, services, vehicles (all selected vehicles booked), station/home/workplace/other location (C13), slots, cart priced by `service/quote`, `service/book` with Masrvi for Online, My Bookings, booking detail from `service/booking`, cancel. | `lib/views/services/car_wash_*.dart`, `lib/views/services/service_booking_submit.dart`, `lib/models/service_repository.dart` |
-| Home cleaning | Done | Providers, services, configure, property type + notes, slot, cart priced by `service/quote`, book with Masrvi for Online, booking detail from `service/booking` (spaces, extras, products, assigned cleaner, timeline, totals), cancel; the assigned cleaner shows on the booking and is rated separately when reviewing (`cleaner_rating`, C20). Gas bookings use the same detail screen with cylinders instead of spaces. | `lib/views/services/home_cleaning_*.dart` |
+| Home cleaning | Done | Providers, services, configure, property type + notes, slot, cart priced by `service/quote`, book with Masrvi for Online, booking detail from `service/booking` (spaces, extras, products, assigned cleaner, timeline, totals), cancel; the assigned cleaner shows on the booking and is rated separately when reviewing (`cleaner_rating`, C20). Gas bookings use the same detail screen with cylinders instead of spaces. 5 Dec 2026 (HS-02): the configure screen shows only the provider's own catalog (spaces, add-ons, property types, pest issues, supply fee), no app prices. Unpaid online bookings (car wash, laundry, home cleaning, gas) show "Payment not completed" + Pay now on the booking detail (HS-08; built without a Figma screen). | `lib/views/services/home_cleaning_*.dart` |
 | Laundry | Done (balance payment waits on backend) | Providers, services, garments and prices from the provider (C18), pickup slot, cart priced by `service/quote`, book with Masrvi for Online, booking detail from `service/booking`, cancel. Matches Figma; editable pickup/delivery addresses; weigh-and-confirm block from the server. Dev has no laundry items yet. | `lib/views/services/laundry_*.dart` |
 | Other services (plumbing, carpentry, electrical) | Not started ("Coming soon") | Tiles with no service behind them (plumbing, carpentry, electrical, home maintenance, vehicle, pet, CCTV, computer repair, both emergency cards) show a "Coming soon" label and say so on tap (`feature/services-coming-soon`). No Figma screen for the label; built in the Services screen style. Scope puts the services in later updates. | `lib/views/services/services_screen.dart` |
 | Cart and checkout | Partial | Catalog cart (food) and classic cart (grocery/pharmacy/water/local store); coupons on classic cart; points redeem; Wallet/Online/COD; Masrvi WebView with retry of the same order. Pay After Delivery (type 4) only when the server allows it; Wallet is the default. "Schedule for later" UI is not sent to the API. Coupons are not sent for catalog (food) checkout. | `lib/views/cart_screen.dart`, `lib/models/cart_repository.dart`, `lib/models/order_repository.dart`, `lib/views/payment_webview_screen.dart` |
@@ -308,7 +310,7 @@ Legend: **Done** = wired to a real API end to end in code (not device-tested unl
 | Coupons screen | Done (unverified) | Lists `customer/coupons`. | `lib/views/coupons_screen.dart` |
 | Reviews | Done (unverified) | `customer/reviews`. | `lib/views/rating_reviews_screen.dart` |
 | Localisation EN/FR/AR + RTL | Not started (UI) | Only API language is passed. See 3.5. | `lib/views/widgets/language_selector.dart`, `lib/utils/api_language.dart` |
-| Driver call button | Keep; wire to masked call | Shows "Calling your driver from the app is coming soon". Masked calls are required (SPX-ADM-02 item 15); API pending (Phase 3). | `lib/views/widgets/tracking_widgets.dart`, `lib/views/courier/courier_order_detail_screen.dart`, `lib/views/water/water_order_details_screen.dart` |
+| Driver call button | Done (in code) | In-app voice call with the driver (Agora, `lib/core/calls/`, `lib/views/call/call_screen.dart`, `lib/widgets/call_driver_button.dart`). Enabled while a driver is assigned and the order is not delivered/cancelled. Incoming calls from the driver ring on the phone's own call screen (Android full-screen notification, iOS CallKit + PushKit). Call screen has no Figma frame: built in the app's style. iOS not built yet (needs a Mac, real bundle id, Push capability, APNs key). | `lib/views/widgets/tracking_widgets.dart`, `lib/views/courier/courier_order_detail_screen.dart`, `lib/views/water/water_order_details_screen.dart` |
 
 ---
 
@@ -396,8 +398,8 @@ AC: PAD is hidden until the backend exposes the trusted flag (P1-4). Default sel
 `lib/views/pharmacy/prescription_checkout_screen.dart` shows "Cash on Delivery" but silently sends online.
 AC: Only Wallet and Online are shown for prescription orders. What the customer picks is what is sent.
 
-**P0-3. Keep the driver call button for masked calls.**
-Masked calls are required (SPX-ADM-02 item 15). AC: the call-driver button in `tracking_widgets.dart`, `courier_order_detail_screen.dart`, `water_order_details_screen.dart`. starts a masked call through the backend API once it lands; until then keep the button and its \"coming soon\" message.
+**P0-3. Keep the driver call button for masked calls.** ✅ Done in code (7 Dec, `feature/in-app-calls`): in-app voice calls over the internet (Agora), so no phone number is ever shown or sent. Tested on two Android phones against dev 7 and 10 Dec (see "In-app calls" below); iOS not tested.
+Masked calls are required (SPX-ADM-02 item 15). AC: the call-driver button in `tracking_widgets.dart`, `courier_order_detail_screen.dart`, `water_order_details_screen.dart` starts a call through the backend API.
 
 **P0-4. Courier pickup must be the customer's choice.** ✅ Done (pickup picker; fake totals removed in `fix/courier-online-payment`).
 `lib/views/courier/courier_screen.dart` hard-codes the pickup. AC: customer picks pickup on the map/saved addresses (same picker as drop-off); quote and create use that point. Remove the fake `redeemedPointsDiscount = 1` and `tax = 2` in `courier_review_booking_screen.dart`; the total shown equals the server quote.
@@ -424,6 +426,12 @@ AC: every visible string comes from translations (GetX `Translations` or Flutter
 AC: text and voice search from Home return stores and products across all categories, nearest first, only stores that deliver to the selected location. Tapping a product opens it in its store ready to add to cart.
 
 **P1-3. Image search via Google Vision.** ✅ Done (`feat/unified-search`): the home camera photo goes to `POST image-recognition/analyze` without `type`; results show like a typed search. On-device ML Kit is no longer used by the home box.
+✅ 4 Dec 2026 (`feature/image-search-photo-size`): dev now recognises with Claude (backend PR #244: big photos, ranking). Gallery and camera-app photos are capped at 1568 px before upload, because dev's nginx refuses uploads over ~1 MB (413); a full-size phone photo failed before this. Backend still to raise `client_max_body_size`.
+✅ 4 Dec 2026 (`feature/search-opens-product`): tapping a product in text or image search opens its store searched for that product, so only it shows (clearing the store's search box shows everything). Water's in-store search box now filters too.
+✅ 5 Dec 2026 (`feature/image-search-empty-message`): an image search that finds no product shows "No matching products for this photo. Try another photo or type a name." (EN/FR/AR) instead of "Type what you are looking for". Phone-tested all categories on dev: food, grocery, pharmacy, local store, water results open their store filtered to the tapped product.
+
+✅ 5 Dec 2026 (`feature/image-search-loading`): while a photo search runs (4–9 s on dev) the screen shows the photo with an orange scan line sweeping over it, viewfinder corners and a changing status line ("Looking at your photo…" → "Recognising the product…" → "Finding it in stores near you…", EN/FR/AR) instead of a bare spinner (`lib/widgets/image_search_scanning.dart`). Still with "reduce motion". No Figma screen: built in the search screen's colours. A typed search keeps the spinner.
+✅ 5 Dec 2026 (`feature/category-photo-search`): the camera in the Grocery, Pharmacy, Local Store, Water, Express, Under 30 min and category search boxes (`SearchCameraButton`) now sends the photo to the server photo search (Claude, `customer/image-recognition/analyze`) and opens the same results screen as the home camera. Before, it ran the on-device ML Kit labeller and typed its top label into the box: a tomato photo searched "Food". Tested on the phone from Grocery with tomatoes, spices, oil, orange juice, rice and milk: only matching products. The `google_mlkit_image_labeling` package is no longer used in code and can be removed from pubspec later.
 AC: capture or upload a photo → backend identifies the product → list of stores with price, distance, rating → tap opens that product in the store. On-device ML Kit may stay only as a fallback if the backend is unreachable (confirm with the backend owner).
 
 **P1-4. Wallet top-up and split payment.** ✅ Done (`feat/wallet-topup`): `WalletScreen` (built without a Figma screen; opened from the Home wallet pill and the Account WALLET card) shows balance and paged history (`GET wallet`) and tops up within the server limits (`POST wallet/topup` → Masrvi → polls `GET wallet/topup/{id}`). In the cart, Wallet with too little balance shows "Wallet X + Online Y" and sends `payment_type=2` + `use_wallet=1` (classic and catalog checkout). Service and courier checkouts still use wallet-only (type 3).
@@ -560,10 +568,23 @@ The backend owner is **Praveen Soman** (praveen@sigosoft.com); APIs are built on
 
 When checkout answers 422 the cart shows the server's message, then re-checks the applied coupon with `applyCoupon` (read-only on the server). If the coupon is refused (4xx), it's removed with a note. The cart and totals then reload, so a product the store hid is no longer shown as orderable. It doesn't depend on a specific error code. The backend change wasn't on GitHub when this was written, so it wasn't tried against the server; if the cart list still returns hidden products, the backend should drop or flag them there.
 
+### In-app calls with the driver (7 Dec)
+- **Flow:** Call button → `customer/calls/initiate` → join the Agora channel with the returned token → the driver's phone rings (data push `incoming_call`). The caller polls `GET customer/calls/{id}` every 2 s and stops at 30 s with `cancel` + `reason=no_answer`. Answered: 20 s heartbeats, token refresh on `onTokenPrivilegeWillExpire`. Hang-up from either side, a `call_update` push, or a system end leaves the channel and releases the engine (`CallManager._finish`).
+- **Incoming** (driver calls the customer): `incoming_call` push → `CallSystem.showIncoming` (flutter_callkit_incoming). Accept → `acceptFromSystem` → `accept` → join. Decline while the app is closed is sent from `callSystemBackgroundHandler`.
+- **Packages:** `agora_rtc_engine`, `flutter_callkit_incoming`, `permission_handler`. They are native plugins, so **the next store build must be a new `shorebird release` (2.0.0+16 or later), not a patch.**
+- **Android:** the manifest drops `READ_PHONE_STATE` (added by Agora) and the camera service type (added by the call plugin), so Play needs no extra declarations for them. `USE_FULL_SCREEN_INTENT` stays; on Android 14+ Play may not grant it to a non-calling app, and then the ring shows as a heads-up notification instead of full screen.
+- **iOS (verify on a Mac):** `AppDelegate.swift` registers PushKit and shows CallKit from the VoIP push; `Info.plist` has background modes audio, voip, remote-notification. Still needed in Xcode: a real bundle id (now `com.example.saimpexV2`), the Push Notifications capability, `GoogleService-Info.plist`, and the APNs key on the server (`APNS_*`, backend doc §6).
+- **Two phones, one account (fixed 7 Dec, backend #291):** answering or declining on one phone now stops the ring on the account's other phones within ~1 s, with no missed-call notice. `CallSystem.onUpdate` ends a ring on `answered` only while this phone is still ringing (a call accepted or placed here is marked accepted by the plugin and is kept); calls that stopped ringing are remembered in shared prefs (`calls_over_uuids`) so a late `incoming_call` is not shown and the plugin's Decline event for a ring the app closed sends no `reject`. Phone-tested on dev 7 Dec (ORD-001725, call 13).
+- **One call screen, one ring, accepted call kept (fixed 10 Dec, branch `fix/call-ring-other-phone`):** three faults found on two phones. (1) A call was dropped about 1.5 s after Accept: `CallSystem.resumeAcceptedCall` closed every accepted entry whose server status was not `ringing`, including the `answered` call this Accept was joining; it now asks the server and closes an entry only when the call is finished (`answered` is left alone, offline leaves it alone). (2) Accept from the notification opened a second app task and Flutter engine, so two engines took the call (one hidden with the audio and no End button): MainActivity is now `launchMode="singleTask"`. (3) Two pushes for one call made two Android calls, and the second kept ringing after Accept: the patched plugin in `third_party/flutter_callkit_incoming` now refuses a second call with the same id (`PATCHED.md`, change 2). `CallManager.showScreenIfLive` opens the call screen when a call is live but no screen is shown. **Native change: ship it in a new store release, not a Shorebird patch.** Phone-tested on dev 10 Dec (ORD-001725): driver → customer answer (audio both ways, mic and call audio running on both phones), decline, driver cancel while ringing, no answer (both sides close at 30 s), hang up from the driver, answer on one of the customer's phones stops the other; customer → driver answer and cancel while ringing. After each call: one app task, no Telecom call left.
+- **Privacy:** the screen shows only the driver's name and photo. Add a line about in-app calls to the privacy policy and terms (CMS, admin): calls go over the internet, are not recorded, and phone numbers are not shared.
+
 ## Backend updates since this handover
 
 | Date | What's ready | Contract |
 |---|---|---|
+| 8 Dec 2026 | City-based courier dispatch: `GET courier/cities`, `POST courier/callOrder`, `POST courier/mapOrder`, `courier/quote` with `city_id` → `vehicles.moto/car`; lists add `order_source`, `dispatch_status`, `vehicle_type`, `final_price`, `driver`. Used by the new Courier screen. Needs `php artisan migrate` on dev. | backend API doc §6.63 |
+| 7 Dec 2026 | `call_update` now also goes to the receiver's own phones (answered / declined on another phone stops the ring). Not breaking. | backend PR #291, `docs/IN_APP_CALLS.md` |
+| 7 Dec 2026 | In-app voice calls with the driver: `customer/calls/*`, `customer/orders/{id}/calls`, pushes `incoming_call` / `call_update`. Used by the driver card Call button. | backend `docs/IN_APP_CALLS.md` |
 | 31 Oct 2026 | Unified search + image search (`GET customer/search`, image analyze without `type`) | backend API doc §6.7 |
 | 31 Oct 2026 | Wallet screen, top-up 100–50,000 MRU, split payment (`use_wallet=1`) | §6.8 |
 | 31 Oct 2026 | Pay After Delivery (`payment_type=4`, `GET payAfterDelivery`, pay later online/wallet). Replace the current "PAD sent as cash" behaviour: show PAD only when `can_use` is true, never as the default. | §6.9 |
@@ -579,6 +600,8 @@ When checkout answers 422 the cart shows the server's message, then re-checks th
 | 31 Oct 2026 | **My Schedules:** `GET customer/preorders` lists open pre-orders (all types); `orderDetails`, `trackOrder`, `catalog/orderDetail` return `is_preorder` + `scheduled_for`. | Wire My Schedules to `GET preorders`; show "Scheduled for …" on order detail/tracking (§6.10). |
 | 31 Oct 2026 | Checkout summaries return `delivery_fee_paid_by` (customer/vendor/saimpex) and `delivery_fee_full`. When it isn't `customer`, `delivery_charge` is 0. | Show "Free delivery" (optionally "paid by the store") instead of 0 MRU (§6.22). |
 | 31 Oct 2026 | Service quotes (`service/quote`) return `tax`, `tax_percent`, `total` (= subtotal + tax); courier quotes return `tax`, `total` (= fee + tax). Prices are tax-exclusive. | Show a Tax line and charge `total` on service and courier checkout (§6.27). |
+| 5 Dec 2026 | Service bookings say who cancelled and why (backend #260): `was_accepted`, `cancelled_by` (customer/provider/admin/system), `cancel_reason`; cancelled bookings no longer report `payment_required`. ✅ Applied (#86): cancelled card with the reason on every booking detail, "Total" instead of "To Pay", no "Booking Confirmed" tick after a reject. | §6.12 |
+| 8 Dec 2026 | **Optional delivery PIN:** Admin switch "Delivery PIN required"; each order keeps the value it was placed with. `trackOrder` returns `delivery_pin_required`; `delivery_pin` is null when no PIN is needed. ✅ Applied (`feature/optional-delivery-pin`): the tracking PIN card shows only when `delivery_pin_required` is true and a PIN came (a missing flag falls back to the PIN being there); the courier booking note now says "If your delivery needs a PIN…" (EN/FR/AR), since the app can't know before the order exists. `orders/{id}/deliveryPin` is not used by the app. Checked on Android against dev (8 Dec): placed ON → PIN shows; placed OFF → no card; placed ON then switched OFF → PIN still shows; placed OFF then switched ON → still no PIN. Orders placed before the backend release (no stored value) follow the switch, as the backend intends. Phone test 9 Dec (dev, Android, both apps): placed ON then switched OFF → driver still asked for the PIN and the right PIN completed it; 5 wrong PINs → attempts-left messages, then the order is locked and even the right PIN is refused ("Too many wrong PINs…"), so Admin has to sort it out; an order placed before the release showed no PIN with the switch OFF and a PIN (4187) with it ON; PIN card checked in French and Arabic (RTL, digits stay left-to-right), driver PIN screen and its messages in French and Arabic. Phone test 9 Dec, part 2 (wallet topped up from Admin): food delivery order ORD-001735 showed the PIN card (2329); self-pickup order ORD-001736 showed no PIN card and no Track Order. Not checked: the driver entering the PIN on a food order (needs the Pizzeria Atlantique demo vendor login to accept it; the driver PIN screen is the same one already tested on courier orders). Phone test 10 Dec (after backend #310): the pre-release courier order CRMFWS483K, moved to On the way again from Admin, now shows Complete delivery in the driver app; with the switch ON it asked for the PIN, accepted 4187 and the delivery completed. | §6.20 |
 Car wash and home cleaning carts (`feature/car-wash-server-price`): like laundry, the fixed 10 MRU tax, 50 MRU points discount and the coupon field (none supported by `service/book`) are gone; subtotal, tax and total come from `service/quote` and are re-quoted when the slot (or, for home cleaning, who brings the products) changes.
 
 Service bookings paid online (`feature/gas-refills`): laundry, car wash, home cleaning and gas bookings with Online used to be created and never paid (the cart ignored `payment_url`). `placeServiceBooking` now opens the payment page; if the customer doesn't finish, the booking is remembered and the next Pay reopens it with `orders/{id}/payOnline` instead of booking twice. Home hub tiles Gas, Laundry, Car wash and Home cleaning used to open the food category screen; they now open their own screens. My Bookings has a Gas filter.
@@ -904,6 +927,21 @@ From `SAIMPEX-V2-customer-app-test-report.md` (main 703f82e). Backend c8f8e30 (l
   - **CA-44 chat bubbles on one side:** not a bug. The Eau Pure Arafat conversation (id 100) has 3 messages, all `sender_type: customer`; the store never replied, so every bubble is the customer's.
   - **CA-17 "Specify quantity here":** it is in the original design conversion of the cart (first commit, "Customize your quantity here"), so it comes from Figma. Left for a design decision.
   - **CA-45 French bottom bar:** needs shorter French labels from the design team ("Réservations", "Commandes"); not changed here.
+  - Backend #177 / #178 not done yet (checked 6 Nov), so CA-10, 14, 21, 22 (AR/FR name), 25, 27 (recent orders) still wait.
+
+### Image search and AI assistant: phone test fixes (`feature/image-search-chatbot-ux`, 11 Nov) ✅ app side; 🔴 backend side open
+Phone: Samsung Galaxy M11 (SM-M115F, Android 12, 360 dp wide), release and debug builds, dev, test customer 95200021.
+
+- **Both features are blocked by the server on dev, not by the app:**
+  - Image search: `POST customer/image-recognition/analyze` → 500 "Image analysis failed". The server calls **OpenAI** vision (`provider: openai`) and that account has no credits (`insufficient_quota`). The decision above says **Google Vision**; Praveen to confirm which. The 500 body also carries the raw provider error text.
+  - AI assistant: `POST customer/chatbot/message` → 503 "The assistant is not configured yet." (no Anthropic key / `chatbot_enabled` off in Admin → Integrations on dev). `GET chatbot/conversations` → 200.
+- **Fixed in the app:**
+  - Assistant head: one tap opens the assistant. It shrinks after 5 s idle, and a tap on the shrunk head used to only grow it back, so the first tap looked dead. Taps while it is opening are ignored.
+  - Assistant chat follows the chat language picked on the welcome sheet, not only the app language: input hint, "Listening…", history sheet, mic messages and server errors (the API message is picked in the chat language). The chat body, chips and input are right to left for Arabic even in an English/French app (the greeting's "!" and "SAIMPEX." were on the wrong side).
+  - Photo search: no keyboard over the results; the searched photo is shown at the top with a camera button; when the photo can't be read (or nothing matches) the screen says so with the server's reason and a "Try another photo" button, instead of a 2-second toast and "Type what you are looking for". New strings `search_photo_*` in EN/FR/AR. Typing a search replaces the photo search.
+  - Services: the category grid width was negative on the first frame after launch (screen width 0), which gave the debug red screen (`BoxConstraints has a negative minimum width`, then `_dependents.isEmpty`). Clamped to ≥ 0. This is likely the "debug-only red screen" noted on 6 Nov.
+- Analyzer clean, 39 tests pass.
+
   - Backend #177 / #178 not done yet (checked 6 Nov), so CA-10, 14, 21, 25, 27 (recent orders) still wait. CA-22 store AR/FR name is done: backend `c8f8e30` sends `vendor.name_ar` / `name_fr` on the rating form and the app already reads them.
 - **Phone check, 6 Nov late (release build, V2239, 95200021, French):** CA-08 food prices "260 MRU" ✅; CA-27 "15-Min Delivery" lists stores ✅; CA-28 no Smart Bundles block ✅; CA-29 one car on the Lavage auto card ✅; CA-40 wallet history "Payment for order ORD-001539" / "Refund…" ✅; CA-41 favourites card "Restauration" ✅; CA-47 one tap on Français switches ✅. CA-26 not seen (the opened grocery item has no variants). Stopped there: the phone was needed for other work.
 - **Found on the phone and fixed (same branch):**
@@ -913,6 +951,14 @@ From `SAIMPEX-V2-customer-app-test-report.md` (main 703f82e). Backend c8f8e30 (l
   - **Water orders:** delivered orders no longer offer "Track order" (same as food and grocery); the list shows "ORD-001521", not "#ORD-001521".
   - Not checked on the phone yet (built and installed; the phone was taken before the Orders tab opened).
 - **Noticed, not changed:** the same store shows different distances on Home (2.1 Km), Favourites (1.2 km) and the store page (1.7 km), and "Km" vs "km". The distances come from different endpoints; worth one backend rule. Food orders in "Ready" still show Cancel (existing rule, not checked against the scope).
+
+### Figma pass: module home screens (`feature/figma-module-polish`, 11 Nov) ✅
+Compared the first screen of every module with Figma (`ZCYkkdqmKm6Hn5Hcm12Mxg`) on a Samsung M11 (dev, release build). Fixed:
+- **Express "Shop by category"** was eight made-up product categories (Fruits & Veg, Snacks…, two Unsplash pictures) that did nothing on tap. It is now the Figma row: "All" first, then the store types from `customer/expressHome` `categories` (names in EN/FR/AR from the API, switched-off verticals left out). A tile filters 15-Min Delivery, Trending and Nearby; a type with no express stores shows "No fast delivery stores available". The dead "See All" next to it is gone (not in Figma).
+- **Empty band above embedded grids:** a `GridView` with no padding adds the status-bar height above itself. It showed as a gap under Home's categories, Account "Quick Actions", Pharmacy/Local Store categories, grocery and pharmacy store items, water supplier items, home-cleaning options and water subscriptions. Those nine grids now have `padding: EdgeInsets.zero` (`top: 10` for the pharmacy items).
+- **Pharmacy store header** lost the delivery time and discount the list card had: the store response sends them empty for some pharmacies and overwrote the card. Empty API fields no longer replace card values.
+- Checked, no change: grocery item ratings show only when the API has one (dev items have 0), as decided earlier.
+- Open, needs a decision: Grocery "SAIMPEX AI · Predictive" cards (Figma, no API); Local Store search has QR + filter where Figma has camera + mic; bottom bar 7 vs 5 items (PR #38).
 
 ### Phone-time order steps and laundry windows (11 Nov) ✅ in code
 Uses two backend fields from the 7 Nov changelog.
@@ -949,121 +995,83 @@ The cart count badge was positioned against the edge of the whole tab slot, so i
 ### Home bell: unread count instead of a dot (11 Nov) ✅ (phone-side workaround)
 The bell showed an orange dot whenever `homeHub.unread_notifications` > 0. That field is really the customer's **total** notifications (the server has no read flag), so the dot never went away. The bell now shows a count badge like the cart (`99+` above 99) of notifications not opened yet, and nothing once Notifications has been opened: the app keeps the total seen at the last opening per account on the phone (`lib/utils/seen_notifications.dart`, `HomeController.markNotificationsSeen`, called when Notifications opens). Test: `test/seen_notifications_test.dart`. Checked on the phone (vivo V2239, test account Sharvin): bell showed 15, Notifications opened, after returning and restarting the app no badge. **Limit:** a new phone or reinstall counts all old notifications again. Backend issue for a real read flag: [praveensigo/saimpex-backend-new#183](https://github.com/praveensigo/saimpex-backend-new/issues/183).
 
-### Figma pass bugs (`fix/figma-pass-bugs`, 12 Nov) ✅
-From the full Figma comparison (`test-reports/figma-comparison-full-2026-11-12.md`), checked on a Samsung M11 (release, dev):
-- **Order steps:** Order details decided the step from the status *text* ("Ready" → On the way) while tracking used the code (Preparing). Both now use `OrderTracking.stageFor` (delivery: 7+ on the way; self pickup: 4+ ready). ORD-001541 shows Preparing on both.
-- **Expired pharmacy quote:** at 00:00:00 the card still offered Review & Pay. It now says "This quote has expired" with "Ask the pharmacy for a new quote in the chat" and no pay bar. A quote with no expiry from the server shows no timer (it showed 00:00:00).
-- **Chat date chips:** a chip before each day's first message ("Today", "Yesterday", "05 Nov 2026"); it always said "Today".
-- **Grocery / local store order details** (shared screen): basket placeholder instead of a medicine for non-pharmacy orders (`order_type` ≠ 3); no Cancel on delivered or cancelled orders, no Track on cancelled.
-- **Tracking map:** a driver position more than 100 km from every stop is treated as unknown (dev driver 311 reports India), so the route stays in Nouakchott.
-- **Home profile picture** opens the Profile tab (log-in sheet for guests); it did nothing.
-- New strings EN/FR/AR: `core_chat_yesterday`, `pw_quote_expired`, `pw_quote_expired_hint`. Tests: `test/figma_pass_fixes_test.dart`. Analyzer clean, 50 tests pass.
-- Not checked on the phone: grocery order details after the change (code path only).
+### Overall test 12 Nov: fixes (`docs/ca04-phone-check`)
+Overall test of `main` 8d644e6 on the emulator (release build, Arabic and French), fixes checked on the phone (vivo V2239):
+- **Home bell:** the count read "+99" in Arabic; now "99+" (kept left to right).
+- **Laundry provider card:** "Starting from 40 MRU/item" was the server's English text; now built in the app language: "40 أوقية / قطعة", "40 MRU / item", per kg / per m too (`startingRateLabel` in `service_repository.dart`, keys `svc_price_per_kg` / `svc_price_per_m`). Test: `test/starting_rate_test.dart`.
+- **Home search box:** kept the last search ("pizza") after coming back from results; it is cleared when the results screen opens.
+- **Not bugs (checked):** the cancel sheet subtitle is complete ("…التحسّن"; it only looked cut in a reduced screenshot), and the assistant's quick-action chips don't move (the test tap landed on another chip).
+- **Server / Admin, from the same test:** store names in English in search and Grocery recent orders empty (#178); two different distances for one store (C-B14); laundry booking slot is the server's English date and reads jumbled in Arabic (to open); English names for water categories/suppliers and laundry services, an Express test store named "test", no cover for Pizzeria Atlantique (Admin data).
+- **Test data left on dev:** ORD-001567 (cash, cancelled).
 
-### Figma pass, small items (`fix/figma-pass-small`, 12 Nov) ✅ in code
-The "Small" line of `test-reports/figma-comparison-full-2026-11-12.md` plus two items marked 🟡 there. Stacked on `fix/figma-pass-bugs` (PR #58).
-- **Water subscription dates:** My Subscriptions showed the raw "2026-11-06"; next delivery, paused until, start and end dates now read "Today", "Tomorrow" or "06 Nov 2026" with the month in the app language (`readableDay` in `lib/utils/store_labels.dart`).
-- **"Open" badge on car wash, home cleaning and laundry provider cards:** used the coin picture; now a small status dot as in Figma, green when open, red otherwise (`lib/widgets/status_dot.dart`).
-- **Empty cart:** a plain text row; now a centred empty state (cart icon in a soft circle, "Your cart is empty", a hint, and "Start shopping" back to Home). No Figma frame: built in the cart's card style. New strings `orders_cart_empty_hint`, `orders_cart_start_shopping` (EN/FR/AR).
-- **Chat header "Online":** always shown although the API has no presence data; removed (no invented values).
-- **Language sheet Cancel:** plain text under Continue, as in Figma (was a grey button).
-- Analyzer clean, 51 tests pass (`test/store_labels_test.dart`). **Not checked on a device** (no phone or emulator on this machine).
-- **Still open for the customer app, not app work:** masked driver calls (C16, no telephony provider), release signing and app ID decision (C19 / C-B19), laundry balance payment (backend #163), push data for order/chat taps (#178), cancel reason field (#177), `is_rated` on order lists (#165), notification read flag (#183), courier offer sliders (#164). Decisions: bottom bar 7 items vs Figma 5 (PR #38), Local Store search icons, grocery "AI predictive" cards, CA-17 "Specify quantity" box, shorter French bottom-bar labels.
+### C19 (part): release signing with V1's keystore (13 Nov) 🟡 waiting for the password
+- V1's keystore is the file `D:\sigosoft\Saimpex-SA\saimpexcustomer` (PKCS12, no extension). **It is committed in V1's git repo**: tell Praveen (it should be removed from that repo's history and kept in a password manager). V1's own Gradle file never used it (its release builds were signed with the debug key).
+- `android/app/build.gradle.kts` now signs release builds with `android/key.properties` (ignored by git): `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Template: `android/key.properties.example`. While the passwords are empty the release build falls back to the debug key, so nothing breaks.
+- **To finish:** fill the passwords and alias in `android/key.properties` (from Praveen), then `cd android && ./gradlew app:signingReport` must show the release variant on that keystore; compare its SHA-1 with the live V1 app (Play Console → App integrity). Then install over a phone that has V1 from the Play Store to prove it updates.
+- `google-services.json` has no SHA-1 entries, so Firebase push doesn't depend on the signing key; push still needs an end-to-end check on a phone.
 
-### Restaurant page: minimum order (`feature/store-min-order`, 12 Nov) ✅ in code
-The last app-side item from "Minimum order from the server" (2 Nov: "Not in this change"). `restaurant/details` returns `min_order_value` (API §6.22; dev: Le Méchoui du Ksar, 150). The store page shows "Minimum order: 150 MRU" (existing `orders_min_order` string, currency per app language) under the time / distance row, only when the value is above 0. No Figma element; same style as that row. Helpers `minOrderValue` / `minOrderLabel` in `lib/utils/store_labels.dart`, test in `test/store_labels_test.dart`. Analyzer clean, 52 tests pass. **Not checked on a device** (none on this machine). Grocery, pharmacy, water and local store detail endpoints don't send `min_order_value`, so only the restaurant page shows it.
+### Release signing with V1's keystore working (13 Nov) ✅
+`android/key.properties` (git-ignored) now holds V1's keystore path, alias `myflutterkey` and passwords; the keystore file sits at the repo root (`saimpex-customer.keystore`, git-ignored there too since `c51edd0`). `flutter build apk --release` is signed with V1's certificate:
+- DN: `C=IN, ST=kerala, L=calicut, O=sigosoft, OU=sigosoft, CN=sigosoft`
+- SHA-1: `c5:1f:34:59:15:57:68:ad:41:e7:4c:d7:a9:ae:94:1e:98:62:df:a1`
+- SHA-256: `2d:bf:6f:ee:ab:3c:32:32:c0:71:5b:84:2e:86:39:5a:88:7a:80:f9:00:45:f8:b3:e9:20:cb:9b:c2:34:0a:c0`
+**Next:** (1) check in Play Console → Setup → App signing that this is V1's upload key (or app signing key); (2) add this SHA-1 (and Play's app-signing SHA-1) to the `app.saimpex` Android app in Firebase `saimpex-customer` so push tokens work in release; (3) testers with a debug V2 build must uninstall it once (signatures differ). V1's repo has this keystore committed (`9f9474d`); it should be removed from that repo's history.
 
-**Customer app, 12 Nov:** with this, PR #58 and the small-items PR, every app-side item in this handover is done in code. What's left needs the backend (#163, #164, #165, #166, #167 check, #177, #178, #183), telephony (C16), Praveen's decisions (C-B19 app ID and signing, bottom bar PR #38, Local Store search icons, grocery AI cards, CA-17, French bar labels), or a device pass of the 12 Nov changes.
+### Push notification test, V1-signed release (13 Nov) ❌ no push received (backend)
+vivo V2239, Android 15, release build of `main` (PR #68) signed with V1's keystore, notification permission granted, test customer 95200021. Fresh install (the debug V2 had to be uninstalled: different signature), login, cash order **ORD-001570** placed and cancelled from the app.
+- The app logged no "push token not available / not saved" error after login, so the FCM token was fetched and sent to `updateFcmToken`.
+- The server stored the in-app "Order cancelled #ORD-001570" notification, but **no push arrived** for the order placed or the cancel. No "Order placed" row was stored for ORD-001570 either.
+- Likely server side: the token isn't saved, or the server's Firebase service account isn't for project `saimpex-customer` (sender mismatch), or the send fails. Backend issue [praveensigo/saimpex-backend-new#187](https://github.com/praveensigo/saimpex-backend-new/issues/187).
+- Note: `flutter run --profile` signs with the debug key, so on a phone with the V1-signed app it uninstalls it (logging the user out). Test push with release builds.
+- Test data left on dev: ORD-001570 (cash, cancelled).
 
-### Figma pass, remaining screens and AR/FR (`fix/figma-pass-rest`, 12 Nov afternoon) ✅
-The screens and languages the full pass left out. Report: `test-reports/figma-comparison-rest-2026-11-12.md`, screenshots in `test-reports/screenshots-2026-11-12/`. Checked on a Samsung M11 (release, dev, test customer 95200021) in English, Arabic and French.
-- **Closed stores:** every closed store card said "Opens 10 AM": the store lists send no opening time, so it was made up. The "Opens …" line now shows only when the server sends one (home, food, grocery, local store, pharmacy, water, Under 30 min). Backend [#185](https://github.com/praveensigo/saimpex-backend-new/issues/185) asks for `opens_at`.
-- **Account:** the version line sat under the Services button; the list now clears the bar and the phone's navigation area, and shows the version and "Check for update" on two lines like Figma. "Check for update" did nothing; it runs the update check and says "You have the latest version" (`core_account_up_to_date`, EN/FR/AR) when there's nothing newer (`AppUpdate.check(manual: true)`).
-- **Edit Profile:** orange→yellow header with a white title and the photo (white ring) on its edge, as in Figma.
-- **My Orders:** delivered chips green (Figma), and cards with no buttons lose the empty band.
-- **Courier:** "View Full Courier Policy" opens Admin's Terms (did nothing); "Schedule for Later" says "Coming soon" (did nothing; `courier/create` has no pickup time, backend [#184](https://github.com/praveensigo/saimpex-backend-new/issues/184)); the location pickers no longer repeat the address as its subtitle.
-- **Arabic:** Home "Deliver to" shows a Latin address in its own direction (was cut at its start; `textDirectionOf` in `lib/utils/store_labels.dart`); bell badge "99+" (was "+99"); "+222" in Edit Profile and the country pickers (was "222+"); rating filter chips "4.0+" (was "+4.0").
-- Matches Figma: Delete Account and Logout sheets, Rate Your Order (per-item ratings not built: no API), courier Delivery Details and Review Booking (PIN note instead of Figma's made-up OTP; no coupon/points on courier), Arabic account/orders/order details/restaurant page, French services and car wash.
-- Analyzer clean, 53 tests pass.
-- **Not covered:** Store Map, Redeem detail, Scan, Replace item, Cart Pay Later, Subscription Cart (no plans on dev), prescription cart/quotation/success; FR/AR cart, pharmacy and water flows; success screens after a real payment.
-- Also: French Account tile "Mes commandes p…" was cut off; now "Commandes programmées".
-- **Checked on the phone** (release build with every fix, French then Arabic): Account footer and "Check for update", Edit Profile header, green delivered chips, Arabic Home address and "99+", Arabic rating chip "4.0+", Arabic empty cart and "Start shopping". Not seen on the phone: closed stores (none on dev), courier links, "+222" in Arabic Edit Profile.
+### Play Console first upload: errors fixed (13 Nov) (`fix/play-release`)
+The first production upload (versionCode 12, V1-signed: accepted signature) showed 3 errors:
+- **Target API 34 too low:** now `targetSdk = 36` (compileSdk was 36).
+- **Photo and video permissions:** `READ_MEDIA_IMAGES` removed, also from plugins (`tools:node="remove"` for `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO`). Photos come from the system photo picker (`image_picker`, `file_picker`), which needs no permission, so no Play declaration is needed.
+- **Advertising ID:** Play Console → App content → Advertising ID must say **No** (V2 has no ads/analytics; no `AD_ID` permission). Console step, not code.
+- versionCode **13** (12 is used up by the first upload). Bundle: `build/app/outputs/bundle/release/app-release.aab`, signed with V1's key.
+- Warnings (fine to continue): ~90 old devices dropped (minSdk 24, needed by Firebase); bigger download.
+- **Checked on the phone (vivo V2239, Android 15, release v13, target 36, edge to edge):** onboarding, Home, store page with cart bar, cart with Order button, Services, bottom bar and the login sheet all clear of the status bar and the gesture line.
+- **Build machine note:** C: was full (151 MB free), which also caused out-of-memory Gradle crashes. Built with temp files on D: (`TEMP=D:\tmp\gradle-tmp`, `-Djava.io.tmpdir`, Gradle heap 2.5 GB, 2 workers). `./gradlew` reads the version from `android/local.properties` (`flutter.versionCode`), which only `flutter build` updates.
+- A phone with an older V2 build (versionCode 100) must uninstall it before installing 13.
 
-### My Orders: self-pickup and rated state learned per order (`feature/order-list-workarounds`, 12 Nov) ✅
-App-side workaround for backend #165 and #166 (the order lists send neither `is_rated` nor `is_self_pickup`). After the food, grocery, local store and water lists load, the newest 20 orders of each are checked once: `orderDetails` for `is_self_pickup`, `GET rating` for delivered orders, three requests at a time. Answers are kept on the phone (`lib/utils/order_flags.dart`, `RatedOrders`), so later loads only ask about new orders; "not rated yet" is kept for the session only (the customer may rate on another phone). Cards then show "Pickup · … · Picked up" and drop Rate on rated orders. **Remove it** once the lists send both fields.
-- Checked on the phone (Samsung M11, release, dev, 95200021): ORD-001505 reads "Pickup · 300 MRU" with "Picked up"; rated orders 001505, 001467 and 001512 have no Rate; 001334 and 001326 keep Rate. Analyzer clean, 55 tests pass (`test/order_flags_test.dart`).
-- Not possible in the app: the closed-store opening time (#185) — no customer endpoint sends store hours (only the vendor apps get them, `VendorScreenData::todayHours`).
-- Message for the backend with every open item: `test-reports/message-to-backend-2026-11-12.md`.
+### Busy stores: right badge, no adding to cart (1–2 Dec)
+Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ksar showed "Temporarily not accepting orders" on Home, but its page had normal ADD buttons and the item went into the cart.
+- **Badge was inverted.** Backend `vendors.is_busy` is **1 = busy, 2 = not busy** (migration comment, vendor app `HomeController@updateBusyMode`, cart and order checks). The app read `busy_mode > 1` (Home cards, `general_repository.dart`) and `busy_mode == 2` (water suppliers, `water_repository.dart`), so every *not busy* store got the badge. Now `busy_mode == 1` means busy. The backend also sends `is_open = 0` for a busy store, so busy now wins over "Closed". The Food list (`food_repository.dart`) also reads `busy_mode` now.
+- **Restaurant page blocked when busy or closed** (`restaurant_details_screen.dart`): red banner like the grocery page; nothing can be added. A busy store shows **"Temporarily not accepting orders"** on the banner, its ADD buttons become a grey **UNAVAILABLE** (new `st_unavailable_caps`, EN/FR/AR) and ADD or the item card shows "Temporarily not accepting orders". A really closed store keeps "Currently Closed" / CLOSED / "Store is currently closed or temporarily not accepting orders.". The grocery store page uses the same busy wording.
+- **Backend gaps (issues to open):**
+  - `GET customer/restaurant/details` and food search return no `busy_mode` / `is_open`, so the page relies on the card that opened it (Home, Food list, Under 30). Opened from search it shows as open (seen with Majlis).
+  - `restaurantHomeV2` / `waterHome` / grocery cards send a busy store as `is_open = 0`, `open_status = CLOSED` and no `busy_mode`. In these lists the backend sets `is_open` only from `is_busy` (nothing else closes a store), so the app now treats `is_open = 0` there as busy and shows **"Temporarily not accepting orders"**, never "Closed" (owner's call, 1 Dec). Pharmacy is left as it was: one pharmacy endpoint really closes by opening hours. If the backend later closes stores by working hours, it needs a separate field (`busy_mode` or `open_status = BUSY`) so the app can tell the two apart.
+  - The catalog cart the app uses (`CatalogCartService`) and `cart/water/add` have no busy check (only the old `RestaurantCartController` has one), so the server accepts items from a busy store.
+- **Checked on the phone (vivo V2239, release builds, dev, test customer 95200021):** Le Méchoui du Ksar (not busy) no longer shows the busy badge; no store shows it while none is busy. Majlis set busy from the dev vendor app: Food list card says "Temporarily not accepting orders", its page (opened from that card) shows the same banner, and ADD or the item card adds nothing. Opened from search, Majlis still looks open (backend gap above). **Not yet seen on the phone:** the UNAVAILABLE button label and the busy toast wording.
+- Seen, not fixed: the closed card shows the opening time raw ("Opens 2026-12-02T00:00:00+00:00").
 
-### Static content replaced with API data (`fix/static-content`, 12 Nov) ✅
-Sweep of the whole app for fixed data customers can see. Each item now comes from the API, or shows nothing when the API has nothing.
-- **Home cleaning configure screen and cart:** rooms, extras, property types, pest issues and the products fee were a fixed list (Bedrooms 100, Kitchens 150, Bathrooms 80, Balconies 60, Fridge 100, Dish 150 MRU, products +120, 4 bedrooms preselected, Apartment/Villa only), and the cart dropped any room not on that list. They now come from the service item in `customer/serviceProvider` (`spaces`, `addons`, `property_types`, `issues`, `supply_fee`). Each section shows only what the provider lists, and nothing is preselected. Picked pest issues are now sent as `issues` with quote and booking. Checked on the phone: Clean Home Nouakchott → Disinfection shows Apartment/Villa, Cockroaches/Ants, "Kitchen · 500 MRU / Room"; 2 kitchens → cart and server quote 1000 MRU.
-- **Car wash "Add vehicle":** uses the service's `vehicles` (name, price) when listed, else Sedan / SUV / Pickup / Mini bus without the made-up 350/500/550/750 MRU. Names are translated.
-- **Slots (car wash, home cleaning, laundry pickup):** four fixed windows every day, also past ones and on closed days. They now come from `customer/serviceSlots` (provider + day): full or past windows are greyed out, with a message when the provider is closed or nothing is left (`lib/views/services/service_slots_mixin.dart`).
-- **Slot time bug:** six screens had their own copy of the label conversion and read "10-12 PM" as 10 PM – 12 PM, so the booking was made for the night. They now use `formatServiceSlotLabel` (`test/service_slot_label_test.dart`).
-- **Service home banners (car wash, laundry, home cleaning):** show Admin's slider for the vertical (`customer/serviceHome` → `sliders`, types 7/8/9). The bundled artwork stays only when Admin has none; the home cleaning artwork prints "from 450 MRU", so Admin should add a slider (or the designer should supply artwork without a price).
-- **Home cleaning "Explore Categories":** Admin's service types in the app language (`serviceHome` → `service_types`) instead of a fixed Deep/Kitchen/Bedroom/Sofa list. The dead "See All" is gone.
-- **Sample fallbacks removed:**
-  - Stock photos (Unsplash) for a store, chat partner or reward without an image.
-  - Sample names and texts: "Salam Supermarket" and its address, "Al Fantasia", "Premium Food Basket", "5,000 pts", "Grocery Store", "Special Bundle", "Regular Cleaning", "Drinking water 19 L", "10 Tablets", "19L".
-  - Made-up values: 50 / 65 / 150 MRU, rating 4.6, "1 Day", and the pharmacy header's "30-35 min", "10 Km", "50% OFF", "Trusted".
-- **Help:** the fixed "Available 9 AM – 10 PM" row is gone (no support hours in the API).
-- **Account social icons:** did nothing and always included YouTube. They now show only the Instagram / Facebook / WhatsApp links Admin set (`customer/profile` → `*_url`) and open them.
-- **Not changed:**
-  - Express "Shop by category" stock photos: PR #54 replaces that list with API categories.
-  - Banners with English text inside the artwork (pharmacy, courier: CA-32).
-  - Design icons and illustrations.
-- Analyzer clean, 57 tests pass on the branch.
-- **Checked on the phone** (Samsung M11, release, dev, 95200021, 12 Nov 13:15–13:27):
-  - Home cleaning "Explore Categories" lists Admin's "Deep clean, Disinfection, Regular clean". The banner is still the artwork: dev has no home cleaning slider.
-  - Disinfection at Clean Home Nouakchott: Apartment/Villa, Cockroaches/Ants, "Kitchen · 500 MRU / Room"; 2 kitchens → cart and server quote 1000 MRU.
-  - Slot sheet at 13:26: today's 8–10 AM and 10–12 greyed out.
-  - Tomorrow 10–12 → cart "13 Nov 2026, 10:00 AM – 12:00 PM" (was 10:00 PM before the fix).
-  - Account shows Instagram, Facebook and WhatsApp from Admin, with no YouTube.
-  - Nothing was booked or paid.
-- **Not seen on the phone:**
-  - Car wash vehicle types: dev services list no `vehicles`, so the four translated types show.
-  - Tapping a social icon.
-  - Help without the hours row.
-  - Laundry and car wash slot sheets (same code as home cleaning).
 
-## Status at end of day, 12 Nov 2026 (customer app)
-- **Open PRs, in merge order:** #58 → #59 → #60 → #61 → #62 → #63 (static content) → #64 (last Figma screens); plus #52, #54, #55 on their own. Each stacked PR targets the one before it; retarget to `main` after each merge. Never merge without Praveen's go-ahead.
-- **Backend items still open:** see `test-reports/message-to-backend-2026-11-12.md` (ready to send): #163, #164, #165, #166, #167 (probably done, confirm), #177, #178, #183, #184, #185, push data. New from this pass:
-  - support hours for Help, e.g. `support_hours_en/fr/ar` in Branding;
-  - `name_ar` / `name_fr` on home cleaning `spaces` / `addons` and car wash `vehicles`;
-  - an Admin slider per service vertical on dev (types 7, 8, 9).
-- **Decisions for Praveen:**
-  - app ID and release signing (C-B19, C19);
-  - bottom bar, 7 items vs Figma's 5 (PR #38);
-  - Local Store search icons;
-  - grocery AI cards;
-  - CA-17 "Specify quantity" box;
-  - French bottom-bar labels;
-  - service banner artwork without a printed price.
-- **Not covered by the Figma passes:**
-  - Store Map, Redeem detail, Scan, Replace item, Cart Pay Later, Subscription Cart;
-  - prescription cart / quotation / success;
-  - FR/AR checkout;
-  - success screens after a real payment.
-- **Local only (not pushed):** branch `test/figma-pass-rest`, which merges every open PR for phone builds; emulator `saimpex_figma` (doesn't start on this machine).
+### AI chat head: drag to every side (2 Dec) (`lib/views/widgets/chatbot_head.dart`)
+- Before: held 56 px off the right edge and well above the nav, so the right edge and the strip above the nav could not be reached.
+- Now: goes to the top, left and right edges, and down until its bottom edge sits **exactly on the top edge of the bottom nav** (on top of the raised Services disc when it is over the middle). It never covers the nav (owner's call, 2 Dec). The nav sizes come from `AppBottomNavBar.barHeight` / `discOverhang` / `discOuterSize`, so a nav change moves the limit with it.
+- Limits use the box the head is drawn in (Home's SafeArea), not the whole screen; the screen-based limit had let it slide out of sight at the bottom.
+- Start position unchanged: bottom-end above the nav (right in EN/FR, left in AR).
+- Arabic: it was placed from the start edge (`PositionedDirectional`) while the drag added raw finger movement, so it moved the wrong way sideways in RTL. It now uses screen coordinates and follows the finger in every language.
+- Drag started over a sideways list (Trending, Under 30) used to be taken over by the list and the head jumped. The head now claims the touch as soon as the finger lands on it; a touch that doesn't move still opens the chat.
+- The "How can I help you?" bubble stays on screen: above the circle near the nav, and lined up with the near side at the left or right edge.
 
-### Figma pass, last screens + FR/AR checkout (`fix/figma-pass-final`, 12 Nov late afternoon) ✅
-Screens the earlier passes left out, on the Samsung M11 (release, dev, 95200021) in English, Arabic and French.
-- **Rewards / Redeem detail:** matches Figma; referral amount and missions come from the API. Without a reward photo, the white store name was invisible on the light placeholder; it now sits in a dark pill.
-- **Replace cart item dialog:** matches Figma. It added "Restaurant" after every store name, grocery stores too ("Alimentation Tevragh Zeina Restaurant"); it now shows the store's own name.
-- **Restaurant page cart bar:** on another store's page it showed that cart with this store's name and ready time. It now shows only this store's cart; the Cart tab and the replace dialog cover the other case. The "Full portion" fallback is gone.
-- **Cart:** the address card repeated the address as its second line; it now shows only when it adds something.
-- **Cart tab:** the raised Services button covered the Pay button at the end of the list. The bottom padding now counts the bar and the phone's navigation area.
-- **My Orders:** the last card's link was under the Services button; the bottom padding is fixed the same way. Courier codes read "CRBR1LK9XE#" in Arabic; they now read "#CRBR1LK9XE".
-- **Checkout in Arabic and French:** payment methods, split wallet + online line, server totals and Pay button read correctly in both. The French empty cart reads correctly too.
-- **Help:** no fixed hours row (checked).
-- **Test data:** a Pizza Margherita was added to the cart for the checks and removed afterwards; nothing ordered. Phone set back to English.
-- **Still not covered:**
-  - Store Map, Scan, Subscription Cart (no plans on dev);
-  - prescription cart / quotation / success;
-  - (Reorder on completed service bookings opens that service's home screen: works, not a dead button.)
-  - service names in My Bookings ("Wash & Fold", "New Cylinder 12 kg") are the server's English.
-- **Checked after the fix** (new build, English): the My Orders list ends clear of the Services button; the courier card reads "#CRBR1LK9XE".
-- **Noticed, not changed:** order status chips are upper-case for water and courier ("DELIVERED", as in Figma) but mixed case for food, grocery and pharmacy ("Delivered"). One style should be picked.
-- Analyzer clean, 57 tests pass.
+### Reorder (2 Dec) (`lib/utils/reorder.dart`)
+- Before: Reorder on Home → Recent Orders and on the grocery screen only showed "Coming soon"; there is no reorder API.
+- Now built from existing endpoints (no new API): the old order's items come from `catalog/orderDetail` (food: `variant_id`, `options[].option_id`, `extras[].extra_id`, `quantity`) or `orderDetails` (grocery / pharmacy / water: `product_id`, `quantity`). They go back through the same add calls the store pages use (`catalog/cart/add`, `cart/grocery/add`, `cart/pharmacy/add`, `cart/water/add`), so price, stock, hidden items and busy checks stay on the server. Then the cart opens.
+- A non-empty cart is replaced only after the customer agrees (same "Replace cart item?" dialog as the store pages). Both carts are emptied (`cart/replace` + catalog lines).
+- Items the server refuses are skipped: "Some items are no longer available, the rest are in your cart"; if none can be added, the server's message (or "These items can't be ordered right now") and nothing changes.
+- The Home button shows only when the order has `can_reorder = 1` (delivered or cancelled). Uses `reorder_order_id`, `order_type`, `vendor_id` from `homeHub` `recent_orders`.
+- Grocery screen's button uses the same helper, but `groceryHomeV2` sends no recent orders today, so that list stays empty.
+- My Bookings → Reorder (services) unchanged: it opens the service's screen to book again; service bookings have no cart to refill.
+- Order types other than food, grocery, pharmacy and water (courier, express, local store, services) show "This order can't be reordered".
+- Strings: `core_reorder_done`, `core_reorder_partial`, `core_reorder_none`, `core_reorder_unsupported` (EN/FR/AR).
+
+### Shorebird code push (3 Dec)
+- Set up: `shorebird.yaml` (app_id, in pubspec assets), CLI logged in on the build PC, `shorebird doctor` clean.
+- **First release: 2.0.0+14**, built with `shorebird release android --flutter-version=3.44.2` (the project's Flutter; Shorebird's default 3.50.1 rewrites `pubspec.lock`). The `.aab` it builds (`build/app/outputs/bundle/release/app-release.aab`, copy in `../release-bundles/saimpex-2.0.0-14-shorebird.aab`, V1 keystore — same SHA-256 certificate as v13) **is the one to upload to Play** — patches only reach builds made by `shorebird release`.
+- Dart-only fix later: `shorebird patch android --release-version=2.0.0+14` (uses the release's Flutter 3.44.2). Add `--track=staging` to test it first on a phone with `shorebird preview --track=staging`. Native code, plugins, assets or Android settings still need a new Play upload (new versionCode + new `shorebird release`).
+- Patches download in the background on launch and apply on the next start (`auto_update` default).
+- Published to Shorebird 3 Dec, 09:38 (release id 1037058, android active). Not yet uploaded to Play.
+- **Patch tested end to end (3 Dec):** patch 1 (Profile version line "V2.0.0 · patch test") published to the **staging** track only, installed on the vivo with `shorebird preview --release-version=2.0.0+14 --track=staging --ks=<V1 keystore> --ks-key-alias=myflutterkey --ks-pass=file:… --ks-key-pass=file:…` (without `--ks` the APK is unsigned and Android refuses it). The app downloaded patch 1 (219 KB) on the first start and ran it on the next start; the line changed with no reinstall. Stable has no patch; the test text is not in the code. Note: `shorebird patch` takes the Flutter version from the release, it has no `--flutter-version` option.

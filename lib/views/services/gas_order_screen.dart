@@ -59,6 +59,10 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
   void initState() {
     super.initState();
     _applyPaymentMethods();
+    // The balance may have changed since Home loaded (BUG-096).
+    refreshWalletBalance().then((changed) {
+      if (changed && mounted) setState(() {});
+    });
     PaymentMethods.refresh().then((changed) {
       if (changed && mounted) setState(_applyPaymentMethods);
     });
@@ -92,6 +96,9 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
       });
     } on ApiException catch (error) {
       if (mounted) setState(() => _quoteError = error.message);
+    } catch (_) {
+      // Any other failure: say so instead of leaving the price on '...'.
+      if (mounted) setState(() => _quoteError = 'ease_err_generic'.tr);
     }
   }
 
@@ -123,7 +130,7 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
     if (_noPaymentMethod) return 'payment_no_method'.tr;
     if (!_returnsEmpty) return 'gas_confirm_needed'.tr;
     if (_slotDate == null || _slotLabel == null) return 'gas_pick_time'.tr;
-    if (_quote == null) return _quoteError;
+    if (_quote == null) return _quoteError ?? 'svc_getting_price'.tr;
     return null;
   }
 

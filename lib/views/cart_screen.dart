@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../utils/currency.dart';
 import 'order_success_screen.dart';
 import 'payment_failed_screen.dart';
 import 'payment_webview_screen.dart';
@@ -27,6 +28,7 @@ import 'widgets/coupons_sheet.dart';
 import 'pay_later_screen.dart';
 
 import '../utils/app_fonts.dart';
+import '../utils/item_notes.dart';
 
 class CartScreen extends StatefulWidget {
   final String? storeName;
@@ -72,6 +74,9 @@ class _CartScreenState extends State<CartScreen> {
   int? _summaryItemTotal;
   int? _summaryDelivery;
   int? _summaryTax;
+
+  /// The coupon's discount from the checkout summary (`coupon_discount`).
+  int _summaryCoupon = 0;
   int? _summaryToPay;
   // The store's minimum order and what the cart is short of it, from the
   // checkout summary (0 shortfall = the order can be placed).
@@ -271,7 +276,10 @@ class _CartScreenState extends State<CartScreen> {
         final all = await Get.find<CartRepository>().fetchListAll(
           apiLanguageCode(),
         );
-        if (all.items.isNotEmpty) shown = all;
+        // The newest cart is the one checkout acts on: show that one, and the
+        // merged list of every cart only when it is empty (R2-BUG-001: the
+        // screen showed Bananas while the hidden local store cart was ordered).
+        if (cart.items.isEmpty && all.items.isNotEmpty) shown = all;
       } on ApiException {
         shown = cart;
       }
@@ -375,6 +383,7 @@ class _CartScreenState extends State<CartScreen> {
         language: apiLanguageCode(),
         couponCode: _appliedCoupon,
         version2: version2,
+        cartId: _cartId,
       );
     }
 
@@ -409,6 +418,7 @@ class _CartScreenState extends State<CartScreen> {
         _summaryItemTotal = money(data['sub_total']);
         _summaryDelivery = money(data['delivery_charge']);
         _summaryTax = money(data['tax']);
+        _summaryCoupon = money(data['coupon_discount']) ?? 0;
         _summaryToPay = money(data['grand_total']);
         _minOrderValue = money(data['min_order_value']) ?? 0;
         _minOrderShortfall = money(data['min_order_shortfall']) ?? 0;
@@ -425,6 +435,7 @@ class _CartScreenState extends State<CartScreen> {
       _summaryItemTotal = money(data['item_total'] ?? data['sub_total']);
       _summaryDelivery = money(data['delivery_fee']);
       _summaryTax = money(data['tax']);
+      _summaryCoupon = money(data['coupon_discount']) ?? 0;
       _summaryToPay = money(data['to_pay'] ?? data['payable']);
       _minOrderValue = money(data['min_order_value']) ?? 0;
       _minOrderShortfall = money(data['min_order_shortfall']) ?? 0;
@@ -439,6 +450,26 @@ class _CartScreenState extends State<CartScreen> {
       _prescriptionId = _positiveId(data['prescription_id']);
       _applyPaymentMethods();
     });
+    _settleDefaultPayment();
+  }
+
+  bool _defaultPaymentSettled = false;
+
+  /// Once, when the total is first known: a wallet that cannot cover it is not
+  /// the default (it gave a split Wallet + Online payment, BUG-100); Cash
+  /// is, when allowed. The customer can still choose anything.
+  void _settleDefaultPayment() {
+    if (_defaultPaymentSettled || !mounted) return;
+    final toPay = _summaryToPay;
+    if (toPay == null || _walletBalance == null) return;
+    _defaultPaymentSettled = true;
+    if (selectedPaymentIndex != 0 || !_walletShort(toPay)) return;
+    final cashIndex = _indexTypes.indexOf(paymentTypeCash);
+    if (cashIndex >= 0 &&
+        _cashAllowed &&
+        PaymentMethods.isOn(paymentTypeCash)) {
+      setState(() => selectedPaymentIndex = cashIndex);
+    }
   }
 
   Future<void> _attachPrescription() async {
@@ -631,7 +662,10 @@ class _CartScreenState extends State<CartScreen> {
     final location = SelectLocationController.selectedSubtitle.trim().isEmpty
         ? SelectLocationController.deliveryLabel.value
         : SelectLocationController.selectedSubtitle;
-    final note = _deliveryNoteController.text.trim();
+    // The order note plus the notes typed on the items still in the cart.
+    final note = ItemNotes.compose(_deliveryNoteController.text.trim(), [
+      for (final item in _apiItems) '${item['name'] ?? ''}',
+    ]);
     // Wallet (0) is paid from the wallet when the order is placed; Online (1)
     // opens the payment page; Cash on Delivery (2) is 1; Pay After Delivery
     // (3) is 4, which the server refuses when the customer can't use it.
@@ -747,6 +781,7 @@ class _CartScreenState extends State<CartScreen> {
     Map<String, dynamic> placed,
     int payable,
   ) async {
+    ItemNotes.clear(); // the order is placed: its notes went with it
     final checkoutMessage = '${placed['message'] ?? ''}'.trim();
     if (checkoutMessage.isNotEmpty) {
       showAppToast(checkoutMessage, backgroundColor: const Color(0xFFFF5216));
@@ -758,11 +793,15 @@ class _CartScreenState extends State<CartScreen> {
     }
     if (!mounted) return;
     final orderId = _positiveId(placed['order_id'] ?? placed['id']);
+    // Cash on Delivery (2) and Pay After Delivery (3) place the order
+    // directly: the payment page opens for online payment only (P001).
+    final paidLater = selectedPaymentIndex == 2 || selectedPaymentIndex == 3;
     final needsOnlinePayment =
-        selectedPaymentIndex == 1 ||
-        placed['payment_required'] == true ||
-        placed['payment_required'] == 1 ||
-        checkoutMessage.toLowerCase().contains('complete online payment');
+        !paidLater &&
+        (selectedPaymentIndex == 1 ||
+            placed['payment_required'] == true ||
+            placed['payment_required'] == 1 ||
+            checkoutMessage.toLowerCase().contains('complete online payment'));
     final url =
         paymentUrl ??
         (needsOnlinePayment && orderId != null
@@ -823,9 +862,7 @@ class _CartScreenState extends State<CartScreen> {
         pointsToEarn: points,
         orderId: orderId,
         orderCode: '${placed['order_code'] ?? ''}'.trim(),
-        amount: 'mru'.trParams({
-          'amount': '${(num.tryParse('$amount') ?? payable).round()}',
-        }),
+        amount: mruMoney(num.tryParse('$amount') ?? payable),
         catalog: _isCatalogCart,
         selfPickup: !isDelivery,
       ),
@@ -1932,8 +1969,9 @@ class _CartScreenState extends State<CartScreen> {
                       ],
 
                       if (!_cartLoading && quantity > 0) ...[
-                        if (isDelivery) ...[
-                          // Add Delivery Note — delivery only
+                        ...[
+                          // Add order note — shown for delivery and Self Pickup
+                          // so the vendor only gets a note the customer can see.
                           if (_deliveryNoteOpen)
                             CustomPaint(
                               painter: _DashedRRectPainter(
@@ -1964,7 +2002,9 @@ class _CartScreenState extends State<CartScreen> {
                                     fontWeight: FontWeight.w500,
                                   ),
                                   decoration: InputDecoration(
-                                    hintText: 'orders_delivery_note_hint'.tr,
+                                    hintText: isDelivery
+                                        ? 'orders_delivery_note_hint'.tr
+                                        : 'orders_pickup_note_hint'.tr,
                                     hintStyle: AppFonts.outfit(
                                       color: const Color(0xFFA59A94),
                                       fontSize: 12,
@@ -2005,7 +2045,9 @@ class _CartScreenState extends State<CartScreen> {
                                     borderRadius: BorderRadius.circular(24),
                                   ),
                                   child: Text(
-                                    'orders_add_delivery_note'.tr,
+                                    isDelivery
+                                        ? 'orders_add_delivery_note'.tr
+                                        : 'orders_add_pickup_note'.tr,
                                     style: AppFonts.outfit(
                                       color: const Color(0xFFA59A94),
                                       fontSize: 12,
@@ -3075,6 +3117,33 @@ class _CartScreenState extends State<CartScreen> {
                                   ),
                                 ],
                               ),
+                              // The coupon's discount, so the rows add up to To pay.
+                              if (_appliedCoupon.isNotEmpty &&
+                                  _summaryCoupon > 0) ...[
+                                const SizedBox(height: 10),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'orders_coupon_discount'.tr,
+                                      style: AppFonts.outfit(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    Text(
+                                      '-${'mru'.trParams({'amount': '$_summaryCoupon'})}',
+                                      style: AppFonts.outfit(
+                                        color: const Color(0xFFFF5216),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               if (usePoints && pointsOff > 0) ...[
                                 const SizedBox(height: 10),
                                 Row(

@@ -8,12 +8,14 @@ import '../../models/order_tracking.dart';
 import '../../utils/api_language.dart';
 import '../../widgets/cancel_order_bottom_sheet.dart';
 import '../../widgets/help_sheet.dart';
+import '../../utils/order_status_label.dart';
 import 'pharmacy_track_order_screen.dart';
 import 'widgets/pharmacy_background.dart';
 import 'widgets/pharmacy_order_detail_loader.dart';
 import '../widgets/scheduled_for_banner.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../widgets/order_invoice_button.dart';
 
 /// Loads the order from the API, then shows it.
 class PharmacyItemOrderDetailScreen extends StatelessWidget {
@@ -249,6 +251,11 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       if (isDelivery) ...[
+                        // The store the order comes from (BUG-026).
+                        if (_storeName.isNotEmpty) ...[
+                          _buildPickupLocationCard(),
+                          const SizedBox(height: 10),
+                        ],
                         if (_deliveryAddress.isNotEmpty) _buildAddressCard(),
                         if (_deliveryAddress.isNotEmpty && _hasDriver)
                           const SizedBox(height: 10),
@@ -273,33 +280,50 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
                 ),
               ),
             ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                // No Cancel on a delivered or cancelled order (a delivered
-                // grocery order offered it); nothing to track once cancelled.
-                child: order?.isCancelled == true
-                    ? const SizedBox.shrink()
-                    : order?.isDelivered == true
-                    ? (isDelivery
-                          ? _buildTrackButton()
-                          : const SizedBox.shrink())
-                    : isDelivery
-                    ? Row(
-                        children: [
-                          Expanded(child: _buildCancelButton(context)),
-                          const SizedBox(width: 12),
-                          Expanded(child: _buildTrackButton()),
-                        ],
-                      )
-                    : _buildCancelButton(context),
+            // The server refuses a cancel once the order is picked up (7+),
+            // delivered or cancelled, so the button is hidden from then on;
+            // Track goes too when the order is finished.
+            if (_canCancel || (isDelivery && _canTrack))
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: _buildActions(context),
+                ),
+              )
+            else if (order?.isDelivered == true && apiOrderId != null)
+              // A delivered order offers its invoice (R2-BUG-023).
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: OrderInvoiceButton(orderId: apiOrderId!),
+                ),
               ),
-            ),
           ],
         ),
       ),
     );
+  }
+
+  bool get _canCancel => order == null || isOrderCancellable(order!.status);
+  bool get _canTrack => order == null || !order!.isFinished;
+
+  Widget _buildActions(BuildContext context) {
+    final cancel = _canCancel;
+    final track = isDelivery && _canTrack;
+    if (cancel && track) {
+      return Row(
+        children: [
+          Expanded(child: _buildCancelButton(context)),
+          const SizedBox(width: 12),
+          Expanded(child: _buildTrackButton()),
+        ],
+      );
+    }
+    if (cancel) return _buildCancelButton(context);
+    if (track) return _buildTrackButton();
+    return const SizedBox.shrink();
   }
 
   Widget _buildCancelButton(BuildContext context) {
@@ -600,14 +624,51 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
     );
   }
 
+  /// The store's icon by order type: this screen also shows grocery, local
+  /// store and water orders, which had the pharmacy cross.
+  IconData get _storeIcon => switch (int.tryParse('${detail?['order_type']}')) {
+    2 || 11 => Icons.storefront_rounded,
+    4 => Icons.water_drop_rounded,
+    _ => Icons.local_pharmacy_rounded,
+  };
+
+  Map<String, dynamic> get _vendor => detail?['vendor'] is Map
+      ? Map<String, dynamic>.from(detail!['vendor'] as Map)
+      : <String, dynamic>{};
+
+  /// Store name from the tracked order, the order detail's `vendor`, or the
+  /// name the list passed in; empty when none is known.
+  String get _storeName {
+    final tracked = order?.vendorName ?? '';
+    if (tracked.isNotEmpty) return tracked;
+    final fromDetail = '${_vendor['name'] ?? ''}'.trim();
+    if (fromDetail.isNotEmpty) return fromDetail;
+    return storeName ?? '';
+  }
+
+  /// Payment method as the customer knows it. The server sends the type as
+  /// a name ("Wallet") or the numeric code, depending on the order type.
+  String get _paymentMethod =>
+      switch ('${_payment['payment_type'] ?? ''}'.trim().toLowerCase()) {
+        '1' || 'cash' => 'orders_cash_on_delivery'.tr,
+        '2' || 'online' => 'svc_online_payment'.tr,
+        '3' || 'wallet' => 'wallet_title'.tr,
+        '4' || 'pay after delivery' => 'pad_option'.tr,
+        _ => '',
+      };
+
+  IconData get _itemIcon => switch (int.tryParse('${detail?['order_type']}')) {
+    2 || 11 => Icons.shopping_basket_outlined,
+    4 => Icons.water_drop_outlined,
+    _ => Icons.medication_outlined,
+  };
+
   Widget _buildPickupLocationCard() {
-    final vendorName = order?.vendorName ?? '';
-    final name = vendorName.isNotEmpty
-        ? vendorName
-        : (storeName == null || storeName!.isEmpty)
-        ? 'pw_store'.tr
-        : storeName!;
-    final address = order?.vendorAddress ?? '';
+    final name = _storeName.isEmpty ? 'pw_store'.tr : _storeName;
+    final vendorAddress = order?.vendorAddress ?? '';
+    final address = vendorAddress.isNotEmpty
+        ? vendorAddress
+        : '${_vendor['address'] ?? ''}'.trim();
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -630,11 +691,7 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
               color: const Color(0xFFFFF0EA),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
-              Icons.local_pharmacy_rounded,
-              color: Color(0xFFFF5216),
-              size: 22,
-            ),
+            child: Icon(_storeIcon, color: const Color(0xFFFF5216), size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -803,7 +860,11 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
               width: 54,
               height: 54,
               color: const Color(0xFFF3EFEA),
-              child: Icon(itemIcon, color: const Color(0xFFFF5216)),
+              // Pharmacy orders keep the pill; grocery / store / water do not.
+              child: Icon(
+                _itemIcon,
+                color: const Color(0xFFFF5216),
+              ),
             ),
           ),
         ),
@@ -874,6 +935,10 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
+          if (_paymentMethod.isNotEmpty) ...[
+            _payRow('orders_payment_method'.tr, _paymentMethod),
+            const SizedBox(height: 10),
+          ],
           _payRow('pw_item_total'.tr, orderMoneyText(_payment['item_total'])),
           // Only when points were used ("Redeemed points – MRU" showed
           // with none, W-09).
