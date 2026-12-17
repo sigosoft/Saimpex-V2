@@ -23,7 +23,9 @@ import '../widgets/search_camera_button.dart';
 import '../select_location_screen.dart';
 
 import '../../utils/app_fonts.dart';
+import '../widgets/rating_offer_badges.dart';
 import '../../utils/wallet_chip.dart';
+import '../../utils/store_labels.dart';
 
 class PharmacyScreen extends StatefulWidget {
   const PharmacyScreen({super.key});
@@ -715,16 +717,20 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
                     alignment: Alignment.bottomCenter,
                     // One line at a fixed height, so the name stays below
                     // the picture in every language (Cairo is taller).
-                    child: Text(
-                      cat['label']?.toString() ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: AppFonts.outfit(
-                        color: isAll ? Colors.white : const Color(0xFF2C2520),
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        height: 1.2,
+                    // Scaled down to fit when long ("Prescription Medicines"),
+                    // so the whole name shows instead of "Prescription Medi...".
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        cat['label']?.toString() ?? '',
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        style: AppFonts.outfit(
+                          color: isAll ? Colors.white : const Color(0xFF2C2520),
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          height: 1.2,
+                        ),
                       ),
                     ),
                   ),
@@ -841,7 +847,6 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
           final isClosed = store['isClosed'] == true;
           final isTemporarilyClosed = store['isTemporarilyClosed'] == true;
           final opensAt = (store['opensAt'] ?? '').toString();
-          final discount = (store['discount'] ?? '').toString();
           final points = (store['points'] ?? '').toString();
 
           return GestureDetector(
@@ -884,61 +889,10 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
                             ),
                           ),
                         ),
-                        if (discount.isNotEmpty)
-                          PositionedDirectional(
-                            top: 10,
-                            start: 10,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE03A3A),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                discount,
-                                style: AppFonts.outfit(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
                         PositionedDirectional(
                           top: 10,
-                          start: discount.isEmpty ? 10 : 70,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.star_rounded,
-                                  color: Color(0xFFFFAE00),
-                                  size: 10,
-                                ),
-                                const SizedBox(width: 2),
-                                Text(
-                                  store['rating'] as String,
-                                  style: AppFonts.outfit(
-                                    color: Colors.black,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          start: 10,
+                          child: RatingOfferBadges.of(store),
                         ),
                         // Favorite Heart Badge
                         PositionedDirectional(
@@ -1121,7 +1075,9 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'pw_opens_at'.trParams({'time': opensAt}),
+                      'pw_opens_at'.trParams({
+                        'time': openingTimeLabel(opensAt),
+                      }),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,

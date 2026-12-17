@@ -12,6 +12,7 @@ import '../models/general_repository.dart';
 import '../utils/api_language.dart';
 import '../utils/toast_helper.dart';
 import '../widgets/app_back_button.dart';
+import '../widgets/image_search_scanning.dart';
 import 'grocery/grocery_details_screen.dart';
 import 'home_scanner_screen.dart';
 import 'pharmacy/pharmacy_items_screen.dart';
@@ -48,6 +49,10 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
   late final TextEditingController _controller;
   List<_Section> _sections = const [];
   bool _loading = false;
+
+  /// True while the running request is the photo search (shows the scan
+  /// animation instead of the spinner; a typed search afterwards spins).
+  bool _imageRequest = false;
   int _requestId = 0;
 
   /// The photo being searched (shown above the results); null for a typed
@@ -64,7 +69,15 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
     _controller = TextEditingController(text: widget.initialKeyword);
     final imagePath = widget.imagePath;
     if (imagePath != null) {
-      _searchPhoto(imagePath);
+      _run(
+        () => Get.find<GeneralRepository>().searchByImage(
+          imagePath: imagePath,
+          latitude: SelectLocationController.selectedLatitude,
+          longitude: SelectLocationController.selectedLongitude,
+          language: apiLanguageCode(),
+        ),
+        image: true,
+      );
     } else {
       _search();
     }
@@ -149,17 +162,31 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
     };
   }
 
-  static void _openStore(String vertical, Map<String, dynamic> card) {
+  /// Opens the store. [product] (a product row's name) opens it searched for
+  /// that product, so only it shows instead of the whole menu.
+  static void _openStore(
+    String vertical,
+    Map<String, dynamic> card, {
+    String? product,
+  }) {
     switch (vertical) {
       case 'food':
-        Get.to(() => RestaurantDetailsScreen(restaurant: card));
+        Get.to(
+          () =>
+              RestaurantDetailsScreen(restaurant: card, initialSearch: product),
+        );
       case 'grocery':
       case 'local_store':
-        Get.to(() => GroceryDetailsScreen(store: card));
+        Get.to(() => GroceryDetailsScreen(store: card, initialSearch: product));
       case 'pharmacy':
-        Get.to(() => PharmacyItemsScreen(store: card));
+        Get.to(() => PharmacyItemsScreen(store: card, initialSearch: product));
       case 'water':
-        Get.to(() => WaterSupplierDetailsScreen(supplier: card));
+        Get.to(
+          () => WaterSupplierDetailsScreen(
+            supplier: card,
+            initialSearch: product,
+          ),
+        );
     }
   }
 
@@ -188,10 +215,13 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
     >
     Function()
     load, {
-    bool byPhoto = false,
+    bool image = false,
   }) async {
     final requestId = ++_requestId;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _imageRequest = image;
+    });
     try {
       final result = await load();
       if (!mounted || requestId != _requestId) return;
@@ -211,7 +241,8 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
           ),
         );
       }
-      // Products open their store, where the customer adds them to the cart.
+      // Products open their store searched for that product (only it shows),
+      // where the customer adds it to the cart.
       final products = <Map<String, dynamic>>[];
       for (final product in result.products) {
         final store = product['store'] is Map
@@ -242,6 +273,7 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
             open: (row) => _openStore(
               '${row['vertical']}',
               Map<String, dynamic>.from(row['store'] as Map),
+              product: '${row['title'] ?? ''}',
             ),
           ),
         );
@@ -313,7 +345,8 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
                   Expanded(
                     child: TextField(
                       controller: _controller,
-                      // No keyboard over a photo search's results.
+                      // A photo search doesn't open the keyboard over the
+                      // scan animation and the results.
                       autofocus:
                           widget.initialKeyword.isEmpty &&
                           widget.imagePath == null,
@@ -343,6 +376,10 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
 
   Widget _buildResults() {
     if (_loading) {
+      final imagePath = widget.imagePath;
+      if (_imageRequest && imagePath != null) {
+        return ImageSearchScanning(imagePath: imagePath);
+      }
       return const Center(
         child: CircularProgressIndicator(color: Color(0xFFFF5216)),
       );
@@ -355,11 +392,15 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            _controller.text.trim().isEmpty
-                ? 'search_prompt'.tr
-                : 'search_no_results'.trParams({
+            _controller.text.trim().isNotEmpty
+                ? 'search_no_results'.trParams({
                     'query': _controller.text.trim(),
-                  }),
+                  })
+                // A photo search that found nothing said "Type what you are
+                // looking for", as if no search had run.
+                : widget.imagePath != null
+                ? 'search_image_no_results'.tr
+                : 'search_prompt'.tr,
             textAlign: TextAlign.center,
             style: AppFonts.outfit(
               color: const Color(0xFF8C7D73),

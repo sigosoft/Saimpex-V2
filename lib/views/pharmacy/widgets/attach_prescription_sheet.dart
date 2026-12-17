@@ -42,7 +42,7 @@ class _AttachPrescriptionSheetState extends State<AttachPrescriptionSheet> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['pdf'],
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
         allowMultiple: false,
       );
       final file = result?.files.firstOrNull;

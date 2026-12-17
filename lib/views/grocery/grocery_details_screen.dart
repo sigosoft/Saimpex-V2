@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/select_location_controller.dart';
@@ -11,23 +12,36 @@ import '../../widgets/replace_cart_item_dialog.dart';
 import '../../utils/api_language.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/filter_chip_style.dart';
-import '../messages_screen.dart';
+import '../chat_screen.dart';
 import '../cart_screen.dart';
 import '../../widgets/app_back_button.dart';
 import '../widgets/auto_slide_network_images.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/item_notes.dart';
 
 class GroceryDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> store;
 
-  const GroceryDetailsScreen({super.key, required this.store});
+  /// Text to search for when the screen opens: a product picked from the app
+  /// search, so the store shows only that product (clearing it shows all).
+  final String? initialSearch;
+
+  const GroceryDetailsScreen({
+    super.key,
+    required this.store,
+    this.initialSearch,
+  });
 
   @override
   State<GroceryDetailsScreen> createState() => _GroceryDetailsScreenState();
 }
 
 class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
+  // True while the size/quantity sheet is open over the product sheet: the
+  // product sheet hides its own close button so only one X is on screen.
+  final ValueNotifier<bool> _sizeSheetOpen = ValueNotifier<bool>(false);
+
   int activeSubcategoryIndex = 0;
   List<Map<String, dynamic>> _subcategories = [];
   int? _activeSubCategoryId;
@@ -70,6 +84,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_handleScroll);
+    searchController.text = widget.initialSearch?.trim() ?? '';
     _loadInitialData();
   }
 
@@ -454,6 +469,11 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                 controller: searchController,
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _loadGroceryItems(),
+                // Clearing the box (e.g. the product opened from the app
+                // search) shows the whole store again.
+                onChanged: (value) {
+                  if (value.trim().isEmpty) _loadGroceryItems();
+                },
                 decoration: InputDecoration(
                   hintText: 'st_find_in_store'.tr,
                   hintStyle: AppFonts.outfit(
@@ -875,8 +895,10 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                       Expanded(
                                         child: GestureDetector(
                                           onTap: () {
+                                            // The conversation with this store, not the
+                                            // general Messages list (R2-BUG-016).
                                             Get.to(
-                                              () => MessagesScreen(
+                                              () => ChatScreen(
                                                 restaurant: currentStore,
                                               ),
                                             );
@@ -1532,7 +1554,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          'st_store_not_accepting'.tr,
+                          'st_temporarily_closed'.tr,
                           style: AppFonts.outfit(),
                         ),
                         backgroundColor: const Color(0xFFEF4444),
@@ -1600,7 +1622,9 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    isNotAccepting ? 'st_closed_caps'.tr : 'st_add_caps'.tr,
+                    isNotAccepting
+                        ? 'st_unavailable_caps'.tr
+                        : 'st_add_caps'.tr,
                     style: AppFonts.outfit(
                       color: Colors.white,
                       fontSize: 11,
@@ -1834,7 +1858,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    'st_store_not_accepting'.tr,
+                                    'st_temporarily_closed'.tr,
                                     style: AppFonts.outfit(),
                                   ),
                                   backgroundColor: const Color(0xFFEF4444),
@@ -1879,7 +1903,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                             const SizedBox(width: 4),
                             Text(
                               isNotAccepting
-                                  ? 'st_closed_caps'.tr
+                                  ? 'st_unavailable_caps'.tr
                                   : (food['inStock'] == false
                                         ? 'st_sold_out_caps'.tr
                                         : 'st_add_caps'.tr),
@@ -1942,11 +1966,15 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(32),
                           ),
-                          child: SizedBox(
+                          child: Container(
                             height: 240,
                             width: double.infinity,
+                            color: Colors.white,
+                            padding: const EdgeInsets.only(top: 12),
+                            // Whole product photo, not cropped to the band.
                             child: AutoSlideNetworkImages(
                               images: foodGalleryImages(food),
+                              fit: BoxFit.contain,
                             ),
                           ),
                         ),
@@ -2064,7 +2092,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                               ).showSnackBar(
                                                 SnackBar(
                                                   content: Text(
-                                                    'st_store_not_accepting'.tr,
+                                                    'st_temporarily_closed'.tr,
                                                     style: AppFonts.outfit(),
                                                   ),
                                                   backgroundColor: const Color(
@@ -2123,7 +2151,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                             const SizedBox(width: 8),
                                             Text(
                                               isNotAccepting
-                                                  ? 'st_closed_caps'.tr
+                                                  ? 'st_unavailable_caps'.tr
                                                   : 'st_add_to_cart_caps'.tr,
                                               style: AppFonts.outfit(
                                                 color: Colors.white,
@@ -2182,41 +2210,48 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                   ),
                 ),
 
-                Positioned(
-                  top: -56,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(
-                              0xFFFF5216,
-                            ).withValues(alpha: 0.35),
-                            width: 1.2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
+                ValueListenableBuilder<bool>(
+                  valueListenable: _sizeSheetOpen,
+                  builder: (context, sizeSheetOpen, _) => sizeSheetOpen
+                      ? const SizedBox.shrink()
+                      : Positioned(
+                          top: -56,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: GestureDetector(
+                              onTap: () => Navigator.pop(context),
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(
+                                      0xFFFF5216,
+                                    ).withValues(alpha: 0.35),
+                                    width: 1.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.close_rounded,
+                                  color: Color(0xFFFF5216),
+                                  size: 22,
+                                ),
+                              ),
                             ),
-                          ],
+                          ),
                         ),
-                        child: const Icon(
-                          Icons.close_rounded,
-                          color: Color(0xFFFF5216),
-                          size: 22,
-                        ),
-                      ),
-                    ),
-                  ),
                 ),
               ],
             );
@@ -2269,10 +2304,26 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
 
     int selectedQuantityIndex = 0;
     int quantity = 1;
+    // True while the add request runs: spinner on the button, no second tap.
+    bool adding = false;
     final TextEditingController notesController = TextEditingController();
+    final quantityController = TextEditingController();
+
+    // The most the server accepts for one size (quantity_allowed, else stock).
+    int? maxFor(Map<String, dynamic> variant) {
+      final raw = variant['raw'];
+      int? positive(dynamic value) {
+        final number = value is int ? value : int.tryParse('$value');
+        return number != null && number >= 1 ? number : null;
+      }
+
+      return positive(raw is Map ? raw['quantity_allowed'] : null) ??
+          positive(variant['stock']);
+    }
 
     final title = (food['title'] ?? '').toString();
 
+    if (fromBottomSheet) _sizeSheetOpen.value = true;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -2281,199 +2332,373 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height * 0.85,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFFDF9),
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(32),
+            Future<void> runAdd(Future<void> Function() task) async {
+              if (adding) return;
+              setModalState(() => adding = true);
+              try {
+                await task();
+              } finally {
+                if (context.mounted) setModalState(() => adding = false);
+              }
+            }
+
+            // Picking a size can lower the limit: keep the quantity within it
+            // and the quantity field and the stepper on the same number.
+            void selectVariant(int value) {
+              setModalState(() {
+                selectedQuantityIndex = value;
+                final max = maxFor(variants[value]);
+                if (max != null && quantity > max) {
+                  quantity = max;
+                  if (quantityController.text.isNotEmpty) {
+                    quantityController.text = '$quantity';
+                  }
+                }
+              });
+            }
+
+            final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+            return Padding(
+              // Lifts the sheet above the keyboard so the field stays visible.
+              padding: EdgeInsets.only(bottom: keyboard),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    constraints: BoxConstraints(
+                      maxHeight:
+                          (MediaQuery.of(context).size.height - keyboard) *
+                          0.85,
                     ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SizedBox(height: 16),
-                      Text(
-                        title,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFF2C2520),
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFFFDF9),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(32),
                       ),
-                      const SizedBox(height: 12),
-                      const Divider(color: Color(0xFFEAD8C9), height: 1),
-
-                      Flexible(
-                        child: SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 16,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(height: 16),
+                        Text(
+                          title,
+                          style: AppFonts.outfit(
+                            color: const Color(0xFF2C2520),
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Quantity Section
-                              Text(
-                                'st_quantity'.tr,
-                                style: AppFonts.outfit(
-                                  color: const Color(0xFF2C2520),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
+                        ),
+                        const SizedBox(height: 12),
+                        const Divider(color: Color(0xFFEAD8C9), height: 1),
 
-                              for (var i = 0; i < variants.length; i += 2) ...[
-                                Row(
+                        Flexible(
+                          child: SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 16,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Quantity Section
+                                Text(
+                                  'st_quantity'.tr,
+                                  style: AppFonts.outfit(
+                                    color: const Color(0xFF2C2520),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+
+                                for (
+                                  var i = 0;
+                                  i < variants.length;
+                                  i += 2
+                                ) ...[
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _variantTile(
+                                          variants: variants,
+                                          index: i,
+                                          selected: selectedQuantityIndex,
+                                          onSelect: selectVariant,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: i + 1 < variants.length
+                                            ? _variantTile(
+                                                variants: variants,
+                                                index: i + 1,
+                                                selected: selectedQuantityIndex,
+                                                onSelect: selectVariant,
+                                              )
+                                            : const SizedBox.shrink(),
+                                      ),
+                                    ],
+                                  ),
+                                  if (i + 2 < variants.length)
+                                    const SizedBox(height: 12),
+                                ],
+                                const SizedBox(height: 16),
+
+                                // Customize quantity field
+                                Container(
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(22),
+                                    border: Border.all(
+                                      color: const Color(0xFFEAD8C9),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: TextField(
+                                    controller: quantityController,
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    style: AppFonts.outfit(
+                                      fontSize: 12,
+                                      color: const Color(0xFF2C2520),
+                                    ),
+                                    onChanged: (value) {
+                                      // Typed quantity drives the stepper and ADD;
+                                      // above the limit it stops at the limit.
+                                      final parsed = int.tryParse(value.trim());
+                                      if (parsed == null || parsed < 1) return;
+                                      final max = maxFor(
+                                        variants[selectedQuantityIndex],
+                                      );
+                                      final next = max != null && parsed > max
+                                          ? max
+                                          : parsed;
+                                      setModalState(() => quantity = next);
+                                      if (next == parsed) return;
+                                      quantityController.value =
+                                          TextEditingValue(
+                                            text: '$next',
+                                            selection: TextSelection.collapsed(
+                                              offset: '$next'.length,
+                                            ),
+                                          );
+                                      ToastHelper.showError(
+                                        'cart_max_quantity'.trParams({
+                                          'count': '$max',
+                                        }),
+                                      );
+                                    },
+                                    decoration: InputDecoration(
+                                      hintText: 'st_customize_quantity'.tr,
+                                      hintStyle: AppFonts.outfit(
+                                        color: const Color(0xFFA59A94),
+                                        fontSize: 12,
+                                      ),
+                                      border: InputBorder.none,
+                                      isDense: true,
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 24),
+
+                                // Add Order Notes Section
+                                Text(
+                                  'st_add_order_notes'.tr,
+                                  style: AppFonts.outfit(
+                                    color: const Color(0xFF2C2520),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: const Color(0xFFEAD8C9),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  padding: const EdgeInsetsDirectional.fromSTEB(
+                                    12,
+                                    10,
+                                    10,
+                                    10,
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: notesController,
+                                          maxLines: 2,
+                                          minLines: 1,
+                                          style: AppFonts.outfit(
+                                            fontSize: 12,
+                                            color: const Color(0xFF2C2520),
+                                          ),
+                                          decoration: InputDecoration(
+                                            hintText: 'st_add_notes_hint'
+                                                .trParams({
+                                                  'item': title
+                                                      .toLowerCase()
+                                                      .replaceAll(
+                                                        RegExp(
+                                                          r'\s*\d+\s*[kKgGlL]+',
+                                                        ),
+                                                        '',
+                                                      ),
+                                                }),
+                                            hintStyle: AppFonts.outfit(
+                                              color: const Color(0xFFA59A94),
+                                              fontSize: 12,
+                                            ),
+                                            border: InputBorder.none,
+                                            isDense: true,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        width: 32,
+                                        height: 32,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFFFFF0EA),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Image.asset(
+                                          'lib/assets/images/Voice.png',
+                                          width: 16,
+                                          height: 16,
+                                          errorBuilder: (_, _, _) => const Icon(
+                                            Icons.mic_none_rounded,
+                                            color: Color(0xFFFF5216),
+                                            size: 16,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // Bottom actions bar
+                        Container(
+                          padding: EdgeInsets.fromLTRB(
+                            20,
+                            12,
+                            20,
+                            24 + MediaQuery.of(context).padding.bottom,
+                          ),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            border: Border(
+                              top: BorderSide(
+                                color: Color(0xFFEAD8C9),
+                                width: 0.8,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              // Quantity Counter
+                              Container(
+                                height: 44,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF0EA),
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
+                                child: Row(
                                   children: [
-                                    Expanded(
-                                      child: _variantTile(
-                                        variants: variants,
-                                        index: i,
-                                        selected: selectedQuantityIndex,
-                                        onSelect: (value) => setModalState(
-                                          () => selectedQuantityIndex = value,
+                                    GestureDetector(
+                                      onTap: () {
+                                        if (quantity > 1) {
+                                          setModalState(() {
+                                            quantity--;
+                                          });
+                                          if (quantityController
+                                              .text
+                                              .isNotEmpty) {
+                                            quantityController.text =
+                                                '$quantity';
+                                          }
+                                        }
+                                      },
+                                      child: Container(
+                                        width: 30,
+                                        height: 30,
+                                        decoration: const BoxDecoration(
+                                          color: Colors.white,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.remove,
+                                          color: Color(0xFFFF5216),
+                                          size: 16,
                                         ),
                                       ),
                                     ),
                                     const SizedBox(width: 12),
-                                    Expanded(
-                                      child: i + 1 < variants.length
-                                          ? _variantTile(
-                                              variants: variants,
-                                              index: i + 1,
-                                              selected: selectedQuantityIndex,
-                                              onSelect: (value) =>
-                                                  setModalState(
-                                                    () =>
-                                                        selectedQuantityIndex =
-                                                            value,
-                                                  ),
-                                            )
-                                          : const SizedBox.shrink(),
-                                    ),
-                                  ],
-                                ),
-                                if (i + 2 < variants.length)
-                                  const SizedBox(height: 12),
-                              ],
-                              const SizedBox(height: 16),
-
-                              // Customize quantity field
-                              Container(
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(22),
-                                  border: Border.all(
-                                    color: const Color(0xFFEAD8C9),
-                                    width: 0.8,
-                                  ),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                alignment: AlignmentDirectional.centerStart,
-                                child: TextField(
-                                  style: AppFonts.outfit(
-                                    fontSize: 12,
-                                    color: const Color(0xFF2C2520),
-                                  ),
-                                  decoration: InputDecoration(
-                                    hintText: 'st_customize_quantity'.tr,
-                                    hintStyle: AppFonts.outfit(
-                                      color: const Color(0xFFA59A94),
-                                      fontSize: 12,
-                                    ),
-                                    border: InputBorder.none,
-                                    isDense: true,
-                                  ),
-                                ),
-                              ),
-
-                              const SizedBox(height: 24),
-
-                              // Add Order Notes Section
-                              Text(
-                                'st_add_order_notes'.tr,
-                                style: AppFonts.outfit(
-                                  color: const Color(0xFF2C2520),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: const Color(0xFFEAD8C9),
-                                    width: 0.8,
-                                  ),
-                                ),
-                                padding: const EdgeInsetsDirectional.fromSTEB(
-                                  12,
-                                  10,
-                                  10,
-                                  10,
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    Expanded(
-                                      child: TextField(
-                                        controller: notesController,
-                                        maxLines: 2,
-                                        minLines: 1,
-                                        style: AppFonts.outfit(
-                                          fontSize: 12,
-                                          color: const Color(0xFF2C2520),
-                                        ),
-                                        decoration: InputDecoration(
-                                          hintText: 'st_add_notes_hint'
-                                              .trParams({
-                                                'item': title
-                                                    .toLowerCase()
-                                                    .replaceAll(
-                                                      RegExp(
-                                                        r'\s*\d+\s*[kKgGlL]+',
-                                                      ),
-                                                      '',
-                                                    ),
-                                              }),
-                                          hintStyle: AppFonts.outfit(
-                                            color: const Color(0xFFA59A94),
-                                            fontSize: 12,
-                                          ),
-                                          border: InputBorder.none,
-                                          isDense: true,
-                                        ),
+                                    Text(
+                                      quantity.toString(),
+                                      style: AppFonts.outfit(
+                                        color: const Color(0xFF2C2520),
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      width: 32,
-                                      height: 32,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFFFFF0EA),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Image.asset(
-                                        'lib/assets/images/Voice.png',
-                                        width: 16,
-                                        height: 16,
-                                        errorBuilder: (_, _, _) => const Icon(
-                                          Icons.mic_none_rounded,
+                                    const SizedBox(width: 12),
+                                    GestureDetector(
+                                      onTap: () {
+                                        final max = maxFor(
+                                          variants[selectedQuantityIndex],
+                                        );
+                                        if (max != null && quantity >= max) {
+                                          ToastHelper.showError(
+                                            'cart_max_quantity'.trParams({
+                                              'count': '$max',
+                                            }),
+                                          );
+                                          return;
+                                        }
+                                        setModalState(() {
+                                          quantity++;
+                                        });
+                                        if (quantityController
+                                            .text
+                                            .isNotEmpty) {
+                                          quantityController.text = '$quantity';
+                                        }
+                                      },
+                                      child: Container(
+                                        width: 30,
+                                        height: 30,
+                                        decoration: const BoxDecoration(
                                           color: Color(0xFFFF5216),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.add,
+                                          color: Colors.white,
                                           size: 16,
                                         ),
                                       ),
@@ -2481,276 +2706,205 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 16),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      // Bottom actions bar
-                      Container(
-                        padding: EdgeInsets.fromLTRB(
-                          20,
-                          12,
-                          20,
-                          24 + MediaQuery.of(context).padding.bottom,
-                        ),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          border: Border(
-                            top: BorderSide(
-                              color: Color(0xFFEAD8C9),
-                              width: 0.8,
-                            ),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            // Quantity Counter
-                            Container(
-                              height: 44,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFF0EA),
-                                borderRadius: BorderRadius.circular(22),
-                              ),
-                              child: Row(
-                                children: [
-                                  GestureDetector(
-                                    onTap: () {
-                                      if (quantity > 1) {
-                                        setModalState(() {
-                                          quantity--;
-                                        });
-                                      }
-                                    },
-                                    child: Container(
-                                      width: 30,
-                                      height: 30,
-                                      decoration: const BoxDecoration(
-                                        color: Colors.white,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.remove,
-                                        color: Color(0xFFFF5216),
-                                        size: 16,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    quantity.toString(),
-                                    style: AppFonts.outfit(
-                                      color: const Color(0xFF2C2520),
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  GestureDetector(
-                                    onTap: () {
-                                      setModalState(() {
-                                        quantity++;
-                                      });
-                                    },
-                                    child: Container(
-                                      width: 30,
-                                      height: 30,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFFFF5216),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.add,
-                                        color: Colors.white,
-                                        size: 16,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () async {
-                                  final variant =
-                                      variants[selectedQuantityIndex];
-                                  if (variant['inStock'] != true) {
-                                    ToastHelper.showError(
-                                      'st_size_out_of_stock'.tr,
-                                    );
-                                    return;
-                                  }
-                                  if (!await _confirmReplaceCartIfNeeded(
-                                    context,
-                                  )) {
-                                    return;
-                                  }
-                                  try {
-                                    await _getGroceryRepo().addGroceryCartItem(
-                                      groceryId: _groceryId(),
-                                      productId: variant['productId'] as int,
-                                      attributeId:
-                                          variant['attributeId'] as int?,
-                                      unitPrice:
-                                          variant['sellingPrice'] as double,
-                                      quantity: quantity,
-                                      language: currentApiLanguage(),
-                                    );
-                                  } on ApiException catch (error) {
-                                    ToastHelper.showError(error.message);
-                                    return;
-                                  }
-                                  // Shows the added amount at once; the server total replaces it below.
-                                  if (Get.isRegistered<HomeController>()) {
-                                    Get.find<HomeController>()
-                                            .cartAmount
-                                            .value +=
-                                        (variant['sellingPrice'] as double) *
-                                        quantity;
-                                  }
-                                  _refreshCartCount();
-                                  if (!context.mounted) return;
-                                  Navigator.pop(context);
-                                  if (fromBottomSheet) {
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => runAdd(() async {
+                                    final variant =
+                                        variants[selectedQuantityIndex];
+                                    if (variant['inStock'] != true) {
+                                      ToastHelper.showError(
+                                        'st_size_out_of_stock'.tr,
+                                      );
+                                      return;
+                                    }
+                                    if (!await _confirmReplaceCartIfNeeded(
+                                      context,
+                                    )) {
+                                      return;
+                                    }
+                                    try {
+                                      await _getGroceryRepo()
+                                          .addGroceryCartItem(
+                                            groceryId: _groceryId(),
+                                            productId:
+                                                variant['productId'] as int,
+                                            attributeId:
+                                                variant['attributeId'] as int?,
+                                            unitPrice:
+                                                variant['sellingPrice']
+                                                    as double,
+                                            quantity: quantity,
+                                            language: currentApiLanguage(),
+                                          );
+                                    } on ApiException catch (error) {
+                                      ToastHelper.showError(error.message);
+                                      return;
+                                    }
+                                    // The note goes to the vendor with the order (ItemNotes).
+                                    ItemNotes.add(title, notesController.text);
+                                    // Shows the added amount at once; the server total replaces it below.
+                                    if (Get.isRegistered<HomeController>()) {
+                                      Get.find<HomeController>()
+                                              .cartAmount
+                                              .value +=
+                                          (variant['sellingPrice'] as double) *
+                                          quantity;
+                                    }
+                                    _refreshCartCount();
+                                    if (!context.mounted) return;
                                     Navigator.pop(context);
-                                  }
+                                    if (fromBottomSheet) {
+                                      Navigator.pop(context);
+                                    }
 
-                                  setState(() {
-                                    lastAddedItem = Map<String, dynamic>.from(
-                                      food,
-                                    );
-                                    lastAddedItem!['price'] = variant['price'];
-                                    lastAddedItemPortion =
-                                        '${variant['label']}';
-                                    showCartBar = true;
-                                  });
-                                  if (Get.isRegistered<HomeController>()) {
-                                    Get.find<HomeController>().setCartItem(
-                                      storeName:
-                                          widget.store['name']?.toString() ??
-                                          'Grocery Store',
-                                      itemName: lastAddedItem?['title']
-                                          ?.toString(),
-                                      itemPortion: lastAddedItemPortion,
-                                      basePrice: parsePrice(
-                                        lastAddedItem?['price']?.toString() ??
-                                            '65',
-                                      ),
-                                      itemImage: lastAddedItem?['image']
-                                          ?.toString(),
-                                    );
-                                  }
-
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        'st_added_to_cart'.trParams({
-                                          'item': '${food['title']}',
-                                        }),
-                                        style: AppFonts.outfit(),
-                                      ),
-                                      backgroundColor: const Color(0xFFFF5216),
-                                      duration: const Duration(seconds: 2),
-                                    ),
-                                  );
-                                },
-                                child: Container(
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFFFF5216),
-                                        Color(0xFFFFAE00),
-                                      ],
-                                      begin: Alignment.centerLeft,
-                                      end: Alignment.centerRight,
-                                    ),
-                                    borderRadius: BorderRadius.circular(22),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(
-                                          0xFFFF5216,
-                                        ).withValues(alpha: 0.3),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        Icons.shopping_cart_outlined,
-                                        color: Colors.white,
-                                        size: 16,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        'st_add_caps'.tr,
-                                        style: AppFonts.outfit(
-                                          color: Colors.white,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.bold,
+                                    setState(() {
+                                      lastAddedItem = Map<String, dynamic>.from(
+                                        food,
+                                      );
+                                      lastAddedItem!['price'] =
+                                          variant['price'];
+                                      lastAddedItemPortion =
+                                          '${variant['label']}';
+                                      showCartBar = true;
+                                    });
+                                    if (Get.isRegistered<HomeController>()) {
+                                      Get.find<HomeController>().setCartItem(
+                                        storeName:
+                                            widget.store['name']?.toString() ??
+                                            'Grocery Store',
+                                        itemName: lastAddedItem?['title']
+                                            ?.toString(),
+                                        itemPortion: lastAddedItemPortion,
+                                        basePrice: parsePrice(
+                                          lastAddedItem?['price']?.toString() ??
+                                              '65',
                                         ),
+                                        itemImage: lastAddedItem?['image']
+                                            ?.toString(),
+                                      );
+                                    }
+
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'st_added_to_cart'.trParams({
+                                            'item': '${food['title']}',
+                                          }),
+                                          style: AppFonts.outfit(),
+                                        ),
+                                        backgroundColor: const Color(
+                                          0xFFFF5216,
+                                        ),
+                                        duration: const Duration(seconds: 2),
                                       ),
-                                    ],
+                                    );
+                                  }),
+                                  child: Container(
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          Color(0xFFFF5216),
+                                          Color(0xFFFFAE00),
+                                        ],
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                      ),
+                                      borderRadius: BorderRadius.circular(22),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(
+                                            0xFFFF5216,
+                                          ).withValues(alpha: 0.3),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ],
+                                    ),
+                                    child: adding
+                                        ? const Center(
+                                            child: SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2.5,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          )
+                                        : Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              const Icon(
+                                                Icons.shopping_cart_outlined,
+                                                color: Colors.white,
+                                                size: 16,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                'st_add_caps'.tr,
+                                                style: AppFonts.outfit(
+                                                  color: Colors.white,
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  top: -56,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(
-                              0xFFFF5216,
-                            ).withValues(alpha: 0.35),
-                            width: 1.2,
+                            ],
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                         ),
-                        child: const Icon(
-                          Icons.close_rounded,
-                          color: Color(0xFFFF5216),
-                          size: 22,
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    top: -56,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(
+                                0xFFFF5216,
+                              ).withValues(alpha: 0.35),
+                              width: 1.2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 8,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            color: Color(0xFFFF5216),
+                            size: 22,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           },
         );
       },
-    );
+    ).whenComplete(() => _sizeSheetOpen.value = false);
   }
 }
 
