@@ -156,6 +156,10 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
         : '';
   }
 
+  /// "Minimum order: 150 MRU" from `restaurant/details`; '' when none.
+  String get _restaurantMinOrder =>
+      minOrderLabel(_restaurantDetails?['min_order_value']);
+
   String get _restaurantDiscount {
     final d = _restaurantDetails?['discount'] ?? widget.restaurant['discount'];
     return (d != null && d.toString().trim().isNotEmpty)
