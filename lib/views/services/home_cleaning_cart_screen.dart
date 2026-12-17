@@ -45,10 +45,6 @@ class HomeCleaningCartScreen extends StatefulWidget {
   final String serviceTitle;
   final String serviceImage;
   final String serviceDescription;
-  final int bedrooms;
-  final int bathrooms;
-  final int kitchens;
-  final int balconies;
   final List<Map<String, dynamic>> spaces;
   final List<Map<String, dynamic>> extras;
   final List<Map<String, dynamic>> selectedPests;
@@ -70,10 +66,6 @@ class HomeCleaningCartScreen extends StatefulWidget {
     this.serviceTitle = '',
     this.serviceImage = 'lib/assets/images/regular_cleaning.jpg',
     this.serviceDescription = '',
-    this.bedrooms = 2,
-    this.bathrooms = 2,
-    this.kitchens = 0,
-    this.balconies = 0,
     this.spaces = const [],
     this.extras = const [],
     this.selectedPests = const [],
@@ -152,6 +144,13 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
       ? null
       : (_productsProvider == 'provider' ? 'vendor' : 'customer');
 
+  /// The pest issues picked on the configure screen, as the provider named
+  /// them; sent with the quote and the booking (they weren't before).
+  List<String> get _issues => [
+    for (final pest in widget.selectedPests)
+      if ('${pest['label'] ?? ''}'.trim().isNotEmpty) '${pest['label']}'.trim(),
+  ];
+
   /// The server's price for this booking (customer/service/quote):
   /// `subtotal`, `tax`, `total`. Null while loading or when it failed.
   Map<String, dynamic>? _quote;
@@ -171,6 +170,7 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
         addons: _bookingRows(_extraRows),
         productSupply: _productSupply,
         propertyType: widget.propertyType,
+        issues: _issues,
       );
       if (!mounted) return;
       setState(() {
@@ -216,6 +216,7 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
       addons: _bookingRows(_extraRows),
       productSupply: _productSupply,
       propertyType: widget.propertyType,
+      issues: _issues,
       notes: widget.notes,
     );
     if (!mounted) return;
@@ -235,6 +236,15 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
     final rate = (s['rate'] as int?) ?? 0;
     final qty = (s['qty'] as int?) ?? 0;
     return rate * qty;
+  }
+
+  /// What the customer reads for a row: the catalog's name in the app
+  /// language when given, else the provider's name.
+  static String _rowText(Map<String, dynamic> row) {
+    final display = '${row['display'] ?? ''}'.trim();
+    return display.isNotEmpty
+        ? display
+        : homeCleaningLabelText('${row['label'] ?? ''}');
   }
 
   int get _spacesTotal =>
@@ -809,7 +819,7 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  homeCleaningLabelText(label),
+                  _rowText(space),
                   style: AppFonts.outfit(
                     color: const Color(0xFF1A1A1A),
                     fontSize: 14.5,

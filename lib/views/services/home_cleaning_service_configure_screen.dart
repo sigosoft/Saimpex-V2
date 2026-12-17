@@ -7,6 +7,8 @@ import 'home_cleaning_cart_screen.dart';
 import 'home_cleaning_choose_slot_sheet.dart';
 import '../../widgets/app_back_button.dart';
 
+import '../../controllers/service_booking_draft.dart';
+import '../../utils/api_language.dart';
 import '../../utils/app_fonts.dart';
 import 'service_booking_submit.dart';
 
@@ -100,48 +102,53 @@ class _HomeCleaningServiceConfigureScreenState
       },
   ];
 
-  static const _pestIssues = [
-    {
-      'id': 'cockroaches',
-      'label': 'Cockroaches',
-      'image': 'lib/assets/images/Cockroach.png',
-    },
-    {'id': 'ants', 'label': 'Ants', 'image': 'lib/assets/images/Ant.png'},
-    {
-      'id': 'bed_bugs',
-      'label': 'Bed Bugs',
-      'image': 'lib/assets/images/BedBug.png',
-    },
-    {
-      'id': 'mosquitoes',
-      'label': 'Mosquitoes',
-      'image': 'lib/assets/images/Mosquito.png',
-    },
-    {
-      'id': 'rodents',
-      'label': 'Rodents',
-      'image': 'lib/assets/images/Rodent.png',
-    },
-    {
-      'id': 'termites',
-      'label': 'Termites',
-      'image': 'lib/assets/images/Termite.png',
-    },
-    {
-      'id': 'disinfection',
-      'label': 'General Disinfection',
-      'image': 'lib/assets/images/BlueShield.png',
-    },
-    {'id': 'flies', 'label': 'Flies', 'image': 'lib/assets/images/Fly.png'},
-    {'id': 'other', 'label': 'Other'},
-  ];
+  static List<String> _textList(String key) {
+    final raw = _item[key];
+    if (raw is! List) return const [];
+    return [
+      for (final entry in raw)
+        if ('$entry'.trim().isNotEmpty) '$entry'.trim(),
+    ];
+  }
 
-  String get _title => widget.service['title'] ?? 'Regular Cleaning';
+  /// The provider's pest issues, with the bundled picture for known ones.
+  static List<Map<String, Object>> _issueRows() {
+    const pictures = {
+      'cockroach': 'lib/assets/images/Cockroach.png',
+      'ant': 'lib/assets/images/Ant.png',
+      'bed bug': 'lib/assets/images/BedBug.png',
+      'mosquito': 'lib/assets/images/Mosquito.png',
+      'rodent': 'lib/assets/images/Rodent.png',
+      'termite': 'lib/assets/images/Termite.png',
+      'disinfection': 'lib/assets/images/BlueShield.png',
+      'fl': 'lib/assets/images/Fly.png',
+    };
+    return [
+      for (final name in _textList('issues'))
+        {
+          'id': name,
+          'label': name,
+          'display': homeCleaningLabelText(name),
+          for (final entry in pictures.entries)
+            if (name.toLowerCase().startsWith(entry.key)) 'image': entry.value,
+        },
+    ];
+  }
+
+  static int get _supplyFee =>
+      num.tryParse('${_item['supply_fee'] ?? ''}')?.round() ?? 0;
+
+  /// The provider can bring the products: a fee or a product list is set.
+  static bool get _offersProducts =>
+      _supplyFee > 0 || _textList('product_supply').isNotEmpty;
+
+  String get _title => widget.service['title'] ?? '';
 
   bool get _isPestControl =>
       _texts('issues').isNotEmpty ||
       _title.toLowerCase().contains('pest') ||
-      _title.toLowerCase().contains('disinfection');
+      _title.toLowerCase().contains('disinfection') ||
+      _pestIssues.isNotEmpty;
 
   /// The service's own price, charged when no space or add-on is chosen.
   int get _basePrice {
@@ -151,10 +158,14 @@ class _HomeCleaningServiceConfigureScreenState
     return int.tryParse(raw.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
   }
 
-  int get _baseDurationMin {
-    final raw = widget.service['duration'] ?? '1 hr 30 min';
-    return _parseDurationMinutes(raw);
-  }
+  int get _baseDurationMin =>
+      _parseDurationMinutes(widget.service['duration'] ?? '');
+
+  int _sum(List<Map<String, Object>> rows, Map<String, int> qty) =>
+      rows.fold<int>(
+        0,
+        (sum, row) => sum + (row['rate'] as int) * (qty[row['key']] ?? 0),
+      );
 
   static int _linesTotal(
     List<Map<String, Object>> rows,
@@ -181,6 +192,21 @@ class _HomeCleaningServiceConfigureScreenState
 
   int get _totalDurationMin => _baseDurationMin;
 
+  /// Rows the cart sends to service/quote and service/book.
+  List<Map<String, dynamic>> _selectedRows(
+    List<Map<String, Object>> rows,
+    Map<String, int> qty,
+  ) => [
+    for (final row in rows)
+      if ((qty[row['key']] ?? 0) > 0)
+        {
+          'label': row['label'],
+          'display': row['display'],
+          'rate': row['rate'],
+          'qty': qty[row['key']],
+        },
+  ];
+
   String get _heroImage {
     final image = widget.service['image'];
     if (image != null && image.isNotEmpty) return image;
@@ -202,7 +228,7 @@ class _HomeCleaningServiceConfigureScreenState
     final minMatch = RegExp(r'(\d+)\s*min').firstMatch(raw);
     if (hourMatch != null) hours = int.parse(hourMatch.group(1)!);
     if (minMatch != null) mins = int.parse(minMatch.group(1)!);
-    if (hours == 0 && mins == 0) return 90;
+    if (hours == 0 && mins == 0) return 0;
     return hours * 60 + mins;
   }
 
@@ -680,7 +706,7 @@ class _HomeCleaningServiceConfigureScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  homeCleaningLabelText(room['label'] as String),
+                  room['display'] as String,
                   style: AppFonts.outfit(
                     color: const Color(0xFF1B2B4A),
                     fontSize: 14.5,
@@ -852,7 +878,7 @@ class _HomeCleaningServiceConfigureScreenState
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      homeCleaningLabelText(item['label'] as String),
+                      item['display'] as String,
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -893,7 +919,7 @@ class _HomeCleaningServiceConfigureScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  homeCleaningLabelText(room['label'] as String),
+                  room['display'] as String,
                   style: AppFonts.outfit(
                     color: const Color(0xFF1B2B4A),
                     fontSize: 14.5,
@@ -1282,7 +1308,7 @@ class _HomeCleaningServiceConfigureScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  homeCleaningLabelText(item['label'] as String),
+                  item['display'] as String,
                   style: AppFonts.outfit(
                     color: const Color(0xFF1A1A1A),
                     fontSize: 14,
