@@ -9,6 +9,7 @@ import '../core/network/api_exception.dart';
 import '../models/order_repository.dart';
 import '../utils/toast_helper.dart';
 import '../core/network/api_constants.dart';
+import '../models/order_tracking.dart';
 import 'track_order_screen.dart';
 import '../widgets/app_back_button.dart';
 import '../widgets/cancel_order_bottom_sheet.dart';

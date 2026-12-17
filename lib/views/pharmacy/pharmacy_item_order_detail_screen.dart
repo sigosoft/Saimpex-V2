@@ -48,6 +48,12 @@ class PharmacyItemOrderDetailScreen extends StatelessWidget {
           storeName: storeName,
           detail: detail,
           order: order,
+          // Placeholder for an item without a photo: a medicine only for
+          // pharmacy orders (order_type 3); grocery and other stores showed
+          // a medicine too.
+          itemIcon: '${detail?['order_type'] ?? '3'}' == '3'
+              ? Icons.medication_outlined
+              : Icons.shopping_basket_outlined,
         );
       },
     );
@@ -77,6 +83,7 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
   final bool isDelivery;
   final String? storeName;
   final Map<String, dynamic>? detail;
+  final IconData itemIcon;
 
   /// [detail] parsed; null until the order loads.
   final OrderTracking? order;
@@ -88,6 +95,7 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
     this.storeName,
     this.detail,
     this.order,
+    this.itemIcon = Icons.medication_outlined,
   });
 
   bool get _hasDriver => order?.hasDriver == true;
