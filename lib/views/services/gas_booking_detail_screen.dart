@@ -3,9 +3,12 @@ import 'package:get/get.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/service_booking_detail.dart';
+import 'service_cancelled_card.dart';
+import 'service_pay_now_card.dart';
 import '../../utils/app_fonts.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/app_back_button.dart';
+import '../../widgets/reschedule_booking.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
 import '../../widgets/help_sheet.dart';
 import '../chat_screen.dart';
@@ -293,6 +296,14 @@ class _GasBookingDetailScreenState extends State<GasBookingDetailScreen> {
               if (cancelled) _step('svc_gas_cancelled'.tr, _time(10), true),
             ]),
             const SizedBox(height: 12),
+            if (ServiceCancelledCard.shows(detail)) ...[
+              ServiceCancelledCard(detail: detail!),
+              const SizedBox(height: 12),
+            ],
+            if (ServicePayNowCard.shows(detail)) ...[
+              ServicePayNowCard(detail: detail!, onPaid: _load),
+              const SizedBox(height: 12),
+            ],
             _card([
               _row(
                 'svc_gas_payment'.tr,
@@ -325,6 +336,14 @@ class _GasBookingDetailScreenState extends State<GasBookingDetailScreen> {
                 ),
               ],
             ),
+            if (detail?.canReschedule ??
+                widget.booking['canReschedule'] == true) ...[
+              const SizedBox(height: 12),
+              RescheduleBookingButton(
+                apiOrderId: widget.booking['apiOrderId'] as int?,
+                onDone: () => Get.back(result: true),
+              ),
+            ],
             if (detail?.canCancel ?? widget.booking['canCancel'] == true) ...[
               const SizedBox(height: 12),
               Center(

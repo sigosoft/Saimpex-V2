@@ -236,6 +236,14 @@ class CartRepository {
       final variant = map['variant_name']?.toString().trim() ?? '';
       lines.add({
         'cartItemId': _asInt(map['cart_item_id']),
+        // Which menu item and portion the line is: the menu card matches on
+        // these to show its quantity stepper.
+        'menuId': _asInt(map['menu_id']),
+        'variantId': _asInt(map['variant_id']),
+        // A line with add-ons or extras can't be bumped with a bare +.
+        'customised':
+            (map['options'] is List && (map['options'] as List).isNotEmpty) ||
+            (map['extras'] is List && (map['extras'] as List).isNotEmpty),
         'name': name.isEmpty ? 'Item' : name,
         'portion': variant == 'null' ? '' : variant,
         'addOns': _catalogAddOnNames(map['options']),

@@ -34,6 +34,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // White status bar icons on the orange header (Figma).
       value: const SystemUiOverlayStyle(
+        // White status icons on the orange header (Figma).
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
@@ -43,15 +44,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFFFAF6F0),
-        body: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 32),
-          child: Column(
-            children: [
-              _buildHeader(context),
-              const SizedBox(height: 32),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+        body: Column(
+          children: [
+            _buildTop(context),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 30, 16, 32),
                 child: Column(
                   children: [
                     _buildNameField(),
@@ -69,50 +68,59 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  /// Figma "Edit Profile": orange→yellow header with rounded bottom corners,
-  /// white title, and the photo overlapping its bottom edge.
-  Widget _buildHeader(BuildContext context) {
+  /// Figma (CAD 024): an orange-to-yellow header with rounded bottom corners,
+  /// a white title, and the photo sitting on its lower edge.
+  Widget _buildTop(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
-    final headerHeight = top + 150;
-    const avatarHalf = 59.0;
+    final headerHeight = top + 137;
     return SizedBox(
-      height: headerHeight + avatarHalf,
+      height: headerHeight + 37,
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
+          Container(
             height: headerHeight,
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppColors.primaryOrange, AppColors.gradientYellow],
-                  begin: AlignmentDirectional.topStart,
-                  end: AlignmentDirectional.bottomEnd,
-                ),
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(32),
-                ),
+            decoration: const BoxDecoration(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(45)),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFFF5216), Color(0xFFEAB308)],
+                stops: [0.27, 0.94],
               ),
-              padding: EdgeInsets.fromLTRB(16, top + 8, 16, 0),
-              alignment: Alignment.topCenter,
-              child: Row(
-                children: [
-                  AppBackButton(onTap: () => Get.back()),
-                  Expanded(
-                    child: Text(
-                      'core_profile_title'.tr,
-                      textAlign: TextAlign.center,
-                      style: AppFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 38),
-                ],
+            ),
+          ),
+          Positioned(top: 0, left: 0, right: 0, child: _buildHeader(context)),
+          PositionedDirectional(
+            top: top + 79,
+            start: 0,
+            end: 0,
+            child: Center(child: _buildAvatar()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        MediaQuery.of(context).padding.top + 10,
+        16,
+        12,
+      ),
+      child: Row(
+        children: [
+          AppBackButton(onTap: () => Get.back()),
+          Expanded(
+            child: Text(
+              'core_profile_title'.tr,
+              textAlign: TextAlign.center,
+              style: AppFonts.outfit(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -129,23 +137,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Widget _buildAvatar() {
     return SizedBox(
-      width: 118,
-      height: 118,
+      width: 95,
+      height: 95,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Container(
-            width: 118,
-            height: 118,
+            width: 95,
+            height: 95,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              // White ring against the orange header (Figma).
-              border: Border.all(color: Colors.white, width: 4),
+              border: Border.all(color: Colors.white, width: 2),
               color: const Color(0xFFF0EBE6),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 10,
+                  color: Colors.black.withValues(alpha: 0.10),
+                  blurRadius: 6,
                   offset: const Offset(0, 4),
                 ),
               ],
@@ -154,13 +161,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Obx(() => _buildAvatarImage(controller)),
           ),
           PositionedDirectional(
-            end: 2,
-            bottom: 2,
+            end: 0,
+            bottom: 0,
             child: GestureDetector(
               onTap: controller.pickAvatar,
               child: Container(
-                width: 34,
-                height: 34,
+                width: 28,
+                height: 28,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
@@ -180,7 +187,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 child: const Icon(
                   Icons.photo_camera_outlined,
                   color: Color(0xFFFF5216),
-                  size: 16,
+                  size: 14,
                 ),
               ),
             ),

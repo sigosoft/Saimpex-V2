@@ -53,4 +53,24 @@ class AppFonts {
       decorationThickness: decorationThickness,
     );
   }
+
+  /// Screen headings drawn in a serif in Figma (login and OTP): DM Serif
+  /// Display, regular weight. It has no Arabic letters, so Arabic uses Cairo
+  /// bold like the rest of the app.
+  static TextStyle heading({Color? color, double? fontSize, double? height}) {
+    if (AppLocale.isRtl) {
+      return GoogleFonts.cairo(
+        color: color,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w700,
+        height: height,
+      );
+    }
+    return GoogleFonts.dmSerifDisplay(
+      color: color,
+      fontSize: fontSize,
+      fontWeight: FontWeight.w400,
+      height: height,
+    );
+  }
 }

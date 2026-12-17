@@ -4,14 +4,18 @@ import 'package:get/get.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/service_booking_detail.dart';
+import 'service_cancelled_card.dart';
+import 'service_pay_now_card.dart';
 import '../../models/service_repository.dart';
 import '../../utils/toast_helper.dart';
+import '../../widgets/reschedule_booking.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
 import '../help_support_screen.dart';
 import '../../widgets/app_back_button.dart';
 import 'home_cleaning_cart_screen.dart' show homeCleaningLabelText;
 
 import '../../utils/app_fonts.dart';
+
 /// Home cleaning and gas booking details from customer/service/booking.
 class HomeCleaningBookingDetailScreen extends StatefulWidget {
   final Map<String, dynamic> booking;
@@ -219,6 +223,14 @@ class _HomeCleaningBookingDetailScreenState
                       ],
                       if (detail != null) ...[
                         const SizedBox(height: 22),
+                        if (ServiceCancelledCard.shows(detail)) ...[
+                          ServiceCancelledCard(detail: detail),
+                          const SizedBox(height: 16),
+                        ],
+                        if (ServicePayNowCard.shows(detail)) ...[
+                          ServicePayNowCard(detail: detail, onPaid: _load),
+                          const SizedBox(height: 16),
+                        ],
                         _buildPaymentDetails(detail),
                       ],
                     ],
@@ -833,7 +845,11 @@ class _HomeCleaningBookingDetailScreenState
           Row(
             children: [
               Text(
-                detail.isPaid ? 'svc_total_paid'.tr : 'svc_to_pay'.tr,
+                detail.isPaid
+                    ? 'svc_total_paid'.tr
+                    : detail.isCancelled
+                    ? 'svc_total'.tr
+                    : 'svc_to_pay'.tr,
                 style: AppFonts.outfit(
                   color: Colors.white,
                   fontSize: 15,
@@ -884,30 +900,42 @@ class _HomeCleaningBookingDetailScreenState
     return Container(
       padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
       color: const Color(0xFFFAF6F0),
-      child: GestureDetector(
-        onTap: () => showCancelBookingBottomSheet(
-          context,
-          bookingId: _bookingId,
-          apiOrderId: booking['apiOrderId'] as int?,
-          onCancelled: () => Get.back(result: true),
-        ),
-        child: Container(
-          width: double.infinity,
-          height: 52,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEDE6DE),
-            borderRadius: BorderRadius.circular(28),
-          ),
-          child: Text(
-            'cancel'.tr,
-            style: AppFonts.outfit(
-              color: const Color(0xFF2C2520),
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_detail?.canReschedule ?? booking['canReschedule'] == true) ...[
+            RescheduleBookingButton(
+              apiOrderId: booking['apiOrderId'] as int?,
+              onDone: () => Get.back(result: true),
+            ),
+            const SizedBox(height: 10),
+          ],
+          GestureDetector(
+            onTap: () => showCancelBookingBottomSheet(
+              context,
+              bookingId: _bookingId,
+              apiOrderId: booking['apiOrderId'] as int?,
+              onCancelled: () => Get.back(result: true),
+            ),
+            child: Container(
+              width: double.infinity,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEDE6DE),
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: Text(
+                'cancel'.tr,
+                style: AppFonts.outfit(
+                  color: const Color(0xFF2C2520),
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

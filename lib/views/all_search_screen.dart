@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -10,12 +12,15 @@ import '../models/general_repository.dart';
 import '../utils/api_language.dart';
 import '../utils/toast_helper.dart';
 import '../widgets/app_back_button.dart';
+import '../widgets/image_search_scanning.dart';
 import 'grocery/grocery_details_screen.dart';
+import 'home_scanner_screen.dart';
 import 'pharmacy/pharmacy_items_screen.dart';
 import 'restaurant_details_screen.dart';
 import 'water/water_supplier_details_screen.dart';
 
 import '../utils/app_fonts.dart';
+
 /// Home search across every category: typed or voice text with GET
 /// customer/search, or a photo with image-recognition/analyze. Stores that
 /// deliver to the selected location, nearest first, grouped by category,
@@ -44,7 +49,19 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
   late final TextEditingController _controller;
   List<_Section> _sections = const [];
   bool _loading = false;
+
+  /// True while the running request is the photo search (shows the scan
+  /// animation instead of the spinner; a typed search afterwards spins).
+  bool _imageRequest = false;
   int _requestId = 0;
+
+  /// The photo being searched (shown above the results); null for a typed
+  /// search.
+  String? _photoPath;
+
+  /// Why the photo search failed, kept on screen instead of a short toast
+  /// that the keyboard could hide.
+  String? _photoError;
 
   @override
   void initState() {
@@ -59,10 +76,35 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
           longitude: SelectLocationController.selectedLongitude,
           language: apiLanguageCode(),
         ),
+        image: true,
       );
     } else {
       _search();
     }
+  }
+
+  void _searchPhoto(String imagePath) {
+    _controller.clear();
+    setState(() {
+      _photoPath = imagePath;
+      _photoError = null;
+    });
+    _run(
+      () => Get.find<GeneralRepository>().searchByImage(
+        imagePath: imagePath,
+        latitude: SelectLocationController.selectedLatitude,
+        longitude: SelectLocationController.selectedLongitude,
+        language: apiLanguageCode(),
+      ),
+      byPhoto: true,
+    );
+  }
+
+  Future<void> _retakePhoto() async {
+    FocusScope.of(context).unfocus();
+    final path = await Get.to<String>(() => const HomeScannerScreen());
+    if (path == null || !mounted) return;
+    _searchPhoto(path);
   }
 
   @override
@@ -120,17 +162,31 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
     };
   }
 
-  static void _openStore(String vertical, Map<String, dynamic> card) {
+  /// Opens the store. [product] (a product row's name) opens it searched for
+  /// that product, so only it shows instead of the whole menu.
+  static void _openStore(
+    String vertical,
+    Map<String, dynamic> card, {
+    String? product,
+  }) {
     switch (vertical) {
       case 'food':
-        Get.to(() => RestaurantDetailsScreen(restaurant: card));
+        Get.to(
+          () =>
+              RestaurantDetailsScreen(restaurant: card, initialSearch: product),
+        );
       case 'grocery':
       case 'local_store':
-        Get.to(() => GroceryDetailsScreen(store: card));
+        Get.to(() => GroceryDetailsScreen(store: card, initialSearch: product));
       case 'pharmacy':
-        Get.to(() => PharmacyItemsScreen(store: card));
+        Get.to(() => PharmacyItemsScreen(store: card, initialSearch: product));
       case 'water':
-        Get.to(() => WaterSupplierDetailsScreen(supplier: card));
+        Get.to(
+          () => WaterSupplierDetailsScreen(
+            supplier: card,
+            initialSearch: product,
+          ),
+        );
     }
   }
 
@@ -138,6 +194,11 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
     final keyword = _controller.text.trim();
     // The API takes 2–100 characters.
     if (keyword.length < 2) return;
+    // A typed search replaces the photo search.
+    setState(() {
+      _photoPath = null;
+      _photoError = null;
+    });
     await _run(
       () => Get.find<GeneralRepository>().search(
         query: keyword.length > 100 ? keyword.substring(0, 100) : keyword,
@@ -153,10 +214,14 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
       ({List<Map<String, dynamic>> stores, List<Map<String, dynamic>> products})
     >
     Function()
-    load,
-  ) async {
+    load, {
+    bool image = false,
+  }) async {
     final requestId = ++_requestId;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _imageRequest = image;
+    });
     try {
       final result = await load();
       if (!mounted || requestId != _requestId) return;
@@ -176,7 +241,8 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
           ),
         );
       }
-      // Products open their store, where the customer adds them to the cart.
+      // Products open their store searched for that product (only it shows),
+      // where the customer adds it to the cart.
       final products = <Map<String, dynamic>>[];
       for (final product in result.products) {
         final store = product['store'] is Map
@@ -207,6 +273,7 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
             open: (row) => _openStore(
               '${row['vertical']}',
               Map<String, dynamic>.from(row['store'] as Map),
+              product: '${row['title'] ?? ''}',
             ),
           ),
         );
@@ -214,8 +281,13 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
       setState(() => _sections = sections);
     } on ApiException catch (error) {
       if (!mounted || requestId != _requestId) return;
-      setState(() => _sections = const []);
-      showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+      setState(() {
+        _sections = const [];
+        if (byPhoto) _photoError = error.message;
+      });
+      if (!byPhoto) {
+        showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+      }
     } finally {
       if (mounted && requestId == _requestId) {
         setState(() => _loading = false);
@@ -237,6 +309,7 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
           child: Column(
             children: [
               _buildSearchBar(),
+              if (_photoPath != null) _buildPhotoCard(_photoPath!),
               Expanded(child: _buildResults()),
             ],
           ),
@@ -272,13 +345,14 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
                   Expanded(
                     child: TextField(
                       controller: _controller,
-                      autofocus: widget.initialKeyword.isEmpty,
+                      // A photo search doesn't open the keyboard over the
+                      // scan animation and the results.
+                      autofocus:
+                          widget.initialKeyword.isEmpty &&
+                          widget.imagePath == null,
                       textInputAction: TextInputAction.search,
                       onSubmitted: (_) => _search(),
-                      style: AppFonts.outfit(
-                        color: Colors.black,
-                        fontSize: 13,
-                      ),
+                      style: AppFonts.outfit(color: Colors.black, fontSize: 13),
                       decoration: InputDecoration(
                         hintText: 'search_hint'.tr,
                         hintStyle: AppFonts.outfit(
@@ -302,20 +376,31 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
 
   Widget _buildResults() {
     if (_loading) {
+      final imagePath = widget.imagePath;
+      if (_imageRequest && imagePath != null) {
+        return ImageSearchScanning(imagePath: imagePath);
+      }
       return const Center(
         child: CircularProgressIndicator(color: Color(0xFFFF5216)),
       );
+    }
+    if (_sections.isEmpty && _photoPath != null) {
+      return _buildPhotoEmpty();
     }
     if (_sections.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            _controller.text.trim().isEmpty
-                ? 'search_prompt'.tr
-                : 'search_no_results'.trParams({
+            _controller.text.trim().isNotEmpty
+                ? 'search_no_results'.trParams({
                     'query': _controller.text.trim(),
-                  }),
+                  })
+                // A photo search that found nothing said "Type what you are
+                // looking for", as if no search had run.
+                : widget.imagePath != null
+                ? 'search_image_no_results'.tr
+                : 'search_prompt'.tr,
             textAlign: TextAlign.center,
             style: AppFonts.outfit(
               color: const Color(0xFF8C7D73),
@@ -339,6 +424,146 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
           const SizedBox(height: 12),
         ],
       ],
+    );
+  }
+
+  /// The searched photo with a way to try another one.
+  Widget _buildPhotoCard(String path) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFEAD8C9)),
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.file(
+                File(path),
+                width: 52,
+                height: 52,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => _imageFallback(),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'search_photo_title'.tr,
+                style: AppFonts.outfit(
+                  color: const Color(0xFF2C2520),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (!_loading)
+              IconButton(
+                onPressed: _retakePhoto,
+                tooltip: 'search_photo_retry'.tr,
+                icon: const Icon(
+                  Icons.photo_camera_outlined,
+                  color: Color(0xFFFF5216),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// No results, or the photo could not be read: say so and offer another
+  /// photo (the customer can also type in the search box).
+  Widget _buildPhotoEmpty() {
+    final error = _photoError;
+    final title = error == null
+        ? 'search_photo_no_match'.tr
+        : 'search_photo_failed'.tr;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFEDE4),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                error == null
+                    ? Icons.image_search_rounded
+                    : Icons.broken_image_outlined,
+                color: const Color(0xFFFF5216),
+                size: 30,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: AppFonts.outfit(
+                color: const Color(0xFF2C2520),
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            // The server's own reason (for example a daily limit), when it
+            // says more than our title.
+            if (error != null && error.trim().isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                error,
+                textAlign: TextAlign.center,
+                style: AppFonts.outfit(
+                  color: const Color(0xFFEF4444),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              'search_photo_failed_hint'.tr,
+              textAlign: TextAlign.center,
+              style: AppFonts.outfit(
+                color: const Color(0xFF8C7D73),
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 48,
+              child: ElevatedButton.icon(
+                onPressed: _retakePhoto,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF5216),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+                icon: const Icon(Icons.photo_camera_outlined, size: 20),
+                label: Text(
+                  'search_photo_retry'.tr,
+                  style: AppFonts.outfit(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
