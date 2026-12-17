@@ -23,7 +23,15 @@ import '../../utils/app_fonts.dart';
 class WaterSupplierDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> supplier;
 
-  const WaterSupplierDetailsScreen({super.key, required this.supplier});
+  /// Text to search for when the screen opens: a product picked from the app
+  /// search, so the store shows only that product (clearing it shows all).
+  final String? initialSearch;
+
+  const WaterSupplierDetailsScreen({
+    super.key,
+    required this.supplier,
+    this.initialSearch,
+  });
 
   @override
   State<WaterSupplierDetailsScreen> createState() =>
@@ -49,6 +57,20 @@ class _WaterSupplierDetailsScreenState
   static const double _stickyExtent = 56;
 
   List<Map<String, dynamic>> products = const [];
+
+  void _onSearchChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// The supplier's products whose name contains the search text.
+  List<Map<String, dynamic>> get _visibleProducts {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return products;
+    return products
+        .where((p) => '${p['title'] ?? ''}'.toLowerCase().contains(query))
+        .toList();
+  }
+
   bool _productsLoading = true;
 
   /// Products with a subscription plan; Subscribe shows only on those.
@@ -88,6 +110,8 @@ class _WaterSupplierDetailsScreenState
   void initState() {
     super.initState();
     _scrollController.addListener(_handleScroll);
+    _searchController.text = widget.initialSearch?.trim() ?? '';
+    _searchController.addListener(_onSearchChanged);
     _loadProducts();
   }
 
@@ -112,6 +136,7 @@ class _WaterSupplierDetailsScreenState
   void dispose() {
     _scrollController.removeListener(_handleScroll);
     _scrollController.dispose();
+    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -544,7 +569,7 @@ class _WaterSupplierDetailsScreenState
                                 color: Color(0xFFFF5216),
                               ),
                             )
-                          : products.isEmpty
+                          : _visibleProducts.isEmpty
                           ? Center(
                               child: Text(
                                 'pw_no_products_available'.tr,
@@ -556,18 +581,16 @@ class _WaterSupplierDetailsScreenState
                           : GridView.builder(
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
-                              // No status-bar inset above an embedded grid.
-                              padding: EdgeInsets.zero,
-                              itemCount: products.length,
+                              itemCount: _visibleProducts.length,
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
                                     crossAxisSpacing: 14,
                                     mainAxisSpacing: 16,
-                                    childAspectRatio: 0.68,
+                                    childAspectRatio: 0.64,
                                   ),
                               itemBuilder: (context, index) {
-                                final item = products[index];
+                                final item = _visibleProducts[index];
                                 return _buildProductCard(item);
                               },
                             ),
@@ -761,9 +784,28 @@ class _WaterSupplierDetailsScreenState
     );
   }
 
+  /// An add request is running: a second tap on ADD is ignored until it ends.
+  bool _adding = false;
+
+  bool get _supplierNotAccepting =>
+      widget.supplier['isClosed'] == true ||
+      widget.supplier['isTemporarilyClosed'] == true;
+
+  /// The product whose ADD is running, for its spinner.
+  int? _addingProductId;
+
   Widget _buildProductCard(Map<String, dynamic> item) {
     Future<void> handleAdd() async {
-      if (!Get.isRegistered<WaterRepository>()) return;
+      if (_adding || !Get.isRegistered<WaterRepository>()) return;
+      // A closed or busy supplier takes no new items (R2-BUG-050), like the
+      // restaurant, grocery and pharmacy pages.
+      if (_supplierNotAccepting) {
+        showAppToast(
+          'pw_temporarily_not_accepting_orders'.tr,
+          backgroundColor: const Color(0xFFEF4444),
+        );
+        return;
+      }
       final productId = int.tryParse('${item['productId']}') ?? 0;
       if (productId == 0) {
         // Sample items on this screen have no server id, so they can't be ordered yet
@@ -773,6 +815,8 @@ class _WaterSupplierDetailsScreenState
         );
         return;
       }
+      _adding = true;
+      setState(() => _addingProductId = productId);
       try {
         // Save the item on the server first; only update the local cart bar after success
         await Get.find<WaterRepository>().addToCart(
@@ -784,6 +828,9 @@ class _WaterSupplierDetailsScreenState
         if (!mounted) return;
         showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
         return;
+      } finally {
+        _adding = false;
+        if (mounted) setState(() => _addingProductId = null);
       }
       if (!mounted) return;
       setState(() {
@@ -940,7 +987,9 @@ class _WaterSupplierDetailsScreenState
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                     ),
-                    maxLines: 1,
+                    // Two lines so the pack size, e.g. "(Pack of 12)", is not cut
+                    // off: without it 0.5 L at 110 MRU looks dearer than 1.5 L at 90.
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 3),
@@ -1048,11 +1097,19 @@ class _WaterSupplierDetailsScreenState
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF5216), Color(0xFFFFAE00)],
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                              ),
+                              gradient: _supplierNotAccepting
+                                  ? null
+                                  : const LinearGradient(
+                                      colors: [
+                                        Color(0xFFFF5216),
+                                        Color(0xFFFFAE00),
+                                      ],
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                    ),
+                              color: _supplierNotAccepting
+                                  ? const Color(0xFFA59A94)
+                                  : null,
                               borderRadius: BorderRadius.circular(14),
                               boxShadow: [
                                 BoxShadow(
@@ -1064,25 +1121,41 @@ class _WaterSupplierDetailsScreenState
                                 ),
                               ],
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.shopping_cart_outlined,
-                                  color: Colors.white,
-                                  size: 11,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'pw_add_caps'.tr,
-                                  style: AppFonts.outfit(
-                                    color: Colors.white,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
+                            child:
+                                _addingProductId != null &&
+                                    '$_addingProductId' ==
+                                        '${item['productId']}'
+                                ? const Center(
+                                    child: SizedBox(
+                                      width: 12,
+                                      height: 12,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 1.6,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(
+                                        Icons.shopping_cart_outlined,
+                                        color: Colors.white,
+                                        size: 11,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        _supplierNotAccepting
+                                            ? 'pw_closed_caps'.tr
+                                            : 'pw_add_caps'.tr,
+                                        style: AppFonts.outfit(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ],
-                            ),
                           ),
                         ),
                       ),

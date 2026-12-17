@@ -102,10 +102,12 @@ class SelectLocationController extends GetxController {
 
   Future<void> onContinuePressed() async {
     if (isUpdatingLocation.value) return;
-    if (!isInServiceCountry(selectedLatitude, selectedLongitude)) {
+    // A pin with no address (in the sea, say) was saved as 'Selected Location'
+    // and became the delivery location without a word (R2-BUG-018/043).
+    if (_noAddressFound && _pickedLabel == null) {
       showAppToast(
-        'core_location_outside_service'.tr,
-        backgroundColor: Colors.redAccent,
+        'core_location_no_address'.tr,
+        backgroundColor: const Color(0xFFEF4444),
       );
       return;
     }
@@ -265,12 +267,31 @@ class SelectLocationController extends GetxController {
     }
   }
 
+  // An Open Location Code such as "32PC+9MV": the geocoder sometimes returns
+  // it as the street, and it is not an address a customer can read.
+  static final _plusCode = RegExp(
+    r'^[2-9CFGHJMPQRVWX]{4,8}\+[2-9CFGHJMPQRVWX]{0,3}(\s+|$)',
+    caseSensitive: false,
+  );
+
+  /// "street, area, city, country" from a placemark, without Plus Codes.
+  static String _addressText(Placemark place) =>
+      [place.street, place.subLocality, place.locality, place.country]
+          .map((part) => (part ?? '').replaceFirst(_plusCode, '').trim())
+          .where((part) => part.isNotEmpty)
+          .join(', ');
+
   // Convert GPS coordinates into a human-readable street name/city name
+  /// The geocoder found no address at the pin (open sea, empty land), as
+  /// opposed to failing: such a pin is not offered as a delivery address.
+  bool _noAddressFound = false;
+
   Future<void> updateAddressFromCoordinates(
     double latitude,
     double longitude,
   ) async {
     final request = ++_addressRequest;
+    _noAddressFound = false;
     selectedLatitude = latitude;
     selectedLongitude = longitude;
     if (_pickedLabel != null) return;
@@ -297,14 +318,10 @@ class SelectLocationController extends GetxController {
         }
 
         // Detailed address string
-        String subtitle = [
-          place.street,
-          place.subLocality,
-          place.locality,
-          place.country,
-        ].where((e) => e != null && e.isNotEmpty).join(', ');
+        String subtitle = _addressText(place);
 
         if (subtitle.isEmpty) {
+          _noAddressFound = true;
           subtitle =
               'Lat: ${latitude.toStringAsFixed(6)}, Lng: ${longitude.toStringAsFixed(6)}';
         }
@@ -316,6 +333,7 @@ class SelectLocationController extends GetxController {
       if (_isDisposed || request != _addressRequest || _pickedLabel != null) {
         return;
       }
+      _noAddressFound = e is NoResultFoundException;
       addressTitle.value = 'Selected Location';
       addressSubtitle.value =
           'Lat: ${latitude.toStringAsFixed(6)}, Lng: ${longitude.toStringAsFixed(6)}';
@@ -368,17 +386,8 @@ class SelectLocationController extends GetxController {
 
       if (_pickedLabel != null || _isDisposed) return;
 
-      // A phone outside Mauritania (a tester abroad) must not become the
-      // delivery address: Continue after login saved India (C-B22).
-      if (!isInServiceCountry(position.latitude, position.longitude)) {
-        showAppToast(
-          'core_location_outside_service'.tr,
-          backgroundColor: Colors.redAccent,
-        );
-        _useSavedOrDefault();
-        return;
-      }
-
+      // Any country is allowed (owner's call, 2 Dec): the phone's own
+      // position is shown, wherever it is.
       final latLng = LatLng(position.latitude, position.longitude);
 
       // Update UI with address lookup
@@ -405,26 +414,6 @@ class SelectLocationController extends GetxController {
       unawaited(_animateMapTo(defaultCenter, 16));
     }
   }
-
-  /// The saved delivery spot when it is in Mauritania, else Nouakchott.
-  void _useSavedOrDefault() {
-    if (!isInServiceCountry(selectedLatitude, selectedLongitude)) {
-      _useDefaultFallback();
-      return;
-    }
-    final saved = LatLng(selectedLatitude, selectedLongitude);
-    updateAddressFromCoordinates(saved.latitude, saved.longitude);
-    if (!_isDisposed && mapController != null) {
-      unawaited(_animateMapTo(saved, 16));
-    }
-  }
-
-  /// SAIMPEX delivers in Mauritania only (rough bounding box of the country).
-  static bool isInServiceCountry(double latitude, double longitude) =>
-      latitude >= 14.6 &&
-      latitude <= 27.4 &&
-      longitude >= -17.2 &&
-      longitude <= -4.7;
 
   // Center camera back to current location
   void centerOnDefaultLocation() {
@@ -475,8 +464,6 @@ class SelectLocationController extends GetxController {
           'location':
               '${selectedLatitude.toString()},${selectedLongitude.toString()}',
           'radius': '50000',
-          // SAIMPEX delivers in Mauritania only ("Las Palmas" found Spain).
-          'components': 'country:mr',
         },
       );
       final body = asJsonMap(response.data);
@@ -500,11 +487,7 @@ class SelectLocationController extends GetxController {
   }
 
   Future<List<Map<String, dynamic>>> _searchWithGeocoder(String query) async {
-    final queries = [
-      '$query, Nouakchott, Mauritania',
-      '$query, Mauritania',
-      query,
-    ];
+    final queries = [query];
 
     List<Location> locations = [];
     for (final searchQuery in queries) {
@@ -528,12 +511,7 @@ class SelectLocationController extends GetxController {
         );
         if (placemarks.isNotEmpty) {
           final place = placemarks.first;
-          label = [
-            place.street,
-            place.subLocality,
-            place.locality,
-            place.country,
-          ].where((part) => part != null && part.isNotEmpty).join(', ');
+          label = _addressText(place);
           if (label.isEmpty) label = query;
         }
       } catch (_) {

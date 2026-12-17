@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import 'car_wash_add_vehicles_sheet.dart';
 import 'car_wash_choose_wash_services_screen.dart';
+import '../../utils/saved_vehicles.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
@@ -39,13 +40,39 @@ class _CarWashSelectVehiclesScreenState
   final List<CarWashAddedVehicle> _vehicles = [];
   final Set<int> _selectedIndexes = {};
 
+  @override
+  void initState() {
+    super.initState();
+    // The vehicles added before, still there after a restart (BUG-049).
+    SavedVehicles.load().then((saved) {
+      if (!mounted || saved.isEmpty) return;
+      setState(() {
+        for (final vehicle in saved) {
+          if (!_vehicles.any((v) => v.plateNumber == vehicle.plateNumber)) {
+            _vehicles.add(vehicle);
+          }
+        }
+      });
+    });
+  }
+
   Future<void> _openAddVehiclesSheet() async {
     final added = await showCarWashAddVehiclesSheet(context);
     if (added == null || !mounted) return;
     setState(() {
-      _vehicles.add(added);
-      _selectedIndexes.add(_vehicles.length - 1);
+      // The same plate again replaces the earlier entry (e.g. a new type).
+      final existing = _vehicles.indexWhere(
+        (v) => v.plateNumber == added.plateNumber,
+      );
+      if (existing >= 0) {
+        _vehicles[existing] = added;
+        _selectedIndexes.add(existing);
+      } else {
+        _vehicles.add(added);
+        _selectedIndexes.add(_vehicles.length - 1);
+      }
     });
+    SavedVehicles.save(_vehicles);
   }
 
   void _toggleVehicle(int index) {
@@ -253,6 +280,8 @@ class _CarWashSelectVehiclesScreenState
     final selected = _selectedIndexes.contains(index);
 
     return GestureDetector(
+      // The whole card selects, not only the radio button.
+      behavior: HitTestBehavior.opaque,
       onTap: () => _toggleVehicle(index),
       child: Container(
         padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),

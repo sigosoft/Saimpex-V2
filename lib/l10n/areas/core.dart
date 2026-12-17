@@ -4,16 +4,21 @@ const coreStrings = <String, Map<String, String>>{
   'en': {
     'core_account_guest_name': 'Your name',
     'core_down_title': "We'll be right back",
-    'core_down_body': "SAIMPEX is under maintenance. Your orders are safe. Please try again in a few minutes.",
+    'core_down_body':
+        "SAIMPEX is under maintenance. Your orders are safe. Please try again in a few minutes.",
     'core_down_retry': "Retry",
     'core_update_title': 'Update SAIMPEX',
-    'core_update_body': 'A new version is required to keep ordering. It takes less than a minute.',
-    'core_update_body_optional': 'A new version is available. It takes less than a minute.',
+    'core_update_body':
+        'A new version is required to keep ordering. It takes less than a minute.',
+    'core_update_body_optional':
+        'A new version is available. It takes less than a minute.',
     'core_update_now': 'Update now',
     'core_update_later': 'Later',
     'core_account_about_us': 'About Us',
     'core_account_app_preferences': 'App Preferences',
     'core_account_check_update': 'Check for update',
+    'core_account_up_to_date': 'You are on the latest version',
+    'core_account_update_failed': 'Could not check for updates. Try again.',
     'core_account_delete_account': 'Delete Account',
     'core_account_delete_confirm':
         'Are you sure you want to delete your account?',
@@ -42,6 +47,13 @@ const coreStrings = <String, Map<String, String>>{
     'core_account_wallet': 'WALLET',
     'core_account_yes': 'Yes',
     'core_addresses_add_new': 'Add New Address',
+    'core_addresses_delete_title': 'Delete this address?',
+    'core_addresses_delete_body':
+        'It will be removed from your saved addresses.',
+    'core_addresses_delete_active_body':
+        'This is your current delivery address. Your next saved address will be used instead.',
+    'core_addresses_pick_new':
+        'Your delivery address was removed. Choose a new delivery location.',
     'core_addresses_delete': 'Delete',
     'core_addresses_delivering_to': 'Delivering to @label',
     'core_addresses_edit': 'Edit',
@@ -71,6 +83,9 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_reason_changed_mind': 'Changed my mind',
     'core_cancel_reason_other': 'Other',
     'core_cancel_reason_wait_too_long': 'Wait time too long',
+    'core_back_again_exit': 'Press back again to exit',
+    'core_cancel_other_hint': 'Tell us why you are cancelling',
+    'core_cancel_other_required': 'Please write a few words about the reason',
     'core_cancel_select_reason': 'Please select a reason to cancel',
     'core_cancelled_back_home': 'Back to Home',
     'core_cancelled_message':
@@ -91,6 +106,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_category_price_between': '@min MRU - @max MRU',
     'core_category_price_range': 'Price Range',
     'core_category_ratings_4': 'Ratings 4.0+',
+    'core_category_no_results': 'No restaurants match your search.',
     'core_category_search_hint': 'What do you need today?',
     'core_category_sort_by': 'Sort by',
     'core_category_sort_cost_high_low': 'Cost: High to Low',
@@ -109,6 +125,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_category_trending_in_city': 'Trending in Nouakchott',
     'core_category_under_30': 'Under 30 Minutes',
     'core_category_veg': 'Veg',
+    'core_free_delivery': 'Free delivery',
+    'core_delivery_percent': '@percent% delivery',
     'core_chat_hold_longer': 'Hold a bit longer to record.',
     'core_chat_mic_permission':
         'Microphone permission is required to record voice messages.',
@@ -209,6 +227,11 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_opens_at': 'Opens @time',
     'core_home_recent_orders': 'Recent Orders',
     'core_home_reorder': 'Reorder',
+    'core_reorder_done': 'Your items are back in the cart',
+    'core_reorder_partial':
+        'Some items are no longer available, the rest are in your cart',
+    'core_reorder_none': "These items can't be ordered right now",
+    'core_reorder_unsupported': "This order can't be reordered",
     'core_home_search_allow_mic':
         'Allow microphone access to use voice search.',
     'core_home_search_hint': 'What do you need today?',
@@ -224,6 +247,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_temp_closed_line2': 'orders',
     'core_home_top_grocery': 'Top Grocery Stores Near You',
     'core_home_top_suppliers': 'Top Rated Suppliers',
+    'core_home_no_delivery':
+        "We don't deliver to this location yet. Try another address.",
     'core_home_trending': 'Trending in your area',
     'core_home_trusted_pharmacies': 'Trusted Pharmacies',
     'core_home_under_30': 'Under 30 Minutes',
@@ -256,6 +281,8 @@ const coreStrings = <String, Map<String, String>>{
         'Location permissions are permanently denied. Please enable them in settings.',
     'core_location_search_hint': 'Search for area, street name.....',
     'core_location_select_failed': 'Could not select this address',
+    'core_location_no_address':
+        'No address found at this pin. Move it to a street or a place.',
     'core_location_selected_location': 'Selected Location',
     'core_location_services_disabled':
         'Location services are disabled. Please enable GPS.',
@@ -316,6 +343,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_otp_continue': 'Continue',
     'core_otp_enter_code': 'Please enter the 6-digit verification code',
     'core_otp_not_received': 'Didn\'t receive the code?',
+    'core_otp_resent': 'A new code was sent to @number.',
     'core_otp_phone_missing': 'Phone number is missing. Go back and try again.',
     'core_otp_resend': 'Resend Code',
     'core_otp_resend_in': 'Resend Code (@time)',
@@ -342,13 +370,14 @@ const coreStrings = <String, Map<String, String>>{
     'core_profile_name_length': 'Name must be between 3 and 100 characters',
     'core_profile_select_country': 'Select Country',
     'core_profile_title': 'Edit Profile',
+    'core_profile_updated': 'Profile updated',
     'core_profile_update': 'Update',
     'core_profile_whatsapp': 'WHATSAPP NUMBER',
     'core_redeem_redeem': 'Redeem',
     'core_redeem_reward_value': 'REWARD VALUE',
     'core_redeem_whats_inside': 'What\'s inside',
     'core_replace_cart_body':
-        'Your cart has dishes from @from. Do you want to replace them with dishes from @to?',
+        'Your cart has items from @from. Do you want to replace them with items from @to?',
     'core_replace_cart_no': 'No',
     'core_replace_cart_restaurant_name': '@name Restaurant',
     'core_replace_cart_title': 'Replace cart item?',
@@ -361,6 +390,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_restaurant_filter': 'Filter',
     'core_restaurant_find_hint': 'Find something from this restaurant',
     'core_restaurant_item': 'Item',
+    'core_restaurant_load_failed':
+        "Couldn't load the menu. Check your connection and try again.",
     'core_restaurant_no_items': 'No items available',
     'core_restaurant_offers': 'Offers',
     'core_restaurant_out_of_stock': 'This item is out of stock',
@@ -383,6 +414,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_rewards_earned_mru': 'Earned MRU',
     'core_rewards_enter_code_title': 'Enter a referral code',
     'core_rewards_have_code': 'Have a referral code? Enter it',
+    'core_rewards_code_copied': 'Referral code copied.',
     'core_rewards_invite_copied': 'Invite copied. Paste it to your friends.',
     'core_rewards_invite_earn': 'Invite & Earn',
     'core_rewards_invite_message':
@@ -429,6 +461,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_subscriptions_ends_on': 'Ends On',
     'core_subscriptions_next_delivery': 'Next Delivery',
     'core_subscriptions_no': 'No',
+    'core_subscriptions_browse': 'Browse water plans',
     'core_subscriptions_no_active': 'No active subscriptions',
     'core_subscriptions_no_inactive': 'No inactive subscriptions',
     'core_subscriptions_pause': 'Pause Subscription',
@@ -484,6 +517,11 @@ const coreStrings = <String, Map<String, String>>{
     'core_tracking_order': 'Order @code',
     'core_tracking_pin_hint': 'Give this code to the driver at the door.',
     'core_tracking_pin_title': 'Delivery PIN',
+    'core_tracking_picked_up': 'Picked up',
+    'core_tracking_pickup_from': 'Pick up from',
+    'core_tracking_pickup_ready_msg': 'Your order is ready for pickup.',
+    'core_tracking_pickup_wait_msg': 'We will tell you when it is ready to collect.',
+    'core_tracking_ready_pickup': 'Ready for pickup',
     'core_tracking_placed': 'Order placed',
     'core_tracking_preparing': 'Preparing',
     'core_tracking_reviews': '(@count reviews)',
@@ -497,16 +535,21 @@ const coreStrings = <String, Map<String, String>>{
   'fr': {
     'core_account_guest_name': 'Votre nom',
     'core_down_title': "Nous revenons vite",
-    'core_down_body': "SAIMPEX est en maintenance. Vos commandes sont en sécurité. Réessayez dans quelques minutes.",
+    'core_down_body':
+        "SAIMPEX est en maintenance. Vos commandes sont en sécurité. Réessayez dans quelques minutes.",
     'core_down_retry': "Réessayer",
     'core_update_title': 'Mettre à jour SAIMPEX',
-    'core_update_body': 'Une nouvelle version est nécessaire pour continuer à commander. Cela prend moins d’une minute.',
-    'core_update_body_optional': 'Une nouvelle version est disponible. Cela prend moins d’une minute.',
+    'core_update_body':
+        'Une nouvelle version est nécessaire pour continuer à commander. Cela prend moins d’une minute.',
+    'core_update_body_optional':
+        'Une nouvelle version est disponible. Cela prend moins d’une minute.',
     'core_update_now': 'Mettre à jour',
     'core_update_later': 'Plus tard',
     'core_account_about_us': 'À propos',
     'core_account_app_preferences': 'Préférences de l\'application',
     'core_account_check_update': 'Rechercher une mise à jour',
+    'core_account_up_to_date': 'Vous avez la dernière version',
+    'core_account_update_failed': 'Impossible de vérifier les mises à jour. Réessayez.',
     'core_account_delete_account': 'Supprimer le compte',
     'core_account_delete_confirm':
         'Voulez-vous vraiment supprimer votre compte ?',
@@ -536,6 +579,13 @@ const coreStrings = <String, Map<String, String>>{
     'core_account_wallet': 'PORTEFEUILLE',
     'core_account_yes': 'Oui',
     'core_addresses_add_new': 'Ajouter une adresse',
+    'core_addresses_delete_title': 'Supprimer cette adresse ?',
+    'core_addresses_delete_body':
+        'Elle sera retirée de vos adresses enregistrées.',
+    'core_addresses_delete_active_body':
+        "C'est votre adresse de livraison actuelle. Votre prochaine adresse enregistrée sera utilisée à la place.",
+    'core_addresses_pick_new':
+        "Votre adresse de livraison a été supprimée. Choisissez un nouveau lieu de livraison.",
     'core_addresses_delete': 'Supprimer',
     'core_addresses_delivering_to': 'Livraison à : @label',
     'core_addresses_edit': 'Modifier',
@@ -567,6 +617,9 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_reason_changed_mind': 'J\'ai changé d\'avis',
     'core_cancel_reason_other': 'Autre',
     'core_cancel_reason_wait_too_long': 'Temps d\'attente trop long',
+    'core_back_again_exit': 'Appuyez encore sur retour pour quitter',
+    'core_cancel_other_hint': 'Dites-nous pourquoi vous annulez',
+    'core_cancel_other_required': 'Veuillez écrire quelques mots sur le motif',
     'core_cancel_select_reason': 'Veuillez choisir un motif d\'annulation',
     'core_cancelled_back_home': 'Retour à l\'accueil',
     'core_cancelled_message':
@@ -588,6 +641,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_category_price_between': '@min MRU - @max MRU',
     'core_category_price_range': 'Fourchette de prix',
     'core_category_ratings_4': 'Notes 4.0+',
+    'core_category_no_results':
+        'Aucun restaurant ne correspond à votre recherche.',
     'core_category_search_hint': 'De quoi avez-vous besoin aujourd\'hui ?',
     'core_category_sort_by': 'Trier par',
     'core_category_sort_cost_high_low': 'Prix : décroissant',
@@ -606,6 +661,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_category_trending_in_city': 'Tendances à Nouakchott',
     'core_category_under_30': 'Moins de 30 minutes',
     'core_category_veg': 'Végétarien',
+    'core_free_delivery': 'Livraison gratuite',
+    'core_delivery_percent': 'Livraison @percent %',
     'core_chat_hold_longer':
         'Maintenez un peu plus longtemps pour enregistrer.',
     'core_chat_mic_permission':
@@ -711,6 +768,12 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_opens_at': 'Ouvre à @time',
     'core_home_recent_orders': 'Commandes récentes',
     'core_home_reorder': 'Recommander',
+    'core_reorder_done': 'Vos articles sont de nouveau dans le panier',
+    'core_reorder_partial':
+        'Certains articles ne sont plus disponibles, les autres sont dans votre panier',
+    'core_reorder_none':
+        'Ces articles ne peuvent pas être commandés pour le moment',
+    'core_reorder_unsupported': 'Cette commande ne peut pas être recommandée',
     'core_home_search_allow_mic':
         'Autorisez l\'accès au micro pour utiliser la recherche vocale.',
     'core_home_search_hint': 'De quoi avez-vous besoin aujourd\'hui ?',
@@ -727,6 +790,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_temp_closed_line2': 'de commandes',
     'core_home_top_grocery': 'Meilleures épiceries près de chez vous',
     'core_home_top_suppliers': 'Fournisseurs les mieux notés',
+    'core_home_no_delivery':
+        "Nous ne livrons pas encore à cet endroit. Essayez une autre adresse.",
     'core_home_trending': 'Tendances près de chez vous',
     'core_home_trusted_pharmacies': 'Pharmacies de confiance',
     'core_home_under_30': 'En moins de 30 minutes',
@@ -760,6 +825,8 @@ const coreStrings = <String, Map<String, String>>{
         'Les autorisations de localisation sont définitivement refusées. Veuillez les activer dans les paramètres.',
     'core_location_search_hint': 'Rechercher un quartier, une rue...',
     'core_location_select_failed': 'Impossible de sélectionner cette adresse',
+    'core_location_no_address':
+        "Aucune adresse trouvée à cet endroit. Déplacez le repère vers une rue ou un lieu.",
     'core_location_selected_location': 'Position sélectionnée',
     'core_location_services_disabled':
         'Les services de localisation sont désactivés. Veuillez activer le GPS.',
@@ -822,6 +889,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_otp_enter_code':
         'Veuillez saisir le code de vérification à 6 chiffres',
     'core_otp_not_received': 'Vous n\'avez pas reçu le code ?',
+    'core_otp_resent': 'Un nouveau code a été envoyé au @number.',
     'core_otp_phone_missing':
         'Numéro de téléphone manquant. Revenez en arrière et réessayez.',
     'core_otp_resend': 'Renvoyer le code',
@@ -851,13 +919,14 @@ const coreStrings = <String, Map<String, String>>{
         'Le nom doit contenir entre 3 et 100 caractères',
     'core_profile_select_country': 'Choisir le pays',
     'core_profile_title': 'Modifier le profil',
+    'core_profile_updated': 'Profil mis à jour',
     'core_profile_update': 'Mettre à jour',
     'core_profile_whatsapp': 'NUMÉRO WHATSAPP',
     'core_redeem_redeem': 'Échanger',
     'core_redeem_reward_value': 'VALEUR DE LA RÉCOMPENSE',
     'core_redeem_whats_inside': 'Contenu',
     'core_replace_cart_body':
-        'Votre panier contient des plats de @from. Voulez-vous les remplacer par des plats de @to ?',
+        'Votre panier contient des articles de @from. Voulez-vous les remplacer par des articles de @to ?',
     'core_replace_cart_no': 'Non',
     'core_replace_cart_restaurant_name': 'Restaurant @name',
     'core_replace_cart_title': 'Remplacer le panier ?',
@@ -870,6 +939,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_restaurant_filter': 'Filtrer',
     'core_restaurant_find_hint': 'Trouver quelque chose dans ce restaurant',
     'core_restaurant_item': 'Article',
+    'core_restaurant_load_failed':
+        "Impossible de charger le menu. Vérifiez votre connexion et réessayez.",
     'core_restaurant_no_items': 'Aucun article disponible',
     'core_restaurant_offers': 'Offres',
     'core_restaurant_out_of_stock': 'Cet article est en rupture de stock',
@@ -892,6 +963,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_rewards_earned_mru': 'MRU gagnés',
     'core_rewards_enter_code_title': 'Saisir un code de parrainage',
     'core_rewards_have_code': 'Vous avez un code de parrainage ? Saisissez-le',
+    'core_rewards_code_copied': 'Code de parrainage copié.',
     'core_rewards_invite_copied':
         'Invitation copiée. Collez-la dans un message à vos amis.',
     'core_rewards_invite_earn': 'Invitez et gagnez',
@@ -942,6 +1014,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_subscriptions_ends_on': 'Se termine le',
     'core_subscriptions_next_delivery': 'Prochaine livraison',
     'core_subscriptions_no': 'Non',
+    'core_subscriptions_browse': 'Voir les abonnements eau',
     'core_subscriptions_no_active': 'Aucun abonnement actif',
     'core_subscriptions_no_inactive': 'Aucun abonnement inactif',
     'core_subscriptions_pause': 'Mettre en pause l\'abonnement',
@@ -994,12 +1067,18 @@ const coreStrings = <String, Map<String, String>>{
     'core_status_10': 'Annulée',
     'core_cancel_reason': 'Motif : @reason',
     'core_cancel_by_store': 'Annulée par le magasin',
-    'core_cancel_not_accepted': "Le magasin n'a pas accepté la commande à temps",
+    'core_cancel_not_accepted':
+        "Le magasin n'a pas accepté la commande à temps",
     'core_tracking_no_driver': 'Aucun livreur pour cette commande',
     'core_tracking_on_the_way': 'En route',
     'core_tracking_order': 'Commande @code',
     'core_tracking_pin_hint': 'Donnez ce code au livreur à la porte.',
     'core_tracking_pin_title': 'Code de livraison',
+    'core_tracking_picked_up': 'Retirée',
+    'core_tracking_pickup_from': 'À retirer chez',
+    'core_tracking_pickup_ready_msg': 'Votre commande est prête à être retirée.',
+    'core_tracking_pickup_wait_msg': 'Nous vous préviendrons quand elle sera prête à être retirée.',
+    'core_tracking_ready_pickup': 'Prête à retirer',
     'core_tracking_placed': 'Commande passée',
     'core_tracking_preparing': 'En préparation',
     'core_tracking_reviews': '(@count avis)',
@@ -1013,16 +1092,20 @@ const coreStrings = <String, Map<String, String>>{
   'ar': {
     'core_account_guest_name': 'اسمك',
     'core_down_title': "سنعود قريبًا",
-    'core_down_body': "SAIMPEX قيد الصيانة. طلباتك في أمان. يرجى المحاولة بعد بضع دقائق.",
+    'core_down_body':
+        "SAIMPEX قيد الصيانة. طلباتك في أمان. يرجى المحاولة بعد بضع دقائق.",
     'core_down_retry': "إعادة المحاولة",
     'core_update_title': 'حدّث SAIMPEX',
-    'core_update_body': 'يلزم إصدار جديد لمتابعة الطلب. يستغرق ذلك أقل من دقيقة.',
+    'core_update_body':
+        'يلزم إصدار جديد لمتابعة الطلب. يستغرق ذلك أقل من دقيقة.',
     'core_update_body_optional': 'يتوفر إصدار جديد. يستغرق ذلك أقل من دقيقة.',
     'core_update_now': 'حدّث الآن',
     'core_update_later': 'لاحقًا',
     'core_account_about_us': 'من نحن',
     'core_account_app_preferences': 'تفضيلات التطبيق',
     'core_account_check_update': 'البحث عن تحديث',
+    'core_account_up_to_date': 'أنت تستخدم أحدث إصدار',
+    'core_account_update_failed': 'تعذّر البحث عن تحديث. حاول مرة أخرى.',
     'core_account_delete_account': 'حذف الحساب',
     'core_account_delete_confirm': 'هل أنت متأكد أنك تريد حذف حسابك؟',
     'core_account_help_support': 'المساعدة والدعم',
@@ -1050,6 +1133,11 @@ const coreStrings = <String, Map<String, String>>{
     'core_account_wallet': 'المحفظة',
     'core_account_yes': 'نعم',
     'core_addresses_add_new': 'إضافة عنوان جديد',
+    'core_addresses_delete_title': 'حذف هذا العنوان؟',
+    'core_addresses_delete_body': 'ستتم إزالته من عناوينك المحفوظة.',
+    'core_addresses_delete_active_body':
+        'هذا هو عنوان التوصيل الحالي. سيتم استخدام عنوانك المحفوظ التالي بدلًا منه.',
+    'core_addresses_pick_new': 'تم حذف عنوان التوصيل. اختر موقع توصيل جديدًا.',
     'core_addresses_delete': 'حذف',
     'core_addresses_delivering_to': 'التوصيل إلى @label',
     'core_addresses_edit': 'تعديل',
@@ -1077,6 +1165,9 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_reason_changed_mind': 'غيّرت رأيي',
     'core_cancel_reason_other': 'سبب آخر',
     'core_cancel_reason_wait_too_long': 'وقت الانتظار طويل جدًا',
+    'core_back_again_exit': 'اضغط رجوع مرة أخرى للخروج',
+    'core_cancel_other_hint': 'أخبرنا لماذا تلغي الطلب',
+    'core_cancel_other_required': 'يرجى كتابة بضع كلمات عن السبب',
     'core_cancel_select_reason': 'يرجى اختيار سبب الإلغاء',
     'core_cancelled_back_home': 'العودة إلى الرئيسية',
     'core_cancelled_message':
@@ -1097,6 +1188,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_category_price_between': '@min - @max أوقية',
     'core_category_price_range': 'نطاق السعر',
     'core_category_ratings_4': 'تقييم 4.0+',
+    'core_category_no_results': 'لا توجد مطاعم مطابقة لبحثك.',
     'core_category_search_hint': 'ماذا تحتاج اليوم؟',
     'core_category_sort_by': 'ترتيب حسب',
     'core_category_sort_cost_high_low': 'السعر: من الأعلى إلى الأقل',
@@ -1115,6 +1207,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_category_trending_in_city': 'الأكثر رواجاً في نواكشوط',
     'core_category_under_30': 'أقل من 30 دقيقة',
     'core_category_veg': 'نباتي',
+    'core_free_delivery': 'توصيل مجاني',
+    'core_delivery_percent': 'توصيل @percent%',
     'core_chat_hold_longer': 'استمر في الضغط مدة أطول قليلًا للتسجيل.',
     'core_chat_mic_permission': 'يلزم إذن الميكروفون لتسجيل الرسائل الصوتية.',
     'core_chat_online': 'متصل',
@@ -1214,6 +1308,10 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_opens_at': 'يفتح @time',
     'core_home_recent_orders': 'الطلبات الأخيرة',
     'core_home_reorder': 'إعادة الطلب',
+    'core_reorder_done': 'أُعيدت منتجاتك إلى السلة',
+    'core_reorder_partial': 'بعض المنتجات لم تعد متوفرة، والباقي في سلتك',
+    'core_reorder_none': 'لا يمكن طلب هذه المنتجات الآن',
+    'core_reorder_unsupported': 'لا يمكن إعادة هذا الطلب',
     'core_home_search_allow_mic':
         'اسمح بالوصول إلى الميكروفون لاستخدام البحث الصوتي.',
     'core_home_search_hint': 'ماذا تحتاج اليوم؟',
@@ -1229,6 +1327,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_home_temp_closed_line2': 'الطلبات',
     'core_home_top_grocery': 'أفضل محلات البقالة القريبة منك',
     'core_home_top_suppliers': 'الموردون الأعلى تقييمًا',
+    'core_home_no_delivery':
+        'لا نوصل إلى هذا الموقع بعد. جرّب عنوانًا آخر.',
     'core_home_trending': 'الأكثر رواجًا في منطقتك',
     'core_home_trusted_pharmacies': 'صيدليات موثوقة',
     'core_home_under_30': 'في أقل من 30 دقيقة',
@@ -1259,6 +1359,8 @@ const coreStrings = <String, Map<String, String>>{
         'تم رفض أذونات الموقع نهائيًا. يرجى تفعيلها من الإعدادات.',
     'core_location_search_hint': 'ابحث عن حي أو اسم شارع...',
     'core_location_select_failed': 'تعذر اختيار هذا العنوان',
+    'core_location_no_address':
+        'لا يوجد عنوان في هذا الموقع. حرّك الدبوس إلى شارع أو مكان.',
     'core_location_selected_location': 'الموقع المحدد',
     'core_location_services_disabled': 'خدمات الموقع معطلة. يرجى تفعيل GPS.',
     'core_location_title': 'اختر موقع التوصيل',
@@ -1317,6 +1419,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_otp_continue': 'متابعة',
     'core_otp_enter_code': 'يرجى إدخال رمز التحقق المكون من 6 أرقام',
     'core_otp_not_received': 'لم يصلك الرمز؟',
+    'core_otp_resent': 'تم إرسال رمز جديد إلى @number.',
     'core_otp_phone_missing': 'رقم الهاتف غير موجود. ارجع وحاول مرة أخرى.',
     'core_otp_resend': 'إعادة إرسال الرمز',
     'core_otp_resend_in': 'إعادة إرسال الرمز (@time)',
@@ -1343,13 +1446,14 @@ const coreStrings = <String, Map<String, String>>{
     'core_profile_name_length': 'يجب أن يتراوح الاسم بين 3 و100 حرف',
     'core_profile_select_country': 'اختر الدولة',
     'core_profile_title': 'تعديل الملف الشخصي',
+    'core_profile_updated': 'تم تحديث الملف الشخصي',
     'core_profile_update': 'تحديث',
     'core_profile_whatsapp': 'رقم واتساب',
     'core_redeem_redeem': 'استبدال',
     'core_redeem_reward_value': 'قيمة المكافأة',
     'core_redeem_whats_inside': 'المحتويات',
     'core_replace_cart_body':
-        'سلتك تحتوي على أطباق من @from. هل تريد استبدالها بأطباق من @to؟',
+        'سلتك تحتوي على منتجات من @from. هل تريد استبدالها بمنتجات من @to؟',
     'core_replace_cart_no': 'لا',
     'core_replace_cart_restaurant_name': 'مطعم @name',
     'core_replace_cart_title': 'استبدال محتوى السلة؟',
@@ -1362,6 +1466,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_restaurant_filter': 'تصفية',
     'core_restaurant_find_hint': 'ابحث عن شيء من هذا المطعم',
     'core_restaurant_item': 'صنف',
+    'core_restaurant_load_failed':
+        'تعذّر تحميل القائمة. تحقق من اتصالك وحاول مرة أخرى.',
     'core_restaurant_no_items': 'لا توجد أصناف متاحة',
     'core_restaurant_offers': 'عروض',
     'core_restaurant_out_of_stock': 'هذا الصنف غير متوفر حاليًا',
@@ -1384,6 +1490,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_rewards_earned_mru': 'أوقية مكتسبة',
     'core_rewards_enter_code_title': 'أدخل رمز الإحالة',
     'core_rewards_have_code': 'لديك رمز إحالة؟ أدخله',
+    'core_rewards_code_copied': 'تم نسخ رمز الإحالة.',
     'core_rewards_invite_copied': 'تم نسخ الدعوة. الصقها وأرسلها إلى أصدقائك.',
     'core_rewards_invite_earn': 'ادعُ واربح',
     'core_rewards_invite_message':
@@ -1432,6 +1539,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_subscriptions_ends_on': 'ينتهي في',
     'core_subscriptions_next_delivery': 'التوصيل القادم',
     'core_subscriptions_no': 'لا',
+    'core_subscriptions_browse': 'تصفح باقات المياه',
     'core_subscriptions_no_active': 'لا توجد اشتراكات نشطة',
     'core_subscriptions_no_inactive': 'لا توجد اشتراكات غير نشطة',
     'core_subscriptions_pause': 'إيقاف الاشتراك مؤقتًا',
@@ -1487,6 +1595,11 @@ const coreStrings = <String, Map<String, String>>{
     'core_tracking_order': 'الطلب @code',
     'core_tracking_pin_hint': 'أعطِ هذا الرمز للسائق عند الباب.',
     'core_tracking_pin_title': 'رمز التسليم',
+    'core_tracking_picked_up': 'تم الاستلام',
+    'core_tracking_pickup_from': 'الاستلام من',
+    'core_tracking_pickup_ready_msg': 'طلبك جاهز للاستلام.',
+    'core_tracking_pickup_wait_msg': 'سنخبرك عندما يصبح جاهزًا للاستلام.',
+    'core_tracking_ready_pickup': 'جاهز للاستلام',
     'core_tracking_placed': 'تم تقديم الطلب',
     'core_tracking_preparing': 'قيد التحضير',
     'core_tracking_reviews': '(@count تقييم)',

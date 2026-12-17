@@ -12,9 +12,12 @@ import '../../widgets/filter_chip_style.dart';
 import 'grocery_details_screen.dart';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/store_map_button.dart';
+import '../store_map_screen.dart';
 import '../widgets/search_camera_button.dart';
 
 import '../../utils/app_fonts.dart';
+import '../widgets/rating_offer_badges.dart';
+import '../../utils/store_labels.dart';
 class GroceryStoresScreen extends StatefulWidget {
   const GroceryStoresScreen({super.key});
 
@@ -235,57 +238,7 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
                   PositionedDirectional(
                     top: 10,
                     start: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE03A3A),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        store['discount']!,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFFFFFCF8),
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  PositionedDirectional(
-                    top: 10,
-                    start: 70,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            color: Color(0xFFFFAE00),
-                            size: 10,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            store['rating']!,
-                            style: AppFonts.outfit(
-                              color: Colors.black,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: RatingOfferBadges.of(store),
                   ),
                   PositionedDirectional(
                     top: 10,
@@ -819,7 +772,17 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const StoreMapButton(),
+          StoreMapButton(
+            // The listed stores on a map; a pin opens the store (the button
+            // did nothing).
+            onTap: () => Get.to(
+              () => StoreMapScreen(
+                stores: groceryStores,
+                onOpen: (store) =>
+                    Get.to(() => GroceryDetailsScreen(store: store)),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -861,7 +824,7 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'st_opens_at'.trParams({'time': opensAt}),
+                      'st_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
                       style: AppFonts.outfit(
                         color: Color(0xFFFFFCF8),
                         fontSize: 8,

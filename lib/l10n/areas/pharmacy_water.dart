@@ -62,6 +62,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_prescription_unclear_info':
         'Prescription unclear or missing something? The pharmacist will contact you directly to confirm details.',
     'pw_step_prescription_sent': 'Prescription Sent',
+    'pw_rx_review_completed': 'Review completed',
     'pw_step_under_review': 'Under Review',
     'pw_step_quotation_ready': 'Quotation Ready',
     'pw_step_preparing': 'Preparing',
@@ -83,6 +84,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
         'Call me before suggesting an alternative medicine',
     'pw_photo_captured': 'Prescription photo captured',
     'pw_could_not_read_file': 'Could not read selected file',
+    'pw_image_uploaded': 'Prescription image uploaded',
     'pw_pdf_uploaded': 'Prescription PDF uploaded',
     'pw_file_picker_restart':
         'Unable to open file picker. Please fully restart the app and try again.',
@@ -272,6 +274,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_new': 'New',
     'pw_call_driver_soon': 'Calling your driver from the app is coming soon',
     'pw_item': 'Item',
+    'pw_delivery_fee': 'Delivery fee',
     'pw_discount': 'Discount',
     'pw_points_short': '@points pts',
     'pw_online': 'Online',
@@ -352,6 +355,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_prescription_unclear_info':
         'Ordonnance illisible ou incomplète ? Le pharmacien vous contactera directement pour confirmer les détails.',
     'pw_step_prescription_sent': 'Ordonnance envoyée',
+    'pw_rx_review_completed': 'Examen terminé',
     'pw_step_under_review': 'En cours d\'examen',
     'pw_step_quotation_ready': 'Devis prêt',
     'pw_step_preparing': 'En préparation',
@@ -374,6 +378,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
         'M\'appeler avant de proposer un médicament de substitution',
     'pw_photo_captured': 'Photo de l\'ordonnance prise',
     'pw_could_not_read_file': 'Impossible de lire le fichier sélectionné',
+    'pw_image_uploaded': "Image de l'ordonnance importée",
     'pw_pdf_uploaded': 'PDF de l\'ordonnance importé',
     'pw_file_picker_restart':
         'Impossible d\'ouvrir le sélecteur de fichiers. Veuillez redémarrer complètement l\'application et réessayer.',
@@ -572,6 +577,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_call_driver_soon':
         'L\'appel du livreur depuis l\'application sera bientôt disponible',
     'pw_item': 'Article',
+    'pw_delivery_fee': 'Frais de livraison',
     'pw_discount': 'Remise',
     'pw_points_short': '@points pts',
     'pw_online': 'En ligne',
@@ -651,6 +657,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_prescription_unclear_info':
         'هل الوصفة غير واضحة أو ينقصها شيء؟ سيتواصل معك الصيدلي مباشرةً لتأكيد التفاصيل.',
     'pw_step_prescription_sent': 'تم إرسال الوصفة',
+    'pw_rx_review_completed': 'اكتملت المراجعة',
     'pw_step_under_review': 'قيد المراجعة',
     'pw_step_quotation_ready': 'عرض السعر جاهز',
     'pw_step_preparing': 'قيد التحضير',
@@ -671,6 +678,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_call_before_alternative': 'اتصل بي قبل اقتراح دواء بديل',
     'pw_photo_captured': 'تم التقاط صورة الوصفة الطبية',
     'pw_could_not_read_file': 'تعذّرت قراءة الملف المحدد',
+    'pw_image_uploaded': 'تم رفع صورة الوصفة الطبية',
     'pw_pdf_uploaded': 'تم رفع ملف PDF للوصفة الطبية',
     'pw_file_picker_restart':
         'تعذّر فتح منتقي الملفات. يرجى إعادة تشغيل التطبيق بالكامل والمحاولة مرة أخرى.',
@@ -857,6 +865,7 @@ const pharmacyWaterStrings = <String, Map<String, String>>{
     'pw_new': 'جديد',
     'pw_call_driver_soon': 'ستتوفر قريبًا ميزة الاتصال بالسائق من التطبيق',
     'pw_item': 'منتج',
+    'pw_delivery_fee': 'رسوم التوصيل',
     'pw_discount': 'الخصم',
     'pw_points_short': '@points نقطة',
     'pw_online': 'عبر الإنترنت',

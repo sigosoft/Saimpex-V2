@@ -9,6 +9,7 @@ import '../core/network/api_exception.dart';
 import '../utils/api_language.dart';
 import '../utils/cancel_reason.dart';
 import '../utils/order_status_label.dart';
+import '../utils/polyline_codec.dart';
 import '../utils/store_labels.dart';
 import 'order_repository.dart';
 
@@ -25,6 +26,10 @@ class OrderTracking {
 
   // Order status codes: 1 placed … 7 picked up, 8 on the way, 9 delivered,
   // 10 cancelled.
+  /// Numeric order id (trackOrder / orderDetails `order_id`); 0 when absent.
+  int get orderId =>
+      int.tryParse('${_data['order_id'] ?? _data['id'] ?? ''}') ?? 0;
+
   int get status => int.tryParse('${_data['status'] ?? ''}') ?? 0;
 
   /// In the app language for codes 1–10; the server's English text otherwise.
@@ -45,11 +50,35 @@ class OrderTracking {
     return 0;
   }
 
+  /// Self-pickup steps: 0 placed, 1 preparing, 2 ready for pickup, 3 picked up.
+  int get pickupStage {
+    if (status >= 7) return 3;
+    if (status >= 4) return 2;
+    if (status >= 2) return 1;
+    return 0;
+  }
+
   String get orderCode => '${_data['order_code'] ?? ''}'.trim();
 
   /// The 4-digit code the customer gives the driver at the door; empty when
   /// the order has none.
   String get deliveryPin => '${_data['delivery_pin'] ?? ''}'.trim();
+
+  /// Whether the driver asks this order's PIN at the door. The server decides
+  /// it per order (the admin switch when the order was placed, self-pickup);
+  /// the app never works it out from the admin setting. A server without the
+  /// field still sends `delivery_pin` only when there is one, so a missing
+  /// flag falls back to whether a PIN came.
+  bool get deliveryPinRequired {
+    final value = _data['delivery_pin_required'];
+    if (value == null) return deliveryPin.isNotEmpty;
+    if (value is bool) return value;
+    final text = '$value'.trim().toLowerCase();
+    return text == '1' || text == 'true';
+  }
+
+  /// The PIN card shows only for an order that needs one and has one.
+  bool get showsDeliveryPin => deliveryPinRequired && deliveryPin.isNotEmpty;
 
   Map<String, dynamic> _map(String key) {
     final value = _data[key];
@@ -192,6 +221,46 @@ mixin OrderTrackingMixin<T extends StatefulWidget> on State<T> {
   /// Called after each successful load so the screen can move its pins.
   void onTrackingUpdated(OrderTracking tracking);
 
+  /// Real road path from the server (Google Routes API with live traffic),
+  /// or null: the screen then draws its own line between the pins.
+  List<LatLng>? roadRoute;
+  DateTime? _roadRouteAt;
+  bool _loadingRoadRoute = false;
+
+  /// Points for the route line: the road path when there is one.
+  List<LatLng> routePoints(List<LatLng> fallback) {
+    final road = roadRoute;
+    return road != null && road.length > 1 ? road : fallback;
+  }
+
+  /// At most once a minute (the server caches it as long). Any failure,
+  /// including a server without `customer/orderRoute` yet, keeps the line.
+  Future<void> _loadRoadRoute(int orderId) async {
+    final last = _roadRouteAt;
+    if (_loadingRoadRoute || (last != null && DateTime.now().difference(last) < const Duration(seconds: 60))) {
+      return;
+    }
+    _loadingRoadRoute = true;
+    _roadRouteAt = DateTime.now();
+    try {
+      final data = await Get.find<OrderRepository>().orderRoute(
+        orderId: orderId,
+        language: apiLanguageCode(),
+      );
+      final route = data['route'];
+      final encoded = route is Map ? '${route['encoded_polyline'] ?? ''}' : '';
+      final points = decodePolyline(encoded);
+      if (!mounted || points.length < 2) return;
+      roadRoute = points;
+      final current = tracking;
+      if (current != null) onTrackingUpdated(current);
+    } catch (_) {
+      // Keep the drawn line.
+    } finally {
+      _loadingRoadRoute = false;
+    }
+  }
+
   void startTracking(int? orderId) {
     if (orderId == null || orderId < 1) {
       setState(() => trackingError = 'core_live_tracking_unavailable'.tr);
@@ -221,6 +290,7 @@ mixin OrderTrackingMixin<T extends StatefulWidget> on State<T> {
         trackingError = null;
       });
       onTrackingUpdated(next);
+      if (!next.isFinished) _loadRoadRoute(orderId);
     } on ApiException catch (error) {
       if (!mounted) return;
       // Keep showing the last good data; only report when there is none.

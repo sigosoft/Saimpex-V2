@@ -8,6 +8,7 @@ import '../utils/toast_helper.dart';
 import '../views/booking_cancelled_success_screen.dart';
 
 import '../utils/app_fonts.dart';
+
 /// [bookingId] is the booking code shown to the customer; [apiOrderId] is
 /// the numeric id service/cancel needs. The success screen only opens once
 /// the server confirms the cancellation.
@@ -259,7 +260,15 @@ void showCancelBookingBottomSheet(
                                         );
                                         if (!context.mounted) return;
                                         setModalState(() => cancelling = false);
-                                        if (!cancelled) return;
+                                        if (!cancelled) {
+                                          // Refused (e.g. the provider already
+                                          // rejected it): close the sheet so
+                                          // the reason is seen, and refresh
+                                          // the stale card (HS-20).
+                                          Navigator.pop(context);
+                                          onCancelled?.call();
+                                          return;
+                                        }
                                         Navigator.pop(context);
                                         onCancelled?.call();
                                         Get.to(
@@ -284,14 +293,25 @@ void showCancelBookingBottomSheet(
                                           ),
                                         ),
                                         alignment: Alignment.center,
-                                        child: Text(
-                                          'core_cancel_booking_title'.tr,
-                                          style: AppFonts.outfit(
-                                            color: Colors.white,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
+                                        // Spinner while the cancel request runs.
+                                        child: cancelling
+                                            ? const SizedBox(
+                                                width: 22,
+                                                height: 22,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2.4,
+                                                      color: Colors.white,
+                                                    ),
+                                              )
+                                            : Text(
+                                                'core_cancel_booking_title'.tr,
+                                                style: AppFonts.outfit(
+                                                  color: Colors.white,
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
                                       ),
                                     );
                                   },
