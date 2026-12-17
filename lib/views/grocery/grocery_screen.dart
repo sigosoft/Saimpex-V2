@@ -7,6 +7,7 @@ import '../../core/network/dio_client.dart';
 import '../../core/storage/session_store.dart';
 import '../../models/grocery_repository.dart';
 import '../../utils/api_language.dart';
+import '../../utils/reorder.dart';
 import '../../utils/toast_helper.dart';
 import 'grocery_stores_screen.dart';
 import 'grocery_details_screen.dart';
@@ -16,6 +17,7 @@ import '../widgets/search_camera_button.dart';
 import '../select_location_screen.dart';
 
 import '../../utils/app_fonts.dart';
+
 class GroceryScreen extends StatefulWidget {
   const GroceryScreen({super.key});
 
@@ -558,7 +560,8 @@ class _GroceryScreenState extends State<GroceryScreen> {
         ],
       ),
       child: SizedBox(
-        height: 86,
+        // Tall enough for a two-line label ("Fruits & Vegetables").
+        height: 100,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
@@ -655,9 +658,12 @@ class _GroceryScreenState extends State<GroceryScreen> {
                                 ? 'st_all'.tr
                                 : (sub['label'] ?? '').toString(),
                             textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.visible,
+                            // Two lines so a name like "Fruits & Vegetables" is
+                            // shown in full instead of being cut at "Fruits &".
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: AppFonts.outfit(
+                              height: 1.15,
                               color: isSelected
                                   ? const Color(0xFFFF5216)
                                   : const Color(0xFF3A312C),
@@ -880,7 +886,7 @@ class _GroceryScreenState extends State<GroceryScreen> {
                             return GestureDetector(
                               onTap: () => homeController.toggleLike(
                                 (store['id'] ?? '').toString(),
-                                store,
+                                {...store, 'vertical': 'grocery'},
                               ),
                               child: Container(
                                 padding: const EdgeInsets.all(5),
@@ -1164,11 +1170,15 @@ class _GroceryScreenState extends State<GroceryScreen> {
                               size: 9,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              dateText,
-                              style: AppFonts.outfit(
-                                color: const Color(0xFF7A6A60),
-                                fontSize: 9,
+                            Flexible(
+                              child: Text(
+                                dateText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppFonts.outfit(
+                                  color: const Color(0xFF7A6A60),
+                                  fontSize: 9,
+                                ),
                               ),
                             ),
                           ],
@@ -1193,7 +1203,24 @@ class _GroceryScreenState extends State<GroceryScreen> {
                     ),
                     const SizedBox(height: 6),
                     GestureDetector(
-                      onTap: () => showAppToast('svc_coming_soon'.tr),
+                      onTap: () {
+                        final raw = order['raw'] is Map
+                            ? order['raw'] as Map
+                            : const {};
+                        int idOf(dynamic v) => int.tryParse('${v ?? ''}') ?? 0;
+                        reorderOrder(
+                          context,
+                          orderId: idOf(
+                            raw['reorder_order_id'] ??
+                                raw['order_id'] ??
+                                order['id'],
+                          ),
+                          // This screen only lists grocery orders.
+                          orderType: idOf(raw['order_type'] ?? 2),
+                          vendorId: idOf(raw['vendor_id']),
+                          vendorName: nameText,
+                        );
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -1419,7 +1446,7 @@ class _GroceryScreenState extends State<GroceryScreen> {
                             return GestureDetector(
                               onTap: () => homeController.toggleLike(
                                 (store['id'] ?? '').toString(),
-                                store,
+                                {...store, 'vertical': 'grocery'},
                               ),
                               child: Container(
                                 padding: const EdgeInsets.all(5),

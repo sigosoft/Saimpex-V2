@@ -4,11 +4,26 @@ import 'package:get/get.dart' show Trans;
 /// French, "260 أوقية" in Arabic (translation key `mru`).
 String mruAmount(Object? amount) => 'mru'.trParams({'amount': '$amount'});
 
+/// An amount as the server sent it, never rounded: whole amounts have no
+/// decimals ("207"), others show two ("207.05").
+String moneyText(num value) => value == value.roundToDouble()
+    ? '${value.toInt()}'
+    : value.toStringAsFixed(2);
+
+/// [mruAmount] of [value] with its decimals kept ("207.05 MRU").
+String mruMoney(num value) => mruAmount(moneyText(value));
+
 /// The currency name alone in the app language ("MRU" / "أوقية").
 String mruUnit() => mruAmount('').trim();
 
-final _codeAfter = RegExp(r'^\s*([-+]?[\d.,]+)\s*MRU\s*$', caseSensitive: false);
-final _codeBefore = RegExp(r'^\s*MRU\s*([-+]?[\d.,]+)\s*$', caseSensitive: false);
+final _codeAfter = RegExp(
+  r'^\s*([-+]?[\d.,]+)\s*MRU\s*$',
+  caseSensitive: false,
+);
+final _codeBefore = RegExp(
+  r'^\s*MRU\s*([-+]?[\d.,]+)\s*$',
+  caseSensitive: false,
+);
 final _code = RegExp(r'\bMRU\b', caseSensitive: false);
 
 /// A price text the server sent ("260 MRU", "MRU 260") in the app language.
