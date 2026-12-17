@@ -839,7 +839,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
   // Horizontal Store Card
   Widget _buildHorizontalStoreCard(Map<String, dynamic> store) {
     final isClosed = store['isClosed'] == true;
-    final opensAt = (store['opensAt'] ?? '10 AM').toString();
+    final opensAt = (store['opensAt'] ?? '').toString();
 
     return GestureDetector(
       onTap: () {
@@ -1102,16 +1102,18 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 4,
-                      height: 4,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
+                if (opensAt.trim().isNotEmpty) const SizedBox(height: 2),
+                if (opensAt.trim().isNotEmpty)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 4,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -1124,9 +1126,8 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                         fontSize: 8,
                         fontWeight: FontWeight.w500,
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
           ),
