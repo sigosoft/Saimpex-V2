@@ -26,7 +26,6 @@ import '../select_location_screen.dart';
 import '../../utils/app_fonts.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../utils/wallet_chip.dart';
-import '../../utils/store_labels.dart';
 
 class PharmacyScreen extends StatefulWidget {
   const PharmacyScreen({super.key});

@@ -6,7 +6,6 @@ import '../core/network/api_exception.dart';
 import '../core/network/api_message.dart';
 import '../core/network/dio_client.dart';
 import '../utils/currency.dart';
-import 'order_repository.dart';
 
 /// Courier vertical: delivery quote and booking.
 class CourierRepository {
@@ -88,7 +87,6 @@ class CourierRepository {
       () => _client.dio.post(
         ApiConstants.courierCreate,
         data: {
-          if (scheduledFor != null) 'scheduled_for': scheduledFor,
           'package_size': packageSize,
           'package_description': packageDescription,
           'is_express': isExpress,

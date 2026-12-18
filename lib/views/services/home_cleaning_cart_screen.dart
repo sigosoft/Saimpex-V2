@@ -801,7 +801,6 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
   }
 
   Widget _spaceRow(Map<String, dynamic> space) {
-    final label = space['label'] as String? ?? '';
     final rate = (space['rate'] as int?) ?? 0;
     final qty = (space['qty'] as int?) ?? 0;
     final total = rate * qty;

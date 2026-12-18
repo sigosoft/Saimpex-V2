@@ -354,11 +354,11 @@ class _CarWashChooseSlotSheetState extends State<CarWashChooseSlotSheet>
   Widget _timeChip(int index) {
     final available = slots[index].available;
     final selected = _selectedSlotIndex == index;
-    // A slot that has already started in Mauritania time can't be booked.
-    final passed = serviceSlotPassed(
-      _dates[_selectedDateIndex],
-      slots[index].label,
-    );
+    // A full slot, or one that has already started in Mauritania time, can't
+    // be booked.
+    final passed =
+        !available ||
+        serviceSlotPassed(_dates[_selectedDateIndex], slots[index].label);
     return Opacity(
       opacity: passed ? 0.4 : 1,
       child: GestureDetector(

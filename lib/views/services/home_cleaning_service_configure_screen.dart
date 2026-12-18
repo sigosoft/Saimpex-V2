@@ -7,8 +7,6 @@ import 'home_cleaning_cart_screen.dart';
 import 'home_cleaning_choose_slot_sheet.dart';
 import '../../widgets/app_back_button.dart';
 
-import '../../controllers/service_booking_draft.dart';
-import '../../utils/api_language.dart';
 import '../../utils/app_fonts.dart';
 import 'service_booking_submit.dart';
 
@@ -157,12 +155,6 @@ class _HomeCleaningServiceConfigureScreenState
   int get _baseDurationMin =>
       _parseDurationMinutes(widget.service['duration'] ?? '');
 
-  int _sum(List<Map<String, Object>> rows, Map<String, int> qty) =>
-      rows.fold<int>(
-        0,
-        (sum, row) => sum + (row['rate'] as int) * (qty[row['key']] ?? 0),
-      );
-
   static int _linesTotal(
     List<Map<String, Object>> rows,
     Map<String, int> counts,
@@ -187,21 +179,6 @@ class _HomeCleaningServiceConfigureScreenState
   }
 
   int get _totalDurationMin => _baseDurationMin;
-
-  /// Rows the cart sends to service/quote and service/book.
-  List<Map<String, dynamic>> _selectedRows(
-    List<Map<String, Object>> rows,
-    Map<String, int> qty,
-  ) => [
-    for (final row in rows)
-      if ((qty[row['key']] ?? 0) > 0)
-        {
-          'label': row['label'],
-          'display': row['display'],
-          'rate': row['rate'],
-          'qty': qty[row['key']],
-        },
-  ];
 
   String get _heroImage {
     final image = widget.service['image'];

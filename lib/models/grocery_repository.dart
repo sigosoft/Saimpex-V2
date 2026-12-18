@@ -456,8 +456,9 @@ class GroceryRepository {
       'name': title,
       'title': title,
       'category': category,
-      // Next opening of a closed store (#185).
-      'opensAt': isClosed ? opensAtLabel(raw['opens_at']) : '',
+      // Grocery lists never report "closed", only busy (see above), so there
+      // is no next-opening time to show.
+      'opensAt': '',
       'rating': _ratingText(raw['rating']),
       'time': time,
       'dist': dist,

@@ -23,7 +23,6 @@ import '../../utils/toast_helper.dart';
 import '../../utils/app_fonts.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../utils/wallet_chip.dart';
-import '../../utils/store_labels.dart';
 
 class WaterScreen extends StatefulWidget {
   const WaterScreen({super.key});
