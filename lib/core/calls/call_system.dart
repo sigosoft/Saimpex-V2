@@ -163,6 +163,30 @@ class CallSystem {
     }
   }
 
+  /// Android: Telecom owns the audio route of the call, so the speaker is
+  /// switched through it. False when the call is not in Telecom (or on iOS):
+  /// then the caller switches the speaker in Agora.
+  static Future<bool> setSpeaker(String uuid, bool on) async {
+    if (!Platform.isAndroid || uuid.isEmpty) return false;
+    try {
+      return await FlutterCallkitIncoming.setAudioRoute(uuid, speaker: on);
+    } catch (error) {
+      debugPrint('Speaker not switched by Telecom: $error');
+      return false;
+    }
+  }
+
+  /// Android: whether Telecom has the call on the loudspeaker; null when the
+  /// call is not in Telecom.
+  static Future<bool?> speakerOn(String uuid) async {
+    if (!Platform.isAndroid || uuid.isEmpty) return null;
+    try {
+      return await FlutterCallkitIncoming.isSpeakerOn(uuid);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> connected(String uuid) async {
     if (uuid.isEmpty) return;
     try {

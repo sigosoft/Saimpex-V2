@@ -276,7 +276,7 @@ class FoodRepository {
           item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       'orderId': orderId,
       'numericOrderId': _asInt(item['order_id'] ?? item['id']),
-      'totalText': totalValue <= 0 ? '' : mruAmount(totalValue.round()),
+      'totalText': totalValue <= 0 ? '' : mruMoney(totalValue),
       'itemsCount': item['items_count'] != null
           ? _asInt(item['items_count'])
           : (items is List ? items.length : 0),

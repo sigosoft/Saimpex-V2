@@ -466,6 +466,8 @@ class HomeScreen extends StatelessWidget {
         itemCount: categories.length,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
+        // No status-bar inset above an embedded grid.
+        padding: EdgeInsets.zero,
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 4,
           crossAxisSpacing: 12,
@@ -1751,12 +1753,19 @@ class HomeScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                textOf('itemsCount'),
-                style: AppFonts.outfit(
-                  color: const Color(0xFF7A6A60),
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  [
+                    textOf('itemsCount'),
+                    textOf('orderCode'),
+                  ].where((part) => part.isNotEmpty).join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF7A6A60),
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               // Only delivered / cancelled orders can be reordered (can_reorder).

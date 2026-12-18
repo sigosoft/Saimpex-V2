@@ -927,6 +927,21 @@ From `SAIMPEX-V2-customer-app-test-report.md` (main 703f82e). Backend c8f8e30 (l
   - **CA-44 chat bubbles on one side:** not a bug. The Eau Pure Arafat conversation (id 100) has 3 messages, all `sender_type: customer`; the store never replied, so every bubble is the customer's.
   - **CA-17 "Specify quantity here":** it is in the original design conversion of the cart (first commit, "Customize your quantity here"), so it comes from Figma. Left for a design decision.
   - **CA-45 French bottom bar:** needs shorter French labels from the design team ("Réservations", "Commandes"); not changed here.
+  - Backend #177 / #178 not done yet (checked 6 Nov), so CA-10, 14, 21, 22 (AR/FR name), 25, 27 (recent orders) still wait.
+
+### Image search and AI assistant: phone test fixes (`feature/image-search-chatbot-ux`, 11 Nov) ✅ app side; 🔴 backend side open
+Phone: Samsung Galaxy M11 (SM-M115F, Android 12, 360 dp wide), release and debug builds, dev, test customer 95200021.
+
+- **Both features are blocked by the server on dev, not by the app:**
+  - Image search: `POST customer/image-recognition/analyze` → 500 "Image analysis failed". The server calls **OpenAI** vision (`provider: openai`) and that account has no credits (`insufficient_quota`). The decision above says **Google Vision**; Praveen to confirm which. The 500 body also carries the raw provider error text.
+  - AI assistant: `POST customer/chatbot/message` → 503 "The assistant is not configured yet." (no Anthropic key / `chatbot_enabled` off in Admin → Integrations on dev). `GET chatbot/conversations` → 200.
+- **Fixed in the app:**
+  - Assistant head: one tap opens the assistant. It shrinks after 5 s idle, and a tap on the shrunk head used to only grow it back, so the first tap looked dead. Taps while it is opening are ignored.
+  - Assistant chat follows the chat language picked on the welcome sheet, not only the app language: input hint, "Listening…", history sheet, mic messages and server errors (the API message is picked in the chat language). The chat body, chips and input are right to left for Arabic even in an English/French app (the greeting's "!" and "SAIMPEX." were on the wrong side).
+  - Photo search: no keyboard over the results; the searched photo is shown at the top with a camera button; when the photo can't be read (or nothing matches) the screen says so with the server's reason and a "Try another photo" button, instead of a 2-second toast and "Type what you are looking for". New strings `search_photo_*` in EN/FR/AR. Typing a search replaces the photo search.
+  - Services: the category grid width was negative on the first frame after launch (screen width 0), which gave the debug red screen (`BoxConstraints has a negative minimum width`, then `_dependents.isEmpty`). Clamped to ≥ 0. This is likely the "debug-only red screen" noted on 6 Nov.
+- Analyzer clean, 39 tests pass.
+
   - Backend #177 / #178 not done yet (checked 6 Nov), so CA-10, 14, 21, 25, 27 (recent orders) still wait. CA-22 store AR/FR name is done: backend `c8f8e30` sends `vendor.name_ar` / `name_fr` on the rating form and the app already reads them.
 - **Phone check, 6 Nov late (release build, V2239, 95200021, French):** CA-08 food prices "260 MRU" ✅; CA-27 "15-Min Delivery" lists stores ✅; CA-28 no Smart Bundles block ✅; CA-29 one car on the Lavage auto card ✅; CA-40 wallet history "Payment for order ORD-001539" / "Refund…" ✅; CA-41 favourites card "Restauration" ✅; CA-47 one tap on Français switches ✅. CA-26 not seen (the opened grocery item has no variants). Stopped there: the phone was needed for other work.
 - **Found on the phone and fixed (same branch):**
@@ -936,6 +951,14 @@ From `SAIMPEX-V2-customer-app-test-report.md` (main 703f82e). Backend c8f8e30 (l
   - **Water orders:** delivered orders no longer offer "Track order" (same as food and grocery); the list shows "ORD-001521", not "#ORD-001521".
   - Not checked on the phone yet (built and installed; the phone was taken before the Orders tab opened).
 - **Noticed, not changed:** the same store shows different distances on Home (2.1 Km), Favourites (1.2 km) and the store page (1.7 km), and "Km" vs "km". The distances come from different endpoints; worth one backend rule. Food orders in "Ready" still show Cancel (existing rule, not checked against the scope).
+
+### Figma pass: module home screens (`feature/figma-module-polish`, 11 Nov) ✅
+Compared the first screen of every module with Figma (`ZCYkkdqmKm6Hn5Hcm12Mxg`) on a Samsung M11 (dev, release build). Fixed:
+- **Express "Shop by category"** was eight made-up product categories (Fruits & Veg, Snacks…, two Unsplash pictures) that did nothing on tap. It is now the Figma row: "All" first, then the store types from `customer/expressHome` `categories` (names in EN/FR/AR from the API, switched-off verticals left out). A tile filters 15-Min Delivery, Trending and Nearby; a type with no express stores shows "No fast delivery stores available". The dead "See All" next to it is gone (not in Figma).
+- **Empty band above embedded grids:** a `GridView` with no padding adds the status-bar height above itself. It showed as a gap under Home's categories, Account "Quick Actions", Pharmacy/Local Store categories, grocery and pharmacy store items, water supplier items, home-cleaning options and water subscriptions. Those nine grids now have `padding: EdgeInsets.zero` (`top: 10` for the pharmacy items).
+- **Pharmacy store header** lost the delivery time and discount the list card had: the store response sends them empty for some pharmacies and overwrote the card. Empty API fields no longer replace card values.
+- Checked, no change: grocery item ratings show only when the API has one (dev items have 0), as decided earlier.
+- Open, needs a decision: Grocery "SAIMPEX AI · Predictive" cards (Figma, no API); Local Store search has QR + filter where Figma has camera + mic; bottom bar 7 vs 5 items (PR #38).
 
 ### Phone-time order steps and laundry windows (11 Nov) ✅ in code
 Uses two backend fields from the 7 Nov changelog.
@@ -1053,55 +1076,12 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - Published to Shorebird 3 Dec, 09:38 (release id 1037058, android active). Not yet uploaded to Play.
 - **Patch tested end to end (3 Dec):** patch 1 (Profile version line "V2.0.0 · patch test") published to the **staging** track only, installed on the vivo with `shorebird preview --release-version=2.0.0+14 --track=staging --ks=<V1 keystore> --ks-key-alias=myflutterkey --ks-pass=file:… --ks-key-pass=file:…` (without `--ks` the APK is unsigned and Android refuses it). The app downloaded patch 1 (219 KB) on the first start and ran it on the next start; the line changed with no reinstall. Stable has no patch; the test text is not in the code. Note: `shorebird patch` takes the Flutter version from the release, it has no `--flutter-version` option.
 
-### Water subscription screens reachable and on API data (10 Dec) (`feature/water-subscription-screens`)
-Reported as "water subscription screens are missing". The screens existed (Figma "Water" intro, Find Supplier, Subscription, Subscription Cart, Success, My Subscriptions) but were hard to reach and partly on fixed data. Only one dev supplier has plans: **Eau Pure Arafat (vendor 67)**, plans #1 weekly and #2 monthly for Mineral Water 0.5 L (product 12). Every other supplier returns `water/plans` = [], so Subscribe never shows there (W-05 rule: Subscribe only where a plan exists).
-- **Find Supplier** (`WaterNearbySuppliersScreen`, only opened from the subscription intro) lists only suppliers with an active plan (`WaterRepository.planProductIds`), with "No nearby supplier offers subscriptions yet." when none does. It listed every supplier, most of which lead nowhere.
-- **Subscription screen:** types and delivery slots come from the plan (`subscription_types`, `delivery_slots`; the fixed list had "12–2 PM" the supplier doesn't serve and no "6–8 PM"). The chosen slot is sent as the supplier wrote it, and nothing is sent when none is picked (it sent a made-up "8:00 - 10:00 AM"). The screen opens on the first type that has a plan (it opened on Daily and said "no daily plan").
-- **My Subscriptions:**
-  - Dates read "Today / Tomorrow / 06 Nov 2026" (`readableDay`); they were raw API text.
-  - The badge follows the state, translated: Active, Paused, Cancelled, Expired, Payment pending. It showed the API's English "New".
-  - A subscription past `ends_at` shows as Expired under Inactive, with "Renew Plan".
-  - Renew and Subscribe again open that product's subscription screen.
-- **API used:** `water/plans`, `water/subscribe` (plan_id, quantity, start/end date, delivery_slot, address, coordinates, payment_type), `water/subscriptions`, pause / resume / cancel. The subscription cart charges what the API charges: plan price × quantity.
-- **Checked on the phone** (Samsung M11, release, dev, 95200021, 10 Dec):
-  - Water home → Explore Plans → intro matches Figma.
-  - Find Supplier lists only Eau Pure Arafat.
-  - Mineral Water 0.5 L shows Subscribe.
-  - The Subscription screen opens on Weekly with the supplier's six slots, including 6–8 PM.
-  - The cart shows 110 MRU (plan price × 1), wallet.
-  - My Subscriptions (new build): the two 5 Nov subscriptions (ended 6 Dec) moved from Active to Inactive with "Started On 06 Nov 2026 · Ended On 06 Dec 2026" and "Renew Plan". The badge then still read "New" (the inactive card passed the API label); fixed after, not re-checked on the phone.
-  - **Rechecked 11 Dec** (new build, English, French and Arabic):
-    - The Expired badge, Started/Ended On dates and Renew Plan show correctly.
-    - Renew Plan opens that product's subscription screen.
-    - A subscription still waiting for the supplier (Aqua Ksar) shows "Awaiting confirmation" with only Cancel.
-    - Fixed during this check, all in Arabic:
-      - The dates read "06 ديسمبر2026".
-      - "Weekly" and "Monthly" stayed English.
-      - The slot read "(AM 10 - 8".
-      - A paused subscription past its end date stayed Paused.
-    - The phone is set back to English.
-  - Stopped before Pay: a test subscription would spend the account's dev wallet. Success after payment not seen.
-- **Backend / data gaps** (issue praveensigo/saimpex-backend-new#318):
-  1. `next_delivery_at` is never moved forward: subscriptions from 5 Nov still say 6 Nov.
-  2. The status never becomes `expired` after `ends_at`; the app derives it.
-  3. Figma's cart lines "Subscription Savings", "Estimated Delivery Fee" and "Tax" have no API fields (subscribe charges plan price × quantity). Not shown.
-  4. A `pending_payment` (online) subscription has no endpoint to retry the payment (`payment_url` only comes back from `water/subscribe`).
-  5. Data: only vendor 67 has plans on dev; other suppliers need plans in Admin (shared dev data: ask before creating). The Admin plan form had no Product field (Nov note); check it now sets `product_id`.
-- **Unrelated, found on `main`:**
-  - `test/test_report_4nov_test.dart` calls the removed `SelectLocationController.isInServiceCountry`.
-  - `test/iso_time_test.dart` fails twice since the switch to Mauritania time.
-  - Release builds on this 8 GB machine need a lower Gradle heap: `-Xmx8G` in `android/gradle.properties` crashed the daemon. Built locally with `-Xmx3G`, not committed.
-- **Backend follow-up (11 Dec):** backend PR praveensigo/saimpex-backend-new#320 (not merged or deployed yet) fixes #318 points 1, 2 and 4:
-  - The delivery job stops at the end date.
-  - The customer API returns `expired`.
-  - New `POST water/subscription/pay` to retry an online payment.
-  - Pause, resume and cancel check the current status.
-
-  `new` means the supplier hasn't accepted yet, which is why the next delivery date never moved (not a bug). The app now:
-  - labels `new` "Awaiting confirmation" (amber), in EN/FR/AR;
-  - shows only Cancel on it (the API refuses to pause it);
-  - keeps `pending_payment` under Active with Cancel.
-
-  Still to do once #320 is on dev:
-  - a "Pay now" button on `pending_payment` that calls `water/subscription/pay` and opens `payment_url`, like checkout;
-  - the app can drop its own expiry check, though keeping it is harmless.
+### HS-04, the rest: pre-orders and remaining times (4 Dec) (`fix/mauritania-time`, [PR #73](https://github.com/sigosoft/Saimpex-V2/pull/73))
+- **Builds on Sharvin's HS-04 commits** (c4a37a5: booking detail, windows, chat; 6a6b415: slot pickers).
+- **Pre-order fix:** a phone on India time sent "8-10 AM" as `08:00+05:30`, i.e. 02:30 in Nouakchott. The window and slots are now Mauritania time, and `scheduled_for` is sent with `+00:00` (`OrderRepository.scheduledForValue`).
+- **Also on Mauritania time:**
+  - messages list, AI chat, wallet, pay later;
+  - pre-order banner, prescription expiry and "submitted at";
+  - "today" for gas, water subscription and the laundry estimate.
+- **Helper:** `lib/utils/mauritania_time.dart` (`toMauritaniaTime`, `parseMauritaniaTime`, `mauritaniaNow`, `mauritaniaToday`). Its `mauritaniaNow` has the same fields as the one in `service_booking_submit.dart`; a file importing both must use only one.
+- **Checks:** `flutter analyze --no-pub` shows the same 5 issues as `main`. `test/mauritania_time_test.dart` has 3 tests, all passing. Not yet checked on a phone.

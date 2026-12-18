@@ -918,7 +918,9 @@ class GroceryRepository {
           item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       'orderId': orderId,
       'numericOrderId': _asInt(item['order_id'] ?? item['id']),
-      'totalText': total == null ? '' : mruAmount(total),
+      'totalText': num.tryParse('${total ?? ''}') == null
+          ? ''
+          : mruMoney(num.parse('$total')),
       'itemsCount': item['items_count'] != null
           ? _asInt(item['items_count'])
           : products.length,

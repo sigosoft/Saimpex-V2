@@ -587,7 +587,7 @@ class _WaterSupplierDetailsScreenState
                                     crossAxisCount: 2,
                                     crossAxisSpacing: 14,
                                     mainAxisSpacing: 16,
-                                    childAspectRatio: 0.68,
+                                    childAspectRatio: 0.64,
                                   ),
                               itemBuilder: (context, index) {
                                 final item = _visibleProducts[index];
@@ -987,7 +987,9 @@ class _WaterSupplierDetailsScreenState
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                     ),
-                    maxLines: 1,
+                    // Two lines so the pack size, e.g. "(Pack of 12)", is not cut
+                    // off: without it 0.5 L at 110 MRU looks dearer than 1.5 L at 90.
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 3),

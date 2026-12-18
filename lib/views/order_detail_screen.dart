@@ -1,8 +1,15 @@
+import '../utils/currency.dart';
 import '../widgets/help_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
+import 'package:url_launcher/url_launcher.dart';
+import '../core/network/api_exception.dart';
+import '../models/order_repository.dart';
+import '../utils/toast_helper.dart';
 import '../core/network/api_constants.dart';
+import '../models/order_tracking.dart';
 import 'track_order_screen.dart';
 import '../widgets/app_back_button.dart';
 import '../widgets/cancel_order_bottom_sheet.dart';
@@ -167,7 +174,8 @@ class OrderDetailScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 20),
+                          // Tighter under the title for the plain pickup status.
+                          SizedBox(height: isSelfPickup ? 8 : 20),
 
                           // A cancelled order says so instead of showing
                           // its steps stuck at "placed".
@@ -186,6 +194,8 @@ class OrderDetailScreen extends StatelessWidget {
                                 CancelReasonLoader(orderId: apiOrderId),
                               ],
                             )
+                          else if (isSelfPickup)
+                            _pickupStatus(status)
                           else
                             // Custom Stepper Progress Row
                             Stack(
@@ -286,15 +296,9 @@ class OrderDetailScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(
-                                    _apiText(
-                                      'location',
-                                      'Salam Supermarket, Near Nouakchott, Mauritania',
-                                    ),
-                                    style: AppFonts.outfit(
-                                      color: const Color(0xFF8C7D73),
-                                      fontSize: 11,
-                                    ),
+                                  _PickupAddress(
+                                    orderId: apiOrderId,
+                                    fallback: _apiText('location', ''),
                                   ),
                                 ],
                               ),
@@ -551,6 +555,7 @@ class OrderDetailScreen extends StatelessWidget {
                                   () => TrackOrderScreen(
                                     orderId: orderId,
                                     apiOrderId: apiOrderId,
+                                    isSelfPickup: isSelfPickup,
                                   ),
                                 );
                               },
@@ -648,7 +653,46 @@ class OrderDetailScreen extends StatelessWidget {
 
   static String _money(dynamic value) {
     final number = double.tryParse('${value ?? ''}') ?? 0;
-    return 'mru'.trParams({'amount': '${number.round()}'});
+    return mruMoney(number);
+  }
+
+  /// A self-pickup order shows what the store is doing and when to collect it,
+  /// not a delivery-style tracker.
+  Widget _pickupStatus(int? status) {
+    final text = orderStatusLabel(
+      status,
+      _apiText('status_label', ''),
+      selfPickup: true,
+    );
+    final ready = status != null && status >= 4 && status < 9;
+    final message = status == null || status >= 9
+        ? ''
+        : (ready
+              ? 'core_tracking_pickup_ready_msg'.tr
+              : 'core_tracking_pickup_wait_msg'.tr);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          text,
+          style: AppFonts.outfit(
+            color: const Color(0xFFFF5216),
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        if (message.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            message,
+            style: AppFonts.outfit(
+              color: const Color(0xFF8C7D73),
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   /// 0 placed, 1 preparing, 2 on the way (or ready for pickup), 3 delivered.
@@ -938,6 +982,106 @@ class OrderDetailScreen extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The store's address for a self-pickup order, with a "Get directions"
+/// button. The order details carry no store address, so it comes from
+/// customer/trackOrder; until then (or if it fails) only the name above shows.
+class _PickupAddress extends StatefulWidget {
+  const _PickupAddress({required this.orderId, required this.fallback});
+
+  final int? orderId;
+  final String fallback;
+
+  @override
+  State<_PickupAddress> createState() => _PickupAddressState();
+}
+
+class _PickupAddressState extends State<_PickupAddress> {
+  String _address = '';
+  LatLng? _point;
+
+  @override
+  void initState() {
+    super.initState();
+    _address = widget.fallback;
+    _load();
+  }
+
+  Future<void> _load() async {
+    final id = widget.orderId;
+    if (id == null || !Get.isRegistered<OrderRepository>()) return;
+    try {
+      final data = await Get.find<OrderRepository>().trackOrder(
+        orderId: id,
+        language: apiLanguageCode(),
+      );
+      final tracking = OrderTracking.fromJson(data);
+      if (!mounted) return;
+      setState(() {
+        if (tracking.vendorAddress.isNotEmpty) {
+          _address = tracking.vendorAddress;
+        }
+        _point = tracking.storeLocation;
+      });
+    } on ApiException catch (_) {
+      // Keep what the order details sent.
+    }
+  }
+
+  Future<void> _directions() async {
+    final point = _point;
+    if (point == null) return;
+    final uri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&destination='
+      '${point.latitude},${point.longitude}',
+    );
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      showAppToast('orders_directions_failed'.tr);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_address.isNotEmpty)
+          Text(
+            _address,
+            style: AppFonts.outfit(
+              color: const Color(0xFF8C7D73),
+              fontSize: 11,
+            ),
+          ),
+        if (_point != null) ...[
+          const SizedBox(height: 8),
+          GestureDetector(
+            onTap: _directions,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.directions_outlined,
+                  color: Color(0xFFFF5216),
+                  size: 16,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'orders_get_directions'.tr,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFFFF5216),
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

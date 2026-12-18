@@ -122,8 +122,10 @@ class CartRepository {
     int quantity = 1,
     List<int> optionIds = const [],
     List<int> extraIds = const [],
+    String? itemNote,
   }) async {
     final count = quantity < 1 ? 1 : quantity;
+    final note = itemNote?.trim() ?? '';
     final envelope = await _send(
       () => _client.dio.post(
         ApiConstants.catalogCartAdd,
@@ -135,6 +137,9 @@ class CartRepository {
             'option_ids[]': optionIds.map((id) => '$id').toList(),
           if (extraIds.isNotEmpty)
             'extra_ids[]': extraIds.map((id) => '$id').toList(),
+          // The customer's note for this dish (backend #192, max 500).
+          if (note.isNotEmpty)
+            'item_note': note.length > 500 ? note.substring(0, 500) : note,
         }),
       ),
       language,
@@ -236,6 +241,14 @@ class CartRepository {
       final variant = map['variant_name']?.toString().trim() ?? '';
       lines.add({
         'cartItemId': _asInt(map['cart_item_id']),
+        // Which menu item and portion the line is: the menu card matches on
+        // these to show its quantity stepper.
+        'menuId': _asInt(map['menu_id']),
+        'variantId': _asInt(map['variant_id']),
+        // A line with add-ons or extras can't be bumped with a bare +.
+        'customised':
+            (map['options'] is List && (map['options'] as List).isNotEmpty) ||
+            (map['extras'] is List && (map['extras'] as List).isNotEmpty),
         'name': name.isEmpty ? 'Item' : name,
         'portion': variant == 'null' ? '' : variant,
         'addOns': _catalogAddOnNames(map['options']),

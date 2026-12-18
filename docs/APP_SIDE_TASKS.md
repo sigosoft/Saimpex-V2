@@ -25,6 +25,14 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | Product photo cut off in the item sheet (grocery, pharmacy) | PR #144: the sheet shows the whole photo instead of a crop. Passed on the phone 10 Dec (COCA COLA 33CL, SAIMPEX ZOUERATT). Store item cards keep the photo filling the card, by the owner's choice (whole-photo cards tried in PR #146, then reverted). |
 | Product image search with Claude | Built (backend proxies Claude; every camera icon uses it). Phone-tested on every screen 5 Dec. Closed in Asana 10 Dec. |
 | HS-14 Test service providers visible | 10 Dec: blocked Test Laundry, Test Car Wash, Test Home Cleaning, Home service1 in dev Admin; laundry list checked on the phone. Closed in Asana. |
+| 10 Voice notes in the support chat | Both directions pass on dev (customer ↔ admin, played on the phone and in admin). Admin mic icon fixed (admin PR #98, deployed 11 Dec). Closed in Asana. |
+| BUG-062 Express tile listed a test store | 11 Dec: blocked pharmacy "test" (id 35) in dev Admin; Express screen checked on the phone, no test store. Closed in Asana. |
+| BUG-079 Restaurant page header showed a grey placeholder | App bug, not data: customer/restaurant/details sends no image, so the header got an empty string and never fell back to the card's photo. Fixed in restaurant_details_screen.dart; phone-checked 11 Dec (Le Méchoui du Ksar shows its cover). Closed in Asana. |
+| BUG-099 Water: 0.5 L dearer than 1.5 L | Prices were right (0.5 L x 12 = 6 L for 110 MRU, 1.5 L x 6 = 9 L for 90 MRU); the supplier page cut the name before the pack size. Names now wrap to two lines (cards slightly taller). Phone-checked 11 Dec. Closed in Asana. |
+| CAD 017 Water description said 19L on a 10L product | The text was the app's old built-in description, no longer used; the sheet shows only the product's own data. The 10L product no longer exists on dev. Phone-checked 11 Dec. Closed in Asana. |
+| R2-BUG-063 Water: recurring / subscription order | Dev now has plans: SUBSCRIBE shows on 19 L Jug with Bottle (Source Tevragh Zeina) and opens the Subscription screen with the weekly plan. Phone-checked 11 Dec (no subscription placed). Closed in Asana. |
+| R2-BUG-039 Bookings: booking ID consistency | Admin bookings lists showed only the numeric id; admin PR #99 shows the order code first (id underneath) and the all-services search finds by code. Checked on dev-admin 11 Dec. Closed in Asana. |
+| R2-BUG-030 Local store / grocery category filter | Tiles come from the server and filter. Dev data changed so it shows: Test Local Store now sells only Phones & Accessories (items 28-32 blocked in Admin). Phone-checked 11 Dec: Phones shows 4 stores, Stationery 3. Closed in Asana. |
 
 ## Not completed
 
@@ -32,14 +40,12 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 
 | # / Task | Done so far | What is left |
 |---|---|---|
-| 10 Voice notes in the support chat | Customer side passed on the phone. Admin code is on both admin `main` and `fix/admin-launch-gaps` (admin PRs #93, #94; checked 10 Dec, locale files valid). | Dev admin site still serves the 2 Nov build: redeploy must actually rebuild `/var/www/saimpex-admin-dev/dist` (Kiran/Praveen), then test admin record/send/play. |
 | 5 Optional delivery code | Delivery PIN card checked in FR and AR (ORD-001745). | Switch off, lockout and legacy orders: needs Admin to turn the PIN off. |
 | 8 Calling rules (in-app Agora calls) | Android tested both ways (7 Dec). Rules match SPX-ADM-02 item 15 (driver: in-app masked call, no chat; vendor: chat only; only SAIMPEX numbers dialled). 10 Dec: a second phone on the same account now stops ringing when the call is answered elsewhere, and an old accepted call no longer replays at launch (PR fix/call-answered-elsewhere). Same fix in the driver app (Saimpex-Delivery #81). | Two-phone test of the stop-ringing fix (needs a second phone). |
 | 13 Delivery charge on the restaurant list | Works: lists and Home cards show "50 MRU". | Client's OK on the look. |
 | 12 Call option on the delivery booking screen | Built (app PR #114, backend #303). Phone-tested 9 Dec: "Call to order" logs a phone order, opens the dialer with the server's dispatcher number, and the order shows "WAITING FOR YOUR CALL". | Admin must set the client's real Nouakchott dispatcher number (dev has +222 00000000), service area and prices. No app change needed. |
 | R2-BUG-044 Orders list status matches tracking | Fixed (PR #131), list reloads after tracking and on resume. | Re-test with a real driver pickup. |
 | BUG-012 Pushes for a customer cancel | Customer push verified. | Vendor push: needs a vendor device or login. |
-| R2-BUG-030 Local store categories | Categories come from the server, filter works. | Dev data: a store in one category only. |
 
 ### Blocked
 
@@ -54,4 +60,3 @@ Note: based on the customer-app repo and `docs/HANDOFF_ASANA_BUGS.md`. Numbers r
 | BUG-036 / BUG-057 "% OFF" badge | Decision: should it read "Up to X% OFF"? |
 | BUG-091 Express laundry turnaround | Decision on the rule. |
 | CAD 003, CAD 018, CAD 021, home placeholder/tiles/icons, R2-BUG-051, R2-BUG-047 | Details or a decision. |
-| BUG-062, BUG-079, BUG-099, CAD 017, R2-BUG-063, R2-BUG-039 | Admin / dev data, not app code. |

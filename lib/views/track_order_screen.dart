@@ -17,7 +17,17 @@ class TrackOrderScreen extends StatefulWidget {
   /// Numeric order id for customer/trackOrder.
   final int? apiOrderId;
 
-  const TrackOrderScreen({super.key, this.orderId = '', this.apiOrderId});
+  /// From the order list or detail the customer came from: the trackOrder
+  /// response itself does not say whether the order is self-pickup, so the
+  /// screen uses this until it does.
+  final bool isSelfPickup;
+
+  const TrackOrderScreen({
+    super.key,
+    this.orderId = '',
+    this.apiOrderId,
+    this.isSelfPickup = false,
+  });
 
   @override
   State<TrackOrderScreen> createState() => _TrackOrderScreenState();
@@ -31,6 +41,9 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
   LatLng restaurantLoc = const LatLng(18.0836, -15.9802);
   LatLng riderLoc = const LatLng(18.0858, -15.9768);
   LatLng homeLoc = const LatLng(18.0884, -15.9746);
+
+  bool get _isPickup =>
+      widget.isSelfPickup || (tracking?.isSelfPickup ?? false);
 
   @override
   void onTrackingUpdated(OrderTracking tracking) {
@@ -274,101 +287,121 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
           ),
         ),
       ),
-      body: Stack(
-        children: [
-          // 1. Google Map View
-          Positioned.fill(
-            child: GoogleMap(
-              initialCameraPosition: CameraPosition(
-                target: riderLoc,
-                zoom: 15.0,
-              ),
-              onMapCreated: (controller) async {
-                _mapController = controller;
-                await _fitRouteInView();
-                await _updateMarkerScreens();
-              },
-              onCameraMove: (_) => _updateMarkerScreens(),
-              onCameraIdle: _updateMarkerScreens,
-              style: _lightMapStyle,
-              polylines: _polylines,
-              padding: const EdgeInsets.only(bottom: 280, top: 8),
-              zoomControlsEnabled: false,
-              myLocationButtonEnabled: false,
-              compassEnabled: false,
-              mapToolbarEnabled: false,
-              rotateGesturesEnabled: false,
-              tiltGesturesEnabled: false,
-            ),
-          ),
-
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 220,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      const Color(0xFFFFFDF9).withValues(alpha: 0),
-                      const Color(0xFFFFFDF9).withValues(alpha: 0.55),
-                      const Color(0xFFFFFDF9),
-                    ],
-                    stops: const [0.0, 0.45, 1.0],
+      // A self-pickup order has no delivery route: no map, just the status
+      // steps and where to collect it.
+      body: _isPickup
+          ? SingleChildScrollView(
+              padding: const EdgeInsets.only(top: 8),
+              child: _panel(context),
+            )
+          : Stack(
+              children: [
+                // 1. Google Map View
+                Positioned.fill(
+                  child: GoogleMap(
+                    initialCameraPosition: CameraPosition(
+                      target: riderLoc,
+                      zoom: 15.0,
+                    ),
+                    onMapCreated: (controller) async {
+                      _mapController = controller;
+                      await _fitRouteInView();
+                      await _updateMarkerScreens();
+                    },
+                    onCameraMove: (_) => _updateMarkerScreens(),
+                    onCameraIdle: _updateMarkerScreens,
+                    style: _lightMapStyle,
+                    polylines: _polylines,
+                    padding: const EdgeInsets.only(bottom: 280, top: 8),
+                    zoomControlsEnabled: false,
+                    myLocationButtonEnabled: false,
+                    compassEnabled: false,
+                    mapToolbarEnabled: false,
+                    rotateGesturesEnabled: false,
+                    tiltGesturesEnabled: false,
                   ),
                 ),
-              ),
+
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 220,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            const Color(0xFFFFFDF9).withValues(alpha: 0),
+                            const Color(0xFFFFFDF9).withValues(alpha: 0.55),
+                            const Color(0xFFFFFDF9),
+                          ],
+                          stops: const [0.0, 0.45, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                _routePin(
+                  screen: _storeScreen,
+                  icon: Icons.restaurant,
+                  size: 34,
+                ),
+                _routePin(
+                  screen: _homeScreen,
+                  icon: Icons.home_rounded,
+                  size: 34,
+                ),
+                if (_hasDriverLocation)
+                  _routePin(
+                    screen: _riderScreen,
+                    icon: Icons.delivery_dining_rounded,
+                    size: 48,
+                  ),
+
+                // 2. Sliding bottom panel card overlay
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: _panel(context),
+                ),
+              ],
             ),
+    );
+  }
+
+  Widget _panel(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.viewPaddingOf(context).bottom + 16,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFDF9),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: const Color(0xFFEAD8C9), width: 0.8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
-
-          _routePin(screen: _storeScreen, icon: Icons.restaurant, size: 34),
-          _routePin(screen: _homeScreen, icon: Icons.home_rounded, size: 34),
-          if (_hasDriverLocation)
-            _routePin(
-              screen: _riderScreen,
-              icon: Icons.delivery_dining_rounded,
-              size: 48,
-            ),
-
-          // 2. Sliding bottom panel card overlay
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              margin: EdgeInsets.fromLTRB(
-                16,
-                16,
-                16,
-                MediaQuery.viewPaddingOf(context).bottom + 16,
-              ),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFDF9),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: const Color(0xFFEAD8C9), width: 0.8),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TrackingSummary(
-                    tracking: tracking,
-                    error: trackingError,
-                    fallbackOrderCode: widget.orderId,
-                  ),
-                ],
-              ),
-            ),
+        ],
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TrackingSummary(
+            tracking: tracking,
+            error: trackingError,
+            fallbackOrderCode: widget.orderId,
+            selfPickup: _isPickup,
           ),
         ],
       ),

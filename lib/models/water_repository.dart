@@ -541,7 +541,7 @@ class WaterRepository {
       ),
       'isCancelled': isOrderCancelled(item['status'], status),
       'isDelivered': isOrderDelivered(item['status'], status),
-      'total': mruAmount(total.round()),
+      'total': mruMoney(total),
       'itemsCount': _asInt(item['items_count']),
     };
   }

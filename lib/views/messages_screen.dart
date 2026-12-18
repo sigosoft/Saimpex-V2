@@ -16,6 +16,7 @@ import '../widgets/app_bottom_nav_bar.dart';
 import '../widgets/home_background_blend.dart';
 
 import '../utils/app_fonts.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 class MessagesScreen extends StatefulWidget {
   final Map<String, dynamic>? restaurant;
   final bool showBottomNav;
@@ -48,8 +49,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
   String _formatTimestamp(dynamic raw) {
     if (raw == null) return '';
     try {
-      final dt = DateTime.parse(raw.toString()).toLocal();
-      final now = DateTime.now();
+      final dt = toMauritaniaTime(DateTime.parse(raw.toString()));
+      final now = mauritaniaNow();
       if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {
         final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
         final minute = dt.minute.toString().padLeft(2, '0');
