@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../chat_screen.dart';
 import '../../models/service_repository.dart';
@@ -9,6 +10,7 @@ import 'provider_services_mixin.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/toast_helper.dart';
 class CarWashProviderDetailScreen extends StatefulWidget {
   final Map<String, String> provider;
 
@@ -234,8 +236,33 @@ class _CarWashProviderDetailScreenState
     );
   }
 
+  /// Google Maps directions from the customer's position to the provider
+  /// (the button did nothing before, 4 Dec).
+  Future<void> _openDirections() async {
+    final lat = double.tryParse(widget.provider['latitude'] ?? '');
+    final lng = double.tryParse(widget.provider['longitude'] ?? '');
+    if (lat == null || lng == null || (lat == 0 && lng == 0)) {
+      showAppToast('svc_directions_unavailable'.tr);
+      return;
+    }
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': '$lat,$lng',
+      'travelmode': 'driving',
+    });
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        showAppToast('svc_directions_unavailable'.tr);
+      }
+    } catch (_) {
+      showAppToast('svc_directions_unavailable'.tr);
+    }
+  }
+
   Widget _buildDirectionsButton() {
-    return Container(
+    return GestureDetector(
+      onTap: _openDirections,
+      child: Container(
       height: 46,
       decoration: BoxDecoration(
         color: Colors.white,
@@ -260,6 +287,7 @@ class _CarWashProviderDetailScreenState
             ),
           ),
         ],
+      ),
       ),
     );
   }

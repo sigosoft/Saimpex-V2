@@ -94,6 +94,11 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   var _paying = false;
   // Server status of the prescription (uploaded, quoted, accepted, ...)
   String _status = '';
+
+  /// Step times from the prescription (R3-BUG-008): sent, review, quote.
+  String _sentAt = '';
+  String _reviewAt = '';
+  String _quotedAt = '';
   String _pharmacyName = '';
   String _fileUrl = '';
   String _amountText = '';
@@ -200,6 +205,13 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       }
       setState(() {
         _status = '${data['status'] ?? ''}'.trim();
+        String time(Object? value) =>
+            '${value ?? ''}'.trim() == 'null' ? '' : '${value ?? ''}'.trim();
+        _sentAt = time(data['created_at']);
+        _reviewAt = time(data['review_started_at']).isNotEmpty
+            ? time(data['review_started_at'])
+            : time(data['reviewed_at']);
+        _quotedAt = time(data['quoted_at']);
         _pendingAlternatives =
             int.tryParse('${data['pending_alternatives'] ?? 0}') ?? 0;
         if (pharmacy.isNotEmpty) _pharmacyName = pharmacy;
@@ -247,6 +259,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         () => PrescriptionCheckoutScreen(
           pharmacyName: _pharmacyName,
           quoteAmount: _quoteAmount,
+          prescriptionId: id,
         ),
       );
       if (choice == null || !mounted) return;
@@ -1093,30 +1106,40 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   }
 
   Widget _buildOrderStatusCard() {
-    // The API has no separate "reviewed" time.
+    // Real times and progress from the prescription (R3-BUG-008); these were
+    // fixed "22 Oct 2023" texts. The time goes on a second line, as before.
+    String shown(String iso) => readableIsoTime(iso).replaceFirst(', ', ',\n');
+    const reviewed = {
+      'under_review',
+      'reviewed',
+      'quoted',
+      'accepted',
+      'ordered',
+    };
+    const quoted = {'quoted', 'accepted', 'ordered'};
     final steps = [
       _StatusStep(
         label: 'pw_step2_prescription_sent',
-        time: _sentAt,
+        time: shown(_sentAt),
         done: true,
         icon: Icons.check_rounded,
       ),
       const _StatusStep(
         label: 'pw_step2_under_review',
-        time: '',
-        done: true,
+        time: shown(_reviewAt),
+        done: reviewed.contains(_status) || _reviewAt.isNotEmpty,
         icon: Icons.description_outlined,
       ),
       _StatusStep(
         label: 'pw_step2_quotation_ready',
-        time: _quotedAt,
-        done: true,
+        time: shown(_quotedAt),
+        done: quoted.contains(_status) || _quotedAt.isNotEmpty,
         icon: Icons.request_quote_outlined,
       ),
       _StatusStep(
         label: 'pw_step2_review_pay',
         time: '',
-        done: false,
+        done: _status == 'ordered',
         icon: Icons.check_rounded,
       ),
     ];

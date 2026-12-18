@@ -42,8 +42,14 @@ class _WaterSupplierScreenState extends State<WaterSupplierScreen> {
     _loadProducts();
   }
 
+  /// An add request is running: a second tap on ADD is ignored until it ends.
+  bool _adding = false;
+
+  /// The product whose ADD is running, for its spinner.
+  int? _addingProductId;
+
   Future<void> _addToCart(Map<String, dynamic> product) async {
-    if (!Get.isRegistered<WaterRepository>()) return;
+    if (_adding || !Get.isRegistered<WaterRepository>()) return;
     if ((int.tryParse('${product['productId']}') ?? 0) == 0) {
       // Sample items on this screen have no server id, so they can't be ordered yet
       showAppToast(
@@ -52,6 +58,8 @@ class _WaterSupplierScreenState extends State<WaterSupplierScreen> {
       );
       return;
     }
+    _adding = true;
+    setState(() => _addingProductId = int.tryParse('${product['productId']}'));
     try {
       // Save the item on the server first; only then update the cart bar
       await Get.find<WaterRepository>().addToCart(
@@ -63,6 +71,9 @@ class _WaterSupplierScreenState extends State<WaterSupplierScreen> {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
       return;
+    } finally {
+      _adding = false;
+      if (mounted) setState(() => _addingProductId = null);
     }
     if (!mounted) return;
     setState(() {
@@ -212,6 +223,9 @@ class _WaterSupplierScreenState extends State<WaterSupplierScreen> {
                                 );
                               },
                         onAdd: () => _addToCart(product),
+                        adding:
+                            _addingProductId != null &&
+                            '$_addingProductId' == '${product['productId']}',
                       );
                     }, childCount: products.length),
                   ),

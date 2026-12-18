@@ -14,6 +14,9 @@ class WaterProductCard extends StatelessWidget {
   final VoidCallback? onSubscribe;
   final VoidCallback onAdd;
 
+  /// The add request for this product is running: ADD shows a spinner.
+  final bool adding;
+
   const WaterProductCard({
     super.key,
     required this.product,
@@ -21,6 +24,7 @@ class WaterProductCard extends StatelessWidget {
     this.onTap,
     this.onSubscribe,
     required this.onAdd,
+    this.adding = false,
   });
 
   @override
@@ -266,27 +270,37 @@ class WaterProductCard extends StatelessWidget {
                                         ),
                                       ],
                               ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.shopping_cart_outlined,
-                                    color: Colors.white,
-                                    size: 11,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    isNotAccepting
-                                        ? 'pw_closed_caps'.tr
-                                        : 'pw_add_caps'.tr,
-                                    style: AppFonts.outfit(
-                                      color: Colors.white,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
+                              child: adding
+                                  ? const SizedBox(
+                                      width: 12,
+                                      height: 12,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 1.6,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.shopping_cart_outlined,
+                                          color: Colors.white,
+                                          size: 11,
+                                        ),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          isNotAccepting
+                                              ? 'pw_closed_caps'.tr
+                                              : 'pw_add_caps'.tr,
+                                          style: AppFonts.outfit(
+                                            color: Colors.white,
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ],
-                              ),
                             ),
                           ),
                         ),

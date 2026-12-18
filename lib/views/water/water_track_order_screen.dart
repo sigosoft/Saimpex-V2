@@ -101,7 +101,7 @@ class _WaterTrackOrderScreenState extends State<WaterTrackOrderScreen>
       _polylines = {
         Polyline(
           polylineId: const PolylineId('delivery_route'),
-          points: _curvedRoute(storeLoc, riderLoc, homeLoc),
+          points: routePoints(_curvedRoute(storeLoc, riderLoc, homeLoc)),
           color: const Color(0xFF3E342F),
           width: 4,
           geodesic: false,
@@ -205,8 +205,11 @@ class _WaterTrackOrderScreenState extends State<WaterTrackOrderScreen>
     bool outlined = false,
   }) {
     if (screen == null) return const SizedBox.shrink();
-    return PositionedDirectional(
-      start: screen.dx - size / 2,
+    // Map screen coordinates are measured from the left edge in every
+    // language, so the pin must not flip in Arabic (start = right in RTL put
+    // the store and home pins in each other's place).
+    return Positioned(
+      left: screen.dx - size / 2,
       top: screen.dy - size / 2,
       child: IgnorePointer(
         child: Container(
