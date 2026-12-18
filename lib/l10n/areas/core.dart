@@ -493,6 +493,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_tracking_call_soon':
         'Calling your driver from the app is coming soon',
     'core_tracking_delivered': 'Delivered',
+    'core_tracking_arrived': 'Driver arrived',
     'core_tracking_driver': 'Driver',
     'core_tracking_driver_soon': 'A driver will be assigned soon',
     'core_tracking_new': 'New',
@@ -1061,6 +1062,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_tracking_call_soon':
         'L\'appel du livreur depuis l\'application arrive bientôt',
     'core_tracking_delivered': 'Livrée',
+    'core_tracking_arrived': 'Livreur arrivé',
     'core_tracking_driver': 'Livreur',
     'core_tracking_driver_soon': 'Un livreur sera bientôt attribué',
     'core_tracking_new': 'Nouveau',
@@ -1599,6 +1601,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_subscriptions_yes_cancel': 'نعم، إلغاء',
     'core_tracking_call_soon': 'الاتصال بالسائق من التطبيق سيتوفر قريبًا',
     'core_tracking_delivered': 'تم التوصيل',
+    'core_tracking_arrived': 'وصل السائق',
     'core_tracking_driver': 'السائق',
     'core_tracking_driver_soon': 'سيتم تعيين سائق قريبًا',
     'core_tracking_new': 'جديد',

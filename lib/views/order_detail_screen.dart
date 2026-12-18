@@ -205,21 +205,32 @@ class OrderDetailScreen extends StatelessWidget {
                                 // Connector Lines
                                 Positioned(
                                   top: 18,
-                                  left: 30,
-                                  right: 30,
-                                  // Orange only up to the reached step; it
-                                  // was fixed at "On the way" (CA-18).
+                                  left: 0,
+                                  right: 0,
+                                  // Five equal columns: the line runs from the
+                                  // centre of the first to the centre of the
+                                  // last, orange only up to the reached step
+                                  // (it was fixed at "On the way", CA-18).
                                   child: Row(
                                     children: [
-                                      for (var i = 1; i <= 3; i++)
-                                        Expanded(
-                                          child: Container(
-                                            height: 2,
-                                            color: _stage >= i
-                                                ? const Color(0xFFFF5216)
-                                                : const Color(0xFFEAD8C9),
-                                          ),
+                                      const Spacer(),
+                                      Expanded(
+                                        flex: (_stepCount - 1) * 2,
+                                        child: Row(
+                                          children: [
+                                            for (var i = 1; i < _stepCount; i++)
+                                              Expanded(
+                                                child: Container(
+                                                  height: 2,
+                                                  color: _stage >= i
+                                                      ? const Color(0xFFFF5216)
+                                                      : const Color(0xFFEAD8C9),
+                                                ),
+                                              ),
+                                          ],
                                         ),
+                                      ),
+                                      const Spacer(),
                                     ],
                                   ),
                                 ),
@@ -692,7 +703,11 @@ class OrderDetailScreen extends StatelessWidget {
     );
   }
 
-  /// 0 placed, 1 preparing, 2 on the way (or ready for pickup), 3 delivered.
+  /// Delivery orders show five steps: placed, preparing, on the way, driver
+  /// arrived, delivered.
+  static const int _stepCount = 5;
+
+  /// 0 placed, 1 preparing, 2 on the way, 3 driver arrived, 4 delivered.
   int get _stage {
     // The numeric status decides (the label text broke in French/Arabic and
     // left only "Order placed" ticked on an on-the-way order, BUG-011).
@@ -706,10 +721,10 @@ class OrderDetailScreen extends StatelessWidget {
       if (pickup) {
         return code >= 9 ? 3 : (code >= 4 ? 2 : (code >= 2 ? 1 : 0));
       }
-      return OrderTracking.fromJson(detail).stage;
+      return OrderTracking.fromJson(detail).deliveryStage;
     }
     final label = _apiText('status_label', '').toLowerCase();
-    if (label.contains('deliver') || label.contains('complete')) return 3;
+    if (label.contains('deliver') || label.contains('complete')) return 4;
     if (label.contains('way') || label.contains('ready')) return 2;
     if (label.contains('prepar') || label.contains('accept')) return 1;
     return 0;
@@ -731,12 +746,14 @@ class OrderDetailScreen extends StatelessWidget {
           : (tracking.timeOf(8).isNotEmpty
                 ? tracking.timeOf(8)
                 : tracking.timeOf(7)),
+      if (!pickup) tracking.driverArrivedTime,
       tracking.timeOf(9),
     ];
     final titles = [
       'orders_step_placed'.tr,
       'orders_step_preparing'.tr,
       pickup ? 'orders_step_ready'.tr : 'orders_step_on_the_way'.tr,
+      if (!pickup) 'orders_step_arrived'.tr,
       pickup ? 'core_status_9_pickup'.tr : 'orders_step_delivered'.tr,
     ];
     final assets = [
@@ -745,16 +762,20 @@ class OrderDetailScreen extends StatelessWidget {
       pickup
           ? 'lib/assets/images/readyforpickup.png'
           : 'lib/assets/images/ontheway.png',
+      if (!pickup) null,
       null,
     ];
     return [
       for (var i = 0; i < titles.length; i++)
-        _buildStepperNode(
-          isActive: i <= stage,
-          icon: Icons.check,
-          iconAsset: assets[i],
-          title: titles[i],
-          time: times[i],
+        // Equal columns so five steps fit a small screen.
+        Expanded(
+          child: _buildStepperNode(
+            isActive: i <= stage,
+            icon: !pickup && i == 3 ? Icons.location_on_outlined : Icons.check,
+            iconAsset: assets[i],
+            title: titles[i],
+            time: times[i],
+          ),
         ),
     ];
   }
@@ -805,8 +826,8 @@ class OrderDetailScreen extends StatelessWidget {
     String? iconAsset,
     bool showGlow = false,
   }) {
-    return SizedBox(
-      width: 76,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 1),
       child: Column(
         children: [
           Container(
