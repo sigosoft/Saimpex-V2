@@ -12,6 +12,7 @@ import '../my_orders_screen.dart';
 import 'widgets/pharmacy_background.dart';
 
 import '../../utils/app_fonts.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 
 class PrescriptionSuccessScreen extends StatelessWidget {
   final String fileName;
@@ -94,7 +95,7 @@ class PrescriptionSuccessScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final topInset = MediaQuery.viewPaddingOf(context).top;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-    final submittedAt = _formatSubmittedAt(DateTime.now());
+    final submittedAt = _formatSubmittedAt(mauritaniaNow());
 
     return PharmacyBackground(
       child: Scaffold(

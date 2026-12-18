@@ -14,6 +14,7 @@ import 'home_cleaning_choose_slot_sheet.dart';
 import 'service_booking_submit.dart';
 
 import '../../utils/app_fonts.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 /// Orders gas from the supplier and product picked on [GasProviderScreen]
 /// (ServiceBookingDraft). Gas is booked through customer/service/book with
 /// vertical gas: `quantity` is the number of cylinders, and the customer must
@@ -83,7 +84,7 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
     });
     try {
       final quote = await quoteServiceBooking(
-        slotDate: _slotDate ?? DateTime.now(),
+        slotDate: _slotDate ?? mauritaniaToday(),
         slotLabel: _slotLabel ?? '',
         paymentType: _paymentType,
         quantity: _quantity,
