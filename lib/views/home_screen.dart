@@ -72,71 +72,82 @@ class HomeScreen extends StatelessWidget {
               Column(
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.only(bottom: 120),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          DecoratedBox(
-                            decoration: const BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Color(0xFFFDDCC9),
-                                  Color(0xFFFDDCC9),
-                                  Color(0xFFFAF6F0),
+                    // Pull down to reload every Home section (banners,
+                    // trending, recent orders...). loadHome() shows its own
+                    // error toast when the refresh fails.
+                    child: RefreshIndicator(
+                      color: const Color(0xFFFF5115),
+                      onRefresh: controller.loadHome,
+                      child: SingleChildScrollView(
+                        // Always scrollable so the pull works even when the
+                        // content is shorter than the screen.
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
+                        ),
+                        padding: const EdgeInsets.only(bottom: 120),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DecoratedBox(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color(0xFFFDDCC9),
+                                    Color(0xFFFDDCC9),
+                                    Color(0xFFFAF6F0),
+                                  ],
+                                  stops: [0.0, 0.62, 1.0],
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  _buildTopBlendContainer(context, controller),
+                                  _buildCategoryGrid(controller),
                                 ],
-                                stops: [0.0, 0.62, 1.0],
                               ),
                             ),
-                            child: Column(
-                              children: [
-                                _buildTopBlendContainer(context, controller),
-                                _buildCategoryGrid(controller),
-                              ],
-                            ),
-                          ),
 
-                          _buildNoDeliveryNotice(controller),
+                            _buildNoDeliveryNotice(controller),
 
-                          // Save More Today Section
-                          _buildSaveMoreToday(),
-                          const SizedBox(height: 12),
+                            // Save More Today Section
+                            _buildSaveMoreToday(),
+                            const SizedBox(height: 12),
 
-                          // Trending in Nouakchott
-                          _buildTrendingSection(controller),
-                          const SizedBox(height: 24),
+                            // Trending in Nouakchott
+                            _buildTrendingSection(controller),
+                            const SizedBox(height: 24),
 
-                          // Recent Orders
-                          _buildRecentOrdersSection(),
-                          const SizedBox(height: 24),
+                            // Recent Orders
+                            _buildRecentOrdersSection(),
+                            const SizedBox(height: 24),
 
-                          // Under 30 Minutes
-                          _buildUnder30MinSection(controller),
+                            // Under 30 Minutes
+                            _buildUnder30MinSection(controller),
 
-                          // Mid-page Grocery Banner Slider
-                          _buildGroceryPromoBanner(controller),
-                          const SizedBox(height: 12),
+                            // Mid-page Grocery Banner Slider
+                            _buildGroceryPromoBanner(controller),
+                            const SizedBox(height: 12),
 
-                          // Top Grocery Stores Near You
-                          _buildTopGroceryStores(controller),
+                            // Top Grocery Stores Near You
+                            _buildTopGroceryStores(controller),
 
-                          // Mid-page Pharmacy Banner Slider
-                          _buildPharmacyPromoBanner(controller),
-                          const SizedBox(height: 12),
+                            // Mid-page Pharmacy Banner Slider
+                            _buildPharmacyPromoBanner(controller),
+                            const SizedBox(height: 12),
 
-                          // Trusted Pharmacies
-                          _buildTrustedPharmacies(controller),
+                            // Trusted Pharmacies
+                            _buildTrustedPharmacies(controller),
 
-                          // Mid-page Water Banner Slider
-                          _buildWaterPromoBanner(controller),
-                          const SizedBox(height: 12),
+                            // Mid-page Water Banner Slider
+                            _buildWaterPromoBanner(controller),
+                            const SizedBox(height: 12),
 
-                          // Top Rated Suppliers (Water)
-                          _buildTopRatedSuppliers(controller),
-                        ],
+                            // Top Rated Suppliers (Water)
+                            _buildTopRatedSuppliers(controller),
+                          ],
+                        ),
                       ),
                     ),
                   ),
