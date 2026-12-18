@@ -15,7 +15,6 @@ import 'courier_booking_success_screen.dart';
 import '../../utils/wallet_balance.dart';
 import '../../utils/payment_methods.dart';
 import '../../widgets/no_payment_method_note.dart';
-import '../widgets/preorder_slot_sheet.dart';
 
 import '../../utils/app_fonts.dart';
 

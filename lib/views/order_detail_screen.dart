@@ -22,7 +22,6 @@ import '../utils/api_language.dart';
 import '../utils/store_labels.dart';
 import '../utils/wallet_balance.dart';
 import '../widgets/order_invoice_button.dart';
-import '../models/order_tracking.dart';
 
 class OrderDetailScreen extends StatelessWidget {
   final String orderId;

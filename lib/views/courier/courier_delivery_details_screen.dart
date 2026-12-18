@@ -12,7 +12,6 @@ import '../widgets/country_code_picker.dart';
 import 'courier_review_booking_screen.dart';
 
 import '../../utils/app_fonts.dart';
-import '../terms_conditions_screen.dart';
 
 class CourierDeliveryDetailsScreen extends StatefulWidget {
   final String pickupAddress;
