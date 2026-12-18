@@ -20,6 +20,7 @@ import 'under_30_min_screen.dart';
 import '../utils/app_fonts.dart';
 import '../utils/delivery_time_sort.dart';
 import '../utils/store_labels.dart';
+import 'widgets/search_mic_button.dart';
 
 class CategoryScreen extends StatefulWidget {
   final String categoryName;
@@ -371,20 +372,12 @@ class _CategoryScreenState extends State<CategoryScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0E0),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Image.asset(
-                "lib/assets/images/Voice.png",
-                width: 16,
-                height: 16,
-                color: const Color(0xFFFF5216),
-              ),
+            SearchMicButton(
+              controller: _searchController,
+              onSearch: (_) => _reloadRestaurants(),
+              size: 32,
+              iconSize: 18,
+              idleColor: const Color(0xFFFFF0E0),
             ),
           ],
         ),

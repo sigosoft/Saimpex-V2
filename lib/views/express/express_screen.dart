@@ -18,6 +18,7 @@ import '../select_location_screen.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../utils/wallet_chip.dart';
+import '../widgets/search_mic_button.dart';
 
 class ExpressScreen extends StatefulWidget {
   const ExpressScreen({super.key});
@@ -441,25 +442,12 @@ class _ExpressScreenState extends State<ExpressScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0EA),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Image.asset(
-                  'lib/assets/images/Voice.png',
-                  width: 14,
-                  height: 14,
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.mic_none_rounded,
-                    color: Color(0xFFFF5216),
-                    size: 14,
-                  ),
-                ),
-              ),
+            SearchMicButton(
+              controller: _searchController,
+              onSearch: SearchMicButton.openGlobalSearch,
+              size: 26,
+              iconSize: 16,
+              idleColor: const Color(0xFFFFF0EA),
             ),
           ],
         ),

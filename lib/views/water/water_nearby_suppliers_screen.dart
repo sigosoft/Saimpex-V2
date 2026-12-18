@@ -15,6 +15,7 @@ import '../../utils/toast_helper.dart';
 import 'water_supplier_details_screen.dart';
 
 import '../../utils/app_fonts.dart';
+import '../widgets/search_mic_button.dart';
 
 class WaterNearbySuppliersScreen extends StatefulWidget {
   const WaterNearbySuppliersScreen({super.key});
@@ -260,26 +261,12 @@ class _WaterNearbySuppliersScreenState
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0EA),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Image.asset(
-                  'lib/assets/images/Voice.png',
-                  width: 15,
-                  height: 15,
-                  color: const Color(0xFFFF5216),
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.mic_none_rounded,
-                    color: Color(0xFFFF5216),
-                    size: 16,
-                  ),
-                ),
-              ),
+            SearchMicButton(
+              controller: searchController,
+              onSearch: (_) => setState(() {}),
+              size: 32,
+              iconSize: 17,
+              idleColor: const Color(0xFFFFF0EA),
             ),
           ],
         ),

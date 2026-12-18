@@ -9,6 +9,7 @@ import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
 import 'service_booking_submit.dart';
+import '../widgets/search_mic_button.dart';
 
 class HomeCleaningServiceConfigureScreen extends StatefulWidget {
   final Map<String, String> service;
@@ -1196,25 +1197,12 @@ class _HomeCleaningServiceConfigureScreenState
               PositionedDirectional(
                 top: 10,
                 end: 10,
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFF0E6),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Image.asset(
-                    'lib/assets/images/Voice.png',
-                    width: 15,
-                    height: 15,
-                    color: const Color(0xFFFF5216),
-                    errorBuilder: (_, _, _) => const Icon(
-                      Icons.settings_voice_rounded,
-                      color: Color(0xFFFF5216),
-                      size: 16,
-                    ),
-                  ),
+                child: SearchMicButton(
+                  controller: _notesController,
+                  append: true,
+                  size: 34,
+                  iconSize: 17,
+                  idleColor: const Color(0xFFFFF0E6),
                 ),
               ),
             ],

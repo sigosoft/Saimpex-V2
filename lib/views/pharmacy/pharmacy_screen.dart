@@ -26,6 +26,7 @@ import '../select_location_screen.dart';
 import '../../utils/app_fonts.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../utils/wallet_chip.dart';
+import '../widgets/search_mic_button.dart';
 
 class PharmacyScreen extends StatefulWidget {
   const PharmacyScreen({super.key});
@@ -573,17 +574,14 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: const BoxDecoration(
-                color: Color.fromARGB(255, 249, 210, 187),
-                shape: BoxShape.circle,
+            SearchMicButton(
+              controller: _searchController,
+              onSearch: (value) => Get.to(
+                () => PharmacySearchScreen(initialKeyword: value.trim()),
               ),
-              child: Image.asset(
-                "lib/assets/images/Voice.png",
-                width: 16,
-                height: 16,
-              ),
+              size: 28,
+              iconSize: 16,
+              idleColor: const Color(0xFFF9D2BB),
             ),
           ],
         ),

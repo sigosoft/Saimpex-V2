@@ -21,6 +21,7 @@ import 'widgets/pharmacy_subcategory_icon.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
+import '../widgets/search_mic_button.dart';
 
 class PharmacyItemsScreen extends StatefulWidget {
   final Map<String, dynamic> store;
@@ -504,25 +505,11 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
                 ),
               ),
             ),
-            Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF0EA),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: const Color(0xFFFF5216).withValues(alpha: 0.35),
-                  width: 1,
-                ),
-              ),
-              child: Center(
-                child: Image.asset(
-                  'lib/assets/images/Voice.png',
-                  width: 12,
-                  height: 12,
-                  color: const Color(0xFFFF5216),
-                ),
-              ),
+            SearchMicButton(
+              controller: searchController,
+              size: 26,
+              iconSize: 14,
+              idleColor: const Color(0xFFFFF0EA),
             ),
           ],
         ),

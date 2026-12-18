@@ -18,6 +18,7 @@ import '../widgets/search_camera_button.dart';
 import '../../utils/app_fonts.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../utils/store_labels.dart';
+import '../widgets/search_mic_button.dart';
 
 class GroceryStoresScreen extends StatefulWidget {
   const GroceryStoresScreen({super.key});
@@ -710,20 +711,12 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0EA),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Image.asset(
-                  "lib/assets/images/Voice.png",
-                  width: 14,
-                  height: 14,
-                ),
-              ),
+            SearchMicButton(
+              controller: _searchController,
+              onSearch: (_) => _loadStores(),
+              size: 26,
+              iconSize: 16,
+              idleColor: const Color(0xFFFFF0EA),
             ),
           ],
         ),
