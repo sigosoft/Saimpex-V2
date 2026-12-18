@@ -326,11 +326,9 @@ const coreStrings = <String, Map<String, String>>{
     'core_next': 'Next',
     'core_notifications_empty': 'No notifications',
     'core_notifications_title': 'Notifications',
-    'core_offline_tip_aeroplane': 'Turning off aeroplane mode',
-    'core_offline_tip_data': 'Turning on mobile data or Wi-Fi',
-    'core_offline_tip_signal': 'Checking the signal in your area',
-    'core_offline_title': 'No Internet connection',
-    'core_offline_try': 'Try:',
+    'core_offline_message': 'Please check your internet connection and try again.',
+    'core_offline_retry': 'Try Again',
+    'core_offline_title': 'No Internet Connection',
     'core_onboarding_desc_1':
         'Food, groceries, pharmacy, water, courier, and local stores—all delivered fast from trusted nearby businesses',
     'core_onboarding_desc_2':
@@ -881,11 +879,9 @@ const coreStrings = <String, Map<String, String>>{
     'core_next': 'Suivant',
     'core_notifications_empty': 'Aucune notification',
     'core_notifications_title': 'Notifications',
-    'core_offline_tip_aeroplane': 'Désactiver le mode avion',
-    'core_offline_tip_data': 'Activer les données mobiles ou le Wi-Fi',
-    'core_offline_tip_signal': 'Vérifier le signal dans votre zone',
+    'core_offline_message': 'Veuillez vérifier votre connexion Internet et réessayer.',
+    'core_offline_retry': 'Réessayer',
     'core_offline_title': 'Pas de connexion Internet',
-    'core_offline_try': 'Essayez de :',
     'core_onboarding_desc_1':
         'Repas, courses, pharmacie, eau, coursier et commerces de quartier : tout est livré rapidement par des commerces de confiance près de chez vous',
     'core_onboarding_desc_2':
@@ -1421,11 +1417,9 @@ const coreStrings = <String, Map<String, String>>{
     'core_next': 'التالي',
     'core_notifications_empty': 'لا توجد إشعارات',
     'core_notifications_title': 'الإشعارات',
-    'core_offline_tip_aeroplane': 'إيقاف وضع الطيران',
-    'core_offline_tip_data': 'تشغيل بيانات الجوال أو شبكة Wi-Fi',
-    'core_offline_tip_signal': 'التحقق من قوة الإشارة في منطقتك',
+    'core_offline_message': 'يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.',
+    'core_offline_retry': 'حاول مرة أخرى',
     'core_offline_title': 'لا يوجد اتصال بالإنترنت',
-    'core_offline_try': 'جرّب:',
     'core_onboarding_desc_1':
         'الطعام والبقالة والصيدلية والمياه وتوصيل الطرود والمتاجر المحلية، كلها تصلك بسرعة من متاجر موثوقة قريبة منك',
     'core_onboarding_desc_2':
