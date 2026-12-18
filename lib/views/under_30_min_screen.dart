@@ -568,14 +568,16 @@ class Under30MinScreen extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'orders_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
-                      style: AppFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(width: 4),
+                      Text(
+                        'orders_opens_at'.trParams({
+                          'time': openingTimeLabel(opensAt),
+                        }),
+                        style: AppFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),

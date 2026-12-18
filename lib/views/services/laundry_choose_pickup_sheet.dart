@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'service_slots_mixin.dart';
 import 'package:get/get.dart';
 
 import '../../utils/app_fonts.dart';
@@ -348,7 +349,10 @@ class _LaundryChoosePickupSheetState extends State<LaundryChoosePickupSheet>
     final available = slots[index].available;
     final selected = _selectedSlotIndex == index;
     // A slot that has already started in Mauritania time can't be booked.
-    final passed = serviceSlotPassed(_dates[_selectedDateIndex], _slots[index]);
+    final passed = serviceSlotPassed(
+      _dates[_selectedDateIndex],
+      slots[index].label,
+    );
     return Opacity(
       opacity: passed ? 0.4 : 1,
       child: GestureDetector(
@@ -375,7 +379,7 @@ class _LaundryChoosePickupSheetState extends State<LaundryChoosePickupSheet>
               ),
               const SizedBox(width: 6),
               Text(
-                _slots[index],
+                slots[index].label,
                 style: AppFonts.outfit(
                   color: const Color(0xFF1A1A1A),
                   fontSize: 13,

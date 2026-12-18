@@ -1367,16 +1367,16 @@ class _CategoryScreenState extends State<CategoryScreen> {
                           shape: BoxShape.circle,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'core_category_opens_at'.trParams({
-                        'time': openingTimeLabel(opensAt),
-                      }),
-                      style: AppFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(width: 4),
+                      Text(
+                        'core_category_opens_at'.trParams({
+                          'time': openingTimeLabel(opensAt),
+                        }),
+                        style: AppFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),

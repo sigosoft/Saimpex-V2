@@ -321,17 +321,12 @@ void showCancelOrderBottomSheet(
                                           setModalState(
                                             () => cancelling = true,
                                           );
-                                          // The reason as the customer read
-                                          // it (#177).
-                                          final reason =
-                                              cancelReasons[selectedReasonIndex]
-                                                  .tr;
                                           final cancelled =
                                               await (onConfirm ??
                                                   (r) => _cancelOrderById(
                                                     apiOrderId,
-                                                    reason,
-                                                  ))();
+                                                    r,
+                                                  ))(reason);
                                           if (!context.mounted) return;
                                           setModalState(
                                             () => cancelling = false,

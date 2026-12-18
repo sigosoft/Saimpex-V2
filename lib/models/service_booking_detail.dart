@@ -145,30 +145,10 @@ class ServiceBookingLine {
 
 /// '2026-10-31 14:05:00' → '31 Oct 2026,\n2:05 PM'; other text unchanged.
 String formatServiceTime(String value) {
-  final time = DateTime.tryParse(value);
-  if (time == null) return value;
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  // Mauritania time (UTC) whatever the phone's zone: a time with an offset is
-  // already UTC here, and one without is the server's own clock time.
-  final local = time;
-  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
-  final minute = local.minute.toString().padLeft(2, '0');
-  final period = local.hour < 12 ? 'AM' : 'PM';
-  return '${local.day} ${months[local.month - 1]} ${local.year},\n'
-      '$hour:$minute $period';
+  // Month and AM/PM in the app language, in Mauritania time (UTC) whatever
+  // the phone's zone (readableDateTime keeps the server's own clock time).
+  final readable = readableDateTime(value);
+  return readable == value ? value : readable.replaceFirst(', ', ',\n');
 }
 
 /// Whole MRU amounts as the cards show them ("550 MRU").

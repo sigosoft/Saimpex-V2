@@ -677,7 +677,10 @@ class _MySubscriptionsScreenState extends State<MySubscriptionsScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            _buildStatusBadge('${item['state'] ?? ''}'),
+            _buildStatusBadge(
+              '${item['state'] ?? ''}',
+              '${item['state'] ?? ''}',
+            ),
           ],
         ),
       ],

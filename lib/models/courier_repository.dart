@@ -88,8 +88,7 @@ class CourierRepository {
       () => _client.dio.post(
         ApiConstants.courierCreate,
         data: {
-          if (scheduledFor != null)
-            'scheduled_for': OrderRepository.scheduledForValue(scheduledFor),
+          if (scheduledFor != null) 'scheduled_for': scheduledFor,
           'package_size': packageSize,
           'package_description': packageDescription,
           'is_express': isExpress,

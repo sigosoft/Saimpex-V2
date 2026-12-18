@@ -11,7 +11,8 @@ void main() {
     Get.locale = const Locale('ar');
     expect(startingRateLabel('40 MRU', 'item'), '40 أوقية / قطعة');
     expect(startingRateLabel('25 MRU/kg', ''), '25 أوقية / كغ');
-    expect(startingRateLabel('150 MRU', ''), '150 أوقية');
+    // The Arabic amount is isolated so the number keeps its place.
+    expect(startingRateLabel('150 MRU', ''), '\u2066150\u2069 أوقية');
   });
 
   test('English keeps MRU with the unit', () {

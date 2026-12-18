@@ -1,21 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saimpex_v2/utils/store_labels.dart';
 
-/// Server times with an offset are shown in the phone's time zone. No
+/// Server times are shown in Mauritania time (UTC), not the phone's zone. No
 /// translations are loaded here, so the month shows as its key.
 final _lri = String.fromCharCode(0x2066);
 final _pdi = String.fromCharCode(0x2069);
 
 void main() {
   String local(String iso) {
-    final t = DateTime.parse(iso).toLocal();
+    final t = DateTime.parse(iso).toUtc();
     String two(int n) => n.toString().padLeft(2, '0');
     final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
     return '${two(t.day)} svc_month_${t.month}\u200E ${t.year}, '
         '${two(hour)}:${two(t.minute)} ${t.hour < 12 ? 'pw_am' : 'pw_pm'}';
   }
 
-  test('ISO step times follow the phone time zone', () {
+  test('ISO step times are shown in Mauritania time', () {
     expect(
       readableIsoTime('2026-11-03T10:00:00+05:30'),
       '$_lri${local('2026-11-03T10:00:00+05:30')}$_pdi',
@@ -30,8 +30,7 @@ void main() {
     final from = local(start);
     final to = local(end);
     final sameDay =
-        DateTime.parse(start).toLocal().day ==
-        DateTime.parse(end).toLocal().day;
+        DateTime.parse(start).toUtc().day == DateTime.parse(end).toUtc().day;
     expect(
       readableWindow({'start_iso': start, 'end_iso': end}),
       '$_lri$from – ${sameDay ? to.split(', ').last : to}$_pdi',

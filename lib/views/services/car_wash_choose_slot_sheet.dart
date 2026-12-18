@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'service_slots_mixin.dart';
 import 'package:get/get.dart';
 
 import '../../utils/app_fonts.dart';
@@ -354,7 +355,10 @@ class _CarWashChooseSlotSheetState extends State<CarWashChooseSlotSheet>
     final available = slots[index].available;
     final selected = _selectedSlotIndex == index;
     // A slot that has already started in Mauritania time can't be booked.
-    final passed = serviceSlotPassed(_dates[_selectedDateIndex], _slots[index]);
+    final passed = serviceSlotPassed(
+      _dates[_selectedDateIndex],
+      slots[index].label,
+    );
     return Opacity(
       opacity: passed ? 0.4 : 1,
       child: GestureDetector(
@@ -388,7 +392,7 @@ class _CarWashChooseSlotSheetState extends State<CarWashChooseSlotSheet>
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  _slots[index],
+                  slots[index].label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppFonts.outfit(

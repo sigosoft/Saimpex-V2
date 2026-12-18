@@ -474,8 +474,6 @@ class HomeScreen extends StatelessWidget {
         itemCount: categories.length,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        // No status-bar inset above an embedded grid.
-        padding: EdgeInsets.zero,
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 4,
           crossAxisSpacing: 12,
@@ -1439,16 +1437,16 @@ class HomeScreen extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'core_home_opens_at'.trParams({
-                        'time': openingTimeLabel(opensAt),
-                      }),
-                      style: AppFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(width: 4),
+                      Text(
+                        'core_home_opens_at'.trParams({
+                          'time': openingTimeLabel(opensAt),
+                        }),
+                        style: AppFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),

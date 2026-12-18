@@ -8,7 +8,7 @@ import '../../utils/app_fonts.dart';
 import '../../utils/toast_helper.dart';
 
 /// When each slot starts: the pre-order is placed for that time.
-const _slotStartHours = {
+const slotStartHours = {
   '8-10 AM': 8,
   '10-12 PM': 10,
   '2-4 PM': 14,
@@ -18,7 +18,7 @@ const _slotStartHours = {
 };
 
 /// Shown text for a slot value (the values stay English: they key the hours).
-String _slotText(String slot) => switch (slot) {
+String slotText(String slot) => switch (slot) {
   '8-10 AM' => 'orders_slot_8_10'.tr,
   '10-12 PM' => 'orders_slot_10_12'.tr,
   '2-4 PM' => 'orders_slot_2_4'.tr,
@@ -70,7 +70,7 @@ Future<({DateTime time, String text})?> showPreorderSlotSheet(
       day,
   ];
   DateTime slotStart(DateTime day, String slot) =>
-      DateTime(day.year, day.month, day.day, _slotStartHours[slot]!);
+      DateTime(day.year, day.month, day.day, slotStartHours[slot]!);
   bool slotOpen(DateTime day, String slot) {
     final start = slotStart(day, slot);
     return !start.isBefore(window.earliest) && !start.isAfter(window.latest);
@@ -342,7 +342,7 @@ Future<({DateTime time, String text})?> showPreorderSlotSheet(
                                           const SizedBox(width: 6),
                                           Flexible(
                                             child: Text(
-                                              _slotText(slot),
+                                              slotText(slot),
                                               overflow: TextOverflow.ellipsis,
                                               style: AppFonts.outfit(
                                                 color: const Color(0xFFFF5216),
@@ -377,7 +377,7 @@ Future<({DateTime time, String text})?> showPreorderSlotSheet(
                           Navigator.pop(context, (
                             time: slotStart(selectedDate, slot),
                             text:
-                                '${preorderDayText(selectedDate)} • ${_slotText(slot)}',
+                                '${preorderDayText(selectedDate)} • ${slotText(slot)}',
                           ));
                         },
                         child: Container(
@@ -447,6 +447,7 @@ Future<({DateTime time, String text})?> showPreorderSlotSheet(
     },
   );
 }
+
 /// The picked day in the app language: "Sat, Nov 14" in English, the day
 /// first in French and Arabic ("sam. 14 nov.", "السبت 14 نوفمبر"); it read
 /// "Sam, NOV. 14" in French.

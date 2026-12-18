@@ -342,7 +342,9 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
                                         .value,
                                     // A Latin address in Arabic was cut at both ends.
                                     textDirection: textDirectionOf(
-                                      SelectLocationController.deliveryLabel.value,
+                                      SelectLocationController
+                                          .deliveryLabel
+                                          .value,
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                     maxLines: 1,
@@ -1081,16 +1083,16 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
                           shape: BoxShape.circle,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'pw_opens_at'.trParams({
-                        'time': openingTimeLabel(opensAt),
-                      }),
-                      style: AppFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(width: 4),
+                      Text(
+                        'pw_opens_at'.trParams({
+                          'time': openingTimeLabel(opensAt),
+                        }),
+                        style: AppFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
