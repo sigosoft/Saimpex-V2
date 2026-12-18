@@ -1284,6 +1284,8 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                         child: GridView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
+                          // No status-bar inset above an embedded grid.
+                          padding: EdgeInsets.zero,
                           itemCount: menuItems.length,
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
@@ -1966,11 +1968,15 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(32),
                           ),
-                          child: SizedBox(
+                          child: Container(
                             height: 240,
                             width: double.infinity,
+                            color: Colors.white,
+                            padding: const EdgeInsets.only(top: 12),
+                            // Whole product photo, not cropped to the band.
                             child: AutoSlideNetworkImages(
                               images: foodGalleryImages(food),
+                              fit: BoxFit.contain,
                             ),
                           ),
                         ),

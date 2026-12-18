@@ -18,6 +18,7 @@ import 'services/home_cleaning_screen.dart';
 import 'services/laundry_services_screen.dart';
 import 'services/gas_booking_detail_screen.dart';
 import 'services/gas_screen.dart';
+import '../widgets/reschedule_booking.dart';
 import '../widgets/cancel_booking_bottom_sheet.dart';
 import 'services/car_wash_booking_detail_screen.dart';
 import 'services/home_cleaning_booking_detail_screen.dart';
@@ -216,6 +217,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
       'rooms': text(row['summary']),
       'price': 'mru'.trParams({'amount': '${total.round()}'}),
       'canCancel': row['can_cancel'] == true,
+      'canReschedule': row['can_reschedule'] == true,
       // Rated on any phone (backend #265), besides RatedOrders on this one.
       'isRated': row['is_rated'] == true,
       'notes': text(row['notes']),
@@ -846,6 +848,13 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                   ),
                 ),
               ] else ...[
+                if (booking['canReschedule'] == true) ...[
+                  RescheduleBookingButton(
+                    apiOrderId: booking['apiOrderId'] as int?,
+                    onDone: _load,
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 if (booking['canCancel'] == true)
                   GestureDetector(
                     onTap: () => showCancelBookingBottomSheet(

@@ -63,6 +63,13 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
   String _driverName = '';
   String _driverImage = '';
 
+  /// The order's items from GET customer/rating (food and grocery only: the
+  /// API takes item ratings for product types 1 and 2).
+  List<Map<String, dynamic>> _items = const [];
+
+  /// Stars chosen per item, keyed `type_productId`.
+  final Map<String, int> _itemRatings = {};
+
   @override
   void initState() {
     super.initState();
@@ -86,7 +93,29 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
       final vendor = data['vendor'] is Map ? data['vendor'] as Map : const {};
       final driver = data['driver'] is Map ? data['driver'] as Map : const {};
       final localName = text(vendor['name_${apiLanguageCode()}']);
+      final items = <Map<String, dynamic>>[];
+      final rawItems = data['items'];
+      if (rawItems is List && !widget.isService) {
+        for (final raw in rawItems) {
+          if (raw is! Map) continue;
+          final type = int.tryParse('${raw['product_type']}') ?? 0;
+          final id = int.tryParse('${raw['product_id']}') ?? 0;
+          if ((type != 1 && type != 2) || id < 1) continue;
+          final name = text(raw['name_${apiLanguageCode()}']);
+          items.add({
+            'key': '${type}_$id',
+            'productId': id,
+            'productType': type,
+            'name': name.isNotEmpty ? name : text(raw['name_en']),
+            'image': ApiConstants.mediaUrl(text(raw['image'])) ?? '',
+            'quantity': int.tryParse('${raw['quantity']}') ?? 1,
+            // Already rated before: shown, not sent again.
+            'rated': int.tryParse('${raw['rating']}') ?? 0,
+          });
+        }
+      }
       setState(() {
+        _items = items;
         _vendorName = localName.isNotEmpty ? localName : text(vendor['name']);
         _vendorImage = ApiConstants.mediaUrl(text(vendor['image'])) ?? '';
         _driverName = text(driver['name']);
@@ -163,6 +192,16 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
         driverTags: tagValues(selectedDeliveryTags),
         cleanerRating: widget.cleaner == null ? 0 : cleanerRating,
         cleanerComment: comment(selectedCleanerTags, ''),
+        products: [
+          for (final item in _items)
+            if ((item['rated'] as int) == 0 &&
+                (_itemRatings[item['key']] ?? 0) > 0)
+              {
+                'product_id': item['productId'],
+                'product_type': item['productType'],
+                'rating': _itemRatings[item['key']],
+              },
+        ],
         language: apiLanguageCode(),
       );
       // My Orders hides the Rate button for this order from now on.
@@ -309,8 +348,19 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
                       selectedTags: selectedDeliveryTags,
                     ),
                   ],
-                  // Per-item ratings were sample products and were never
-                  // sent; the order rating covers the store and delivery.
+                  if (_items.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      'orders_rate_items'.tr,
+                      style: AppFonts.outfit(
+                        color: const Color(0xFF2C2520),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final item in _items) _buildItemRow(item),
+                  ],
                   const SizedBox(height: 20),
                   Text(
                     'orders_detailed_review'.tr,
@@ -518,6 +568,81 @@ class _RateOrderScreenState extends State<RateOrderScreen> {
                 ),
               );
             }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItemRow(Map<String, dynamic> item) {
+    final locked = (item['rated'] as int) > 0;
+    final rating = locked
+        ? item['rated'] as int
+        : (_itemRatings[item['key']] ?? 0);
+    final image = '${item['image']}';
+    Widget placeholder() => Container(
+      width: 54,
+      height: 54,
+      color: const Color(0xFFEAD8C9),
+      child: const Icon(Icons.image_outlined, color: Colors.white),
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: image.isEmpty
+                ? placeholder()
+                : Image.network(
+                    image,
+                    width: 54,
+                    height: 54,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => placeholder(),
+                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${item['name']}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF2C2520),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'x${item['quantity']}',
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF7A6A60),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                IgnorePointer(
+                  ignoring: locked,
+                  child: _buildStarSelector(
+                    rating: rating,
+                    size: 22,
+                    onRatingChanged: (value) =>
+                        setState(() => _itemRatings['${item['key']}'] = value),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

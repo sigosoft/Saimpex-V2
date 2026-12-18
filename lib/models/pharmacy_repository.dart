@@ -564,6 +564,34 @@ class PharmacyRepository {
     return data;
   }
 
+  /// What paying the quote would cost (delivery fee, tax, discounts, total),
+  /// without paying: prescription/{id}/payPreview.
+  Future<Map<String, dynamic>> payPreview({
+    required int prescriptionId,
+    required bool selfPickup,
+    required double latitude,
+    required double longitude,
+    required String location,
+    required String language,
+    String couponCode = '',
+  }) async {
+    final envelope = await _send(
+      () => _client.dio.post(
+        ApiConstants.prescriptionPayPreview(prescriptionId),
+        data: {
+          'is_self_pickup': selfPickup ? '1' : '0',
+          'lat': latitude.toString(),
+          'long': longitude.toString(),
+          'location': location,
+          if (couponCode.isNotEmpty) 'coupon_code': couponCode,
+        },
+        options: Options(contentType: Headers.jsonContentType),
+      ),
+      language,
+    );
+    return asJsonMap(envelope.data) ?? <String, dynamic>{};
+  }
+
   Future<String> acceptPrescription({
     required int prescriptionId,
     required String language,
@@ -773,14 +801,17 @@ class PharmacyRepository {
               'reviewed',
               'quoted',
             }.contains(rxStatus)
-          : !cancelled && !delivered,
+          : !cancelled && !delivered && isOrderCancellable(item['status']),
       'orderId': orderId,
       'numericOrderId': _asInt(item['order_id'] ?? item['id']),
       'vendorId': _asInt(item['vendor_id']),
       'prescriptionId': _asInt(prescriptionId),
       'amount': _moneyText(item['quote_amount'] ?? item['total']),
       'totalText': _moneyText(item['total']),
-      'expiresInSeconds': _asInt(item['quote_expires_in_seconds']),
+      // Null when the quote has no expiry (no timer shown); 0 when expired.
+      'expiresInSeconds': item['quote_expires_in_seconds'] == null
+          ? null
+          : _asInt(item['quote_expires_in_seconds']),
       'itemsCount': _asInt(item['items_count']),
       'fileName': file?['name']?.toString().trim() ?? '',
     };
@@ -793,8 +824,10 @@ class PharmacyRepository {
       case 'uploaded':
         return 'pw_step_prescription_sent'.tr;
       case 'under_review':
-      case 'reviewed':
         return 'pw_step_under_review'.tr;
+      // The pharmacy finished its review (BUG-089): not "Under Review" any more.
+      case 'reviewed':
+        return 'pw_rx_review_completed'.tr;
       case 'quoted':
       case 'accepted':
         return 'pw_step_quotation_ready'.tr;
@@ -1064,7 +1097,9 @@ class PharmacyRepository {
     if (number == null) {
       final text = '${value ?? ''}'.trim();
       if (text.isEmpty) return '';
-      return text.toUpperCase().contains('MRU') ? localizeMru(text) : mruAmount(text);
+      return text.toUpperCase().contains('MRU')
+          ? localizeMru(text)
+          : mruAmount(text);
     }
     final text = number == number.roundToDouble()
         ? number.toInt().toString()

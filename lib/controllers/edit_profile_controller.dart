@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../constants/colors.dart';
 import '../constants/country_codes.dart';
@@ -118,15 +120,51 @@ class EditProfileController extends GetxController {
       return;
     }
 
-    final file = File(photo.path);
-    final bytes = await file.length();
-    if (bytes > 2048 * 1024) {
-      showAppToast('core_profile_image_size'.tr);
-      return;
+    var path = photo.path;
+    if (await File(path).length() > _maxAvatarBytes) {
+      // A big PNG stays big: the picker's quality setting only compresses
+      // JPEG (BUG-059, an 18.7 MB 3000 px PNG). Shrink it until it fits.
+      final smaller = await _shrinkToLimit(path);
+      if (smaller == null) {
+        showAppToast('core_profile_image_size'.tr);
+        return;
+      }
+      path = smaller;
     }
 
     _edited = true;
-    localImagePath.value = photo.path;
+    localImagePath.value = path;
+  }
+
+  /// The server's profile image limit (2048 KB).
+  static const _maxAvatarBytes = 2048 * 1024;
+
+  /// A smaller PNG copy of [path] under the limit (1024, 800, then 640 px
+  /// wide), or null when even the smallest is too big or it can't be read.
+  static Future<String?> _shrinkToLimit(String path) async {
+    try {
+      final bytes = await File(path).readAsBytes();
+      final dir = await getTemporaryDirectory();
+      for (final width in const [1024, 800, 640]) {
+        final codec = await ui.instantiateImageCodec(bytes, targetWidth: width);
+        final frame = await codec.getNextFrame();
+        final data = await frame.image.toByteData(
+          format: ui.ImageByteFormat.png,
+        );
+        frame.image.dispose();
+        if (data == null) continue;
+        if (data.lengthInBytes <= _maxAvatarBytes) {
+          final out = File(
+            '${dir.path}/avatar_${DateTime.now().millisecondsSinceEpoch}.png',
+          );
+          await out.writeAsBytes(data.buffer.asUint8List(), flush: true);
+          return out.path;
+        }
+      }
+    } catch (_) {
+      // Unreadable image: the size message below explains.
+    }
+    return null;
   }
 
   Future<void> updateProfile() async {

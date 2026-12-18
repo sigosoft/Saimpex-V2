@@ -110,7 +110,8 @@ String readableWindow(Object? window) {
   if (end == null) return '$_lri$from$_pdi';
   final localStart = start.toUtc();
   final localEnd = end.toUtc();
-  final sameDay = localStart.year == localEnd.year &&
+  final sameDay =
+      localStart.year == localEnd.year &&
       localStart.month == localEnd.month &&
       localStart.day == localEnd.day;
   final to = readableIsoTime(window['end_iso'], utc: true);
@@ -161,4 +162,30 @@ String readableServerTime(Object? raw) {
 String localizedName(Map row, [String key = 'name']) {
   final local = '${row['${key}_${apiLanguageCode()}'] ?? ''}'.trim();
   return local.isNotEmpty ? local : '${row['${key}_en'] ?? ''}'.trim();
+}
+
+/// The delivery charge a store row carries (client meeting 7 Dec 2026):
+/// "Free delivery", "50 MRU" or "5% delivery"; '' when the server sent
+/// nothing (older server, or the distance is unknown).
+String deliveryFeeLabel(Map raw) {
+  if (raw['free_delivery'] == true) return 'core_free_delivery'.tr;
+  final fee = num.tryParse('${raw['delivery_fee'] ?? ''}');
+  if (fee != null) {
+    return fee <= 0
+        ? 'core_free_delivery'.tr
+        : 'mru'.trParams({
+            'amount': fee == fee.roundToDouble()
+                ? '${fee.toInt()}'
+                : fee.toStringAsFixed(1),
+          });
+  }
+  final percent = num.tryParse('${raw['delivery_fee_percent'] ?? ''}');
+  if (percent != null && percent > 0) {
+    return 'core_delivery_percent'.trParams({
+      'percent': percent == percent.roundToDouble()
+          ? '${percent.toInt()}'
+          : '$percent',
+    });
+  }
+  return '';
 }

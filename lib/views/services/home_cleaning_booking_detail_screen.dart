@@ -8,6 +8,7 @@ import 'service_cancelled_card.dart';
 import 'service_pay_now_card.dart';
 import '../../models/service_repository.dart';
 import '../../utils/toast_helper.dart';
+import '../../widgets/reschedule_booking.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
 import '../help_support_screen.dart';
 import '../../widgets/app_back_button.dart';
@@ -899,30 +900,42 @@ class _HomeCleaningBookingDetailScreenState
     return Container(
       padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
       color: const Color(0xFFFAF6F0),
-      child: GestureDetector(
-        onTap: () => showCancelBookingBottomSheet(
-          context,
-          bookingId: _bookingId,
-          apiOrderId: booking['apiOrderId'] as int?,
-          onCancelled: () => Get.back(result: true),
-        ),
-        child: Container(
-          width: double.infinity,
-          height: 52,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEDE6DE),
-            borderRadius: BorderRadius.circular(28),
-          ),
-          child: Text(
-            'cancel'.tr,
-            style: AppFonts.outfit(
-              color: const Color(0xFF2C2520),
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_detail?.canReschedule ?? booking['canReschedule'] == true) ...[
+            RescheduleBookingButton(
+              apiOrderId: booking['apiOrderId'] as int?,
+              onDone: () => Get.back(result: true),
+            ),
+            const SizedBox(height: 10),
+          ],
+          GestureDetector(
+            onTap: () => showCancelBookingBottomSheet(
+              context,
+              bookingId: _bookingId,
+              apiOrderId: booking['apiOrderId'] as int?,
+              onCancelled: () => Get.back(result: true),
+            ),
+            child: Container(
+              width: double.infinity,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEDE6DE),
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: Text(
+                'cancel'.tr,
+                style: AppFonts.outfit(
+                  color: const Color(0xFF2C2520),
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

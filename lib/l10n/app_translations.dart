@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 
+import 'areas/calls.dart';
 import 'areas/core.dart';
+import 'areas/courier_dispatch.dart';
 import 'areas/ease.dart';
 import 'areas/orders.dart';
 import 'areas/pharmacy_water.dart';
@@ -13,7 +15,9 @@ import 'areas/stores.dart';
 /// strings in the area files under `areas/` (one per part of the app).
 class AppTranslations extends Translations {
   static const _areas = [
+    callsStrings,
     coreStrings,
+    courierDispatchStrings,
     easeStrings,
     ordersStrings,
     pharmacyWaterStrings,
@@ -150,6 +154,12 @@ const _en = {
   'search_image_scanning_2': 'Recognising the product…',
   'search_image_scanning_3': 'Finding it in stores near you…',
   'search_products': 'Products',
+  'search_photo_title': 'Searching by photo',
+  'search_photo_failed': "We couldn't read this photo.",
+  'search_photo_failed_hint':
+      'Try another photo, or type what you are looking for.',
+  'search_photo_no_match': 'No match found for this photo.',
+  'search_photo_retry': 'Try another photo',
   'search_vertical_food': 'Food',
   'search_vertical_grocery': 'Grocery',
   'search_vertical_local_store': 'Local Store',
@@ -305,6 +315,12 @@ const _fr = {
   'search_image_scanning_2': 'Reconnaissance du produit…',
   'search_image_scanning_3': 'Recherche dans les magasins proches…',
   'search_products': 'Produits',
+  'search_photo_title': 'Recherche par photo',
+  'search_photo_failed': "Nous n'avons pas pu lire cette photo.",
+  'search_photo_failed_hint':
+      'Essayez une autre photo ou tapez ce que vous cherchez.',
+  'search_photo_no_match': 'Aucun résultat pour cette photo.',
+  'search_photo_retry': 'Essayer une autre photo',
   'search_vertical_food': 'Restauration',
   'search_vertical_grocery': 'Épicerie',
   'search_vertical_local_store': 'Commerce local',
@@ -457,6 +473,11 @@ const _ar = {
   'search_image_scanning_2': 'جارٍ التعرّف على المنتج…',
   'search_image_scanning_3': 'جارٍ البحث في المتاجر القريبة منك…',
   'search_products': 'المنتجات',
+  'search_photo_title': 'البحث بالصورة',
+  'search_photo_failed': 'تعذّرت قراءة هذه الصورة.',
+  'search_photo_failed_hint': 'جرّب صورة أخرى، أو اكتب ما تبحث عنه.',
+  'search_photo_no_match': 'لا توجد نتائج لهذه الصورة.',
+  'search_photo_retry': 'جرّب صورة أخرى',
   'search_vertical_food': 'الطعام',
   'search_vertical_grocery': 'البقالة',
   'search_vertical_local_store': 'المتجر المحلي',

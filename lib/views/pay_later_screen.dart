@@ -10,6 +10,7 @@ import '../utils/toast_helper.dart';
 import '../widgets/app_back_button.dart';
 
 import '../utils/app_fonts.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 /// The customer's unpaid Pay After Delivery orders (customer/payAfterDelivery),
 /// each paid online or from the wallet once it is delivered.
 /// Built without a Figma screen, in the app's checkout style.
@@ -173,7 +174,7 @@ class _PayLaterScreenState extends State<PayLaterScreen> {
     final code = '${order['order_code'] ?? ''}'.trim();
     final amount = num.tryParse('${order['amount'] ?? ''}') ?? 0;
     final delivered = order['delivered'] == true || order['delivered'] == 1;
-    final payBy = DateTime.tryParse('${order['pay_by'] ?? ''}')?.toLocal();
+    final payBy = parseMauritaniaTime(order['pay_by']);
     final paying = _payingOrderId == orderId;
 
     return Container(

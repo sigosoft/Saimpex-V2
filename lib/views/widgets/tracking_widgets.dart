@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../models/order_tracking.dart';
-import '../../utils/toast_helper.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../widgets/call_driver_button.dart';
 /// The info panel under the tracking map: status, order tag, the four-step
 /// progress and the driver card, all from customer/trackOrder.
 class TrackingSummary extends StatelessWidget {
@@ -14,7 +14,12 @@ class TrackingSummary extends StatelessWidget {
     this.error,
     this.fallbackOrderCode = '',
     this.preparingLabel = 'core_tracking_preparing',
+    this.selfPickup = false,
   });
+
+  /// The order is self-pickup, as told by the screen that opened tracking
+  /// (the trackOrder response has no is_self_pickup field).
+  final bool selfPickup;
 
   final OrderTracking? tracking;
   final String? error;
@@ -102,28 +107,37 @@ class TrackingSummary extends StatelessWidget {
         const SizedBox(height: 16),
         if (!data.isCancelled) _progress(data),
         // The driver asks for this code at the door (their app says it is
-        // "under Track Order"); not needed once the order is finished.
-        if (data.deliveryPin.isNotEmpty && !data.isFinished) ...[
+        // "under Track Order"); not needed once the order is finished. Orders
+        // placed while Admin had the PIN off have none: no card at all.
+        if (data.showsDeliveryPin && !data.isFinished) ...[
           const SizedBox(height: 16),
           _pinCard(data.deliveryPin),
         ],
         const SizedBox(height: 20),
-        Text(
-          'core_tracking_your_driver'.tr,
-          style: AppFonts.outfit(
-            color: const Color(0xFF2C2520),
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
+        // A self-pickup order has no driver: show where to collect it.
+        if (_pickup(data)) ...[
+          if (!data.isCancelled) _pickupCard(data),
+        ] else ...[
+          Text(
+            'core_tracking_your_driver'.tr,
+            style: AppFonts.outfit(
+              color: const Color(0xFF2C2520),
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        _driverCard(context, data),
+          const SizedBox(height: 12),
+          _driverCard(context, data),
+        ],
       ],
     );
   }
 
+  bool _pickup(OrderTracking data) => selfPickup || data.isSelfPickup;
+
   Widget _progress(OrderTracking data) {
-    final stage = data.stage;
+    final pickup = _pickup(data);
+    final stage = pickup ? data.pickupStage : data.stage;
     Widget line(bool done) => Expanded(
       child: Container(
         height: 2,
@@ -157,21 +171,121 @@ class TrackingSummary extends StatelessWidget {
               preparingLabel.tr,
               data.timeOf(3).isNotEmpty ? data.timeOf(3) : data.timeOf(2),
             ),
-            _node(
-              stage >= 2,
-              Icons.delivery_dining_rounded,
-              'core_tracking_on_the_way'.tr,
-              data.timeOf(7),
-            ),
-            _node(
-              stage >= 3,
-              Icons.check,
-              'core_tracking_delivered'.tr,
-              data.timeOf(9),
-            ),
+            if (pickup) ...[
+              _node(
+                stage >= 2,
+                Icons.storefront_outlined,
+                'core_tracking_ready_pickup'.tr,
+                data.timeOf(4),
+              ),
+              _node(
+                stage >= 3,
+                Icons.check,
+                'core_tracking_picked_up'.tr,
+                data.timeOf(9).isNotEmpty ? data.timeOf(9) : data.timeOf(7),
+              ),
+            ] else ...[
+              _node(
+                stage >= 2,
+                Icons.delivery_dining_rounded,
+                'core_tracking_on_the_way'.tr,
+                // When the driver started the delivery (8); picked up (7) until then.
+                data.timeOf(8).isNotEmpty ? data.timeOf(8) : data.timeOf(7),
+              ),
+              _node(
+                stage >= 3,
+                Icons.check,
+                'core_tracking_delivered'.tr,
+                data.timeOf(9),
+              ),
+            ],
           ],
         ),
       ],
+    );
+  }
+
+  /// Self-pickup: the store to collect from and a message for the step the
+  /// order is at (no map route, no driver).
+  Widget _pickupCard(OrderTracking data) {
+    final ready = data.pickupStage >= 2;
+    final message = data.isFinished
+        ? ''
+        : (ready
+              ? 'core_tracking_pickup_ready_msg'.tr
+              : 'core_tracking_pickup_wait_msg'.tr);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.storefront_outlined,
+            color: Color(0xFFFF5216),
+            size: 26,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'core_tracking_pickup_from'.tr,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF7A6A60),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                if (data.vendorName.isNotEmpty)
+                  Text(
+                    data.vendorName,
+                    style: AppFonts.outfit(
+                      color: const Color(0xFF2C2520),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                if (data.vendorAddress.isNotEmpty)
+                  Text(
+                    data.vendorAddress,
+                    style: AppFonts.outfit(
+                      color: const Color(0xFF7A6A60),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                if (message.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    message,
+                    style: AppFonts.outfit(
+                      color: ready
+                          ? const Color(0xFF00B25C)
+                          : const Color(0xFF7A6A60),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -373,24 +487,7 @@ class TrackingSummary extends StatelessWidget {
                     ],
                   ),
                 ),
-                GestureDetector(
-                  // The scope calls for a masked number, which needs a
-                  // calling provider the backend doesn't have yet.
-                  onTap: () => showAppToast('core_tracking_call_soon'.tr),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFF5216),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.call,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                ),
+                CallDriverButton(order: data),
               ],
             ),
     );

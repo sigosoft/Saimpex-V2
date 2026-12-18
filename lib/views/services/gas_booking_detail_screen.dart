@@ -8,6 +8,7 @@ import 'service_pay_now_card.dart';
 import '../../utils/app_fonts.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/app_back_button.dart';
+import '../../widgets/reschedule_booking.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
 import '../../widgets/help_sheet.dart';
 import '../chat_screen.dart';
@@ -335,6 +336,14 @@ class _GasBookingDetailScreenState extends State<GasBookingDetailScreen> {
                 ),
               ],
             ),
+            if (detail?.canReschedule ??
+                widget.booking['canReschedule'] == true) ...[
+              const SizedBox(height: 12),
+              RescheduleBookingButton(
+                apiOrderId: widget.booking['apiOrderId'] as int?,
+                onDone: () => Get.back(result: true),
+              ),
+            ],
             if (detail?.canCancel ?? widget.booking['canCancel'] == true) ...[
               const SizedBox(height: 12),
               Center(

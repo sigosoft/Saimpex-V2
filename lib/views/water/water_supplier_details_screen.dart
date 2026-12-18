@@ -587,7 +587,7 @@ class _WaterSupplierDetailsScreenState
                                     crossAxisCount: 2,
                                     crossAxisSpacing: 14,
                                     mainAxisSpacing: 16,
-                                    childAspectRatio: 0.68,
+                                    childAspectRatio: 0.64,
                                   ),
                               itemBuilder: (context, index) {
                                 final item = _visibleProducts[index];
@@ -787,9 +787,25 @@ class _WaterSupplierDetailsScreenState
   /// An add request is running: a second tap on ADD is ignored until it ends.
   bool _adding = false;
 
+  bool get _supplierNotAccepting =>
+      widget.supplier['isClosed'] == true ||
+      widget.supplier['isTemporarilyClosed'] == true;
+
+  /// The product whose ADD is running, for its spinner.
+  int? _addingProductId;
+
   Widget _buildProductCard(Map<String, dynamic> item) {
     Future<void> handleAdd() async {
       if (_adding || !Get.isRegistered<WaterRepository>()) return;
+      // A closed or busy supplier takes no new items (R2-BUG-050), like the
+      // restaurant, grocery and pharmacy pages.
+      if (_supplierNotAccepting) {
+        showAppToast(
+          'pw_temporarily_not_accepting_orders'.tr,
+          backgroundColor: const Color(0xFFEF4444),
+        );
+        return;
+      }
       final productId = int.tryParse('${item['productId']}') ?? 0;
       if (productId == 0) {
         // Sample items on this screen have no server id, so they can't be ordered yet
@@ -800,6 +816,7 @@ class _WaterSupplierDetailsScreenState
         return;
       }
       _adding = true;
+      setState(() => _addingProductId = productId);
       try {
         // Save the item on the server first; only update the local cart bar after success
         await Get.find<WaterRepository>().addToCart(
@@ -813,6 +830,7 @@ class _WaterSupplierDetailsScreenState
         return;
       } finally {
         _adding = false;
+        if (mounted) setState(() => _addingProductId = null);
       }
       if (!mounted) return;
       setState(() {
@@ -969,7 +987,9 @@ class _WaterSupplierDetailsScreenState
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                     ),
-                    maxLines: 1,
+                    // Two lines so the pack size, e.g. "(Pack of 12)", is not cut
+                    // off: without it 0.5 L at 110 MRU looks dearer than 1.5 L at 90.
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 3),
@@ -1077,11 +1097,19 @@ class _WaterSupplierDetailsScreenState
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF5216), Color(0xFFFFAE00)],
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                              ),
+                              gradient: _supplierNotAccepting
+                                  ? null
+                                  : const LinearGradient(
+                                      colors: [
+                                        Color(0xFFFF5216),
+                                        Color(0xFFFFAE00),
+                                      ],
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                    ),
+                              color: _supplierNotAccepting
+                                  ? const Color(0xFFA59A94)
+                                  : null,
                               borderRadius: BorderRadius.circular(14),
                               boxShadow: [
                                 BoxShadow(
@@ -1093,25 +1121,41 @@ class _WaterSupplierDetailsScreenState
                                 ),
                               ],
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.shopping_cart_outlined,
-                                  color: Colors.white,
-                                  size: 11,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'pw_add_caps'.tr,
-                                  style: AppFonts.outfit(
-                                    color: Colors.white,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
+                            child:
+                                _addingProductId != null &&
+                                    '$_addingProductId' ==
+                                        '${item['productId']}'
+                                ? const Center(
+                                    child: SizedBox(
+                                      width: 12,
+                                      height: 12,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 1.6,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(
+                                        Icons.shopping_cart_outlined,
+                                        color: Colors.white,
+                                        size: 11,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        _supplierNotAccepting
+                                            ? 'pw_closed_caps'.tr
+                                            : 'pw_add_caps'.tr,
+                                        style: AppFonts.outfit(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ],
-                            ),
                           ),
                         ),
                       ),

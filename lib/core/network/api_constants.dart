@@ -12,6 +12,15 @@ class ApiConstants {
   static const String customerCheck = 'customer/customerCheck';
   static const String logout = 'customer/logout';
   static const String updateFcmToken = 'customer/updateFcmToken';
+
+  // In-app calls with the driver (backend docs/IN_APP_CALLS.md).
+  static const String callInitiate = 'customer/calls/initiate';
+  static const String callTokenRefresh = 'customer/calls/token/refresh';
+  static const String callVoipToken = 'customer/calls/voipToken';
+  static String call(int id) => 'customer/calls/$id';
+  static String callAction(int id, String action) =>
+      'customer/calls/$id/$action';
+  static String orderCalls(int orderId) => 'customer/orders/$orderId/calls';
   static const String profile = 'customer/profile';
   static const String updateProfile = 'customer/updateProfile';
   static const String updateLanguage = 'customer/updateLanguage';
@@ -52,6 +61,8 @@ class ApiConstants {
   static const String prescriptions = 'customer/prescriptions';
   static String prescriptionById(int id) => 'customer/prescription/$id';
   static String prescriptionPay(int id) => 'customer/prescription/$id/pay';
+  static String prescriptionPayPreview(int id) =>
+      'customer/prescription/$id/payPreview';
   static String prescriptionCancel(int id) =>
       'customer/prescription/$id/cancel';
   static String prescriptionAccept(int id) =>
@@ -163,6 +174,11 @@ class ApiConstants {
   static const String courierQuote = 'customer/courier/quote';
   static const String courierCreate = 'customer/courier/create';
   static const String courierOrders = 'customer/courier/orders';
+
+  /// City-based courier (API doc §6.63).
+  static const String courierCities = 'customer/courier/cities';
+  static const String courierCallOrder = 'customer/courier/callOrder';
+  static const String courierMapOrder = 'customer/courier/mapOrder';
   static const String waterHome = 'customer/waterHome';
   static const String waterSearchV2 = 'customer/waterSearchV2';
   static const String waterPlans = 'customer/water/plans';
@@ -176,6 +192,7 @@ class ApiConstants {
   static const String serviceBookings = 'customer/service/bookings';
   static const String serviceBooking = 'customer/service/booking';
   static const String serviceCancel = 'customer/service/cancel';
+  static const String serviceReschedule = 'customer/service/reschedule';
   static const String waterSubscriptionPause =
       'customer/water/subscription/pause';
   static const String waterSubscriptionResume =
@@ -189,6 +206,10 @@ class ApiConstants {
   static const String cartGroceryAdd = 'customer/cart/grocery/add';
   static const String cartGroceryRemove = 'customer/cart/grocery/remove';
   static const String localStoreHome = 'customer/localStoreHome';
+  static const String localStoreHomeCategories =
+      'customer/localStoreHomeCategories';
+  static const String localStoreCategoryStores =
+      'customer/localStore/category/stores';
   static const String localStoreDetails = 'customer/localStore/details';
   static const String localStoreCategories = 'customer/localStore/categories';
   static const String localStoreSubCategories =

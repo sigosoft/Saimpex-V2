@@ -160,6 +160,31 @@ class ServiceRepository {
     return asJsonMap(envelope.data) ?? <String, dynamic>{};
   }
 
+  /// Moves a pending booking to another slot (R2-BUG-014). [start] and [end]
+  /// are "yyyy-MM-dd HH:mm:ss"; the server re-checks the slot.
+  Future<String> rescheduleBooking({
+    required int orderId,
+    required String start,
+    String? end,
+    required String slotLabel,
+    required String language,
+  }) async {
+    final envelope = await _send(
+      () => _client.dio.post(
+        ApiConstants.serviceReschedule,
+        data: {
+          'order_id': orderId,
+          'scheduled_for': start,
+          'slot_end': ?end,
+          'slot_label': slotLabel,
+        },
+        options: Options(contentType: Headers.jsonContentType),
+      ),
+      language,
+    );
+    return envelope.message;
+  }
+
   Future<String> cancelBooking({
     required int orderId,
     required String reason,

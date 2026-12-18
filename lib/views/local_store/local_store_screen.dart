@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../../controllers/home_controller.dart';
 import '../../controllers/select_location_controller.dart';
 import '../select_location_screen.dart';
 import '../rewards_referral_screen.dart';
@@ -13,6 +14,7 @@ import '../../utils/toast_helper.dart';
 import '../grocery/grocery_details_screen.dart';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/store_map_button.dart';
+import '../store_map_screen.dart';
 import '../../widgets/see_all_button.dart';
 import '../widgets/search_camera_button.dart';
 
@@ -46,7 +48,8 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
     'lib/assets/images/Local store banner.png',
   ];
 
-  final List<Map<String, dynamic>> categories = [
+  /// "All" first, then the categories the server has (loaded in initState).
+  List<Map<String, dynamic>> categories = [
     {
       'label': 'All',
       'key': 'st_cat_all',
@@ -57,63 +60,64 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
         end: Alignment.bottomRight,
       ),
     },
-    {
-      'label': 'Bakery',
-      'key': 'st_cat_bakery',
-      'icon': 'lib/assets/images/croissant.png',
-      'gradient': const LinearGradient(
-        colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-    },
-    {
-      'label': 'Spice Trade',
-      'key': 'st_cat_spice_trade',
-      'icon': 'lib/assets/images/Spices.png',
-      'gradient': const LinearGradient(
-        colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-    },
-    {
-      'label': 'Florist',
-      'key': 'st_cat_florist',
-      'icon': 'lib/assets/images/Flowers.png',
-      'gradient': const LinearGradient(
-        colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-    },
-    {
-      'label': 'Fish Market',
-      'key': 'st_cat_fish_market',
-      'icon': 'lib/assets/images/Fish.png',
-      'gradient': const LinearGradient(
-        colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-    },
-    {
-      'label': 'Stationery',
-      'key': 'st_cat_stationery',
-      'icon': 'lib/assets/images/Stationery.png',
-      'gradient': const LinearGradient(
-        colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-    },
   ];
 
   List<Map<String, dynamic>> nearbyStores = const [];
   // "See All" next to Local Stores Nearby jumps to the full list below.
   final _browseAllKey = GlobalKey();
   List<Map<String, dynamic>> allStores = const [];
+
+  /// The stores matching the search box (name or category), or all.
+  List<Map<String, dynamic>> _matching(List<Map<String, dynamic>> stores) {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return stores;
+    return [
+      for (final store in stores)
+        if ('${store['name'] ?? ''} ${store['category'] ?? ''}'
+            .toLowerCase()
+            .contains(query))
+          store,
+    ];
+  }
+
+  List<Map<String, dynamic>> get _shownAll => _matching(allStores);
+
+  List<Map<String, dynamic>> get _shownNearby => _matching(nearbyStores);
   bool _storesLoading = true;
+
+  /// Replaces the fixed tiles with the server's categories (R2-BUG-030).
+  Future<void> _loadCategories() async {
+    const tag = GroceryRepository.localStoreTag;
+    if (!Get.isRegistered<GroceryRepository>(tag: tag)) return;
+    try {
+      final fetched = await Get.find<GroceryRepository>(tag: tag)
+          .fetchLocalStoreCategories(
+            latitude: SelectLocationController.selectedLatitude,
+            longitude: SelectLocationController.selectedLongitude,
+            language: apiLanguageCode(),
+          );
+      if (!mounted || fetched.isEmpty) return;
+      setState(() {
+        categories = [
+          categories.first,
+          for (final category in fetched)
+            {
+              'label': category['name'],
+              'name': category['name'],
+              'id': category['id'],
+              'icon': category['image'],
+              'gradient': const LinearGradient(
+                colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            },
+        ];
+      });
+    } on ApiException {
+      // Keeps just "All"; the stores below still load.
+    }
+  }
 
   Future<void> _loadStores() async {
     const tag = GroceryRepository.localStoreTag;
@@ -122,14 +126,35 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
       return;
     }
     setState(() => _storesLoading = true);
+    final requested = _selectedCategoryIndex;
     try {
-      final stores = await Get.find<GroceryRepository>(tag: tag)
-          .fetchLocalStores(
-            latitude: SelectLocationController.selectedLatitude,
-            longitude: SelectLocationController.selectedLongitude,
-            language: apiLanguageCode(),
-          );
-      if (!mounted) return;
+      final repo = Get.find<GroceryRepository>(tag: tag);
+      final latitude = SelectLocationController.selectedLatitude;
+      final longitude = SelectLocationController.selectedLongitude;
+      final language = apiLanguageCode();
+      List<Map<String, dynamic>> stores;
+      if (requested == 0) {
+        stores = await repo.fetchLocalStores(
+          latitude: latitude,
+          longitude: longitude,
+          language: language,
+        );
+      } else {
+        // A category tile: the server filters the stores (R2-BUG-030).
+        final id = requested < categories.length
+            ? categories[requested]['id'] as int?
+            : null;
+        stores = id == null
+            ? <Map<String, dynamic>>[]
+            : await repo.fetchLocalStoresByCategory(
+                categoryId: id,
+                latitude: latitude,
+                longitude: longitude,
+                language: language,
+              );
+      }
+      // The customer tapped another tile meanwhile: drop this answer.
+      if (!mounted || requested != _selectedCategoryIndex) return;
       setState(() {
         allStores = stores
             .map((store) => {...store, 'subtitle': store['category']})
@@ -140,7 +165,9 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     } finally {
-      if (mounted) setState(() => _storesLoading = false);
+      if (mounted && requested == _selectedCategoryIndex) {
+        setState(() => _storesLoading = false);
+      }
     }
   }
 
@@ -160,6 +187,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
     super.initState();
     _scrollController.addListener(_handleScroll);
     _loadStores();
+    _loadCategories();
   }
 
   @override
@@ -212,6 +240,9 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
             Expanded(
               child: TextField(
                 controller: _searchController,
+                textInputAction: TextInputAction.search,
+                // Filters the stores below by name or category (it did nothing).
+                onChanged: (_) => setState(() {}),
                 style: AppFonts.outfit(
                   color: const Color(0xFF2C2520),
                   fontSize: 13,
@@ -254,6 +285,23 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
         ),
       ),
     );
+  }
+
+  /// Local store hearts are the customer's saved favourites (customer/
+  /// favourites), shown in My Favourites and kept after leaving the screen;
+  /// they were only a flag on the card and reset every time.
+  bool _isFavourite(Map<String, dynamic> store) {
+    if (!Get.isRegistered<HomeController>()) return false;
+    return Get.find<HomeController>().isLiked('${store['id'] ?? ''}');
+  }
+
+  void _toggleFavourite(Map<String, dynamic> store) {
+    if (!Get.isRegistered<HomeController>()) return;
+    Get.find<HomeController>().toggleLike('${store['id'] ?? ''}', {
+      ...store,
+      // My Favourites opens it as a local store again.
+      'vertical': 'local_store',
+    });
   }
 
   @override
@@ -514,6 +562,8 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                             child: GridView.builder(
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
+                              // No status-bar inset above an embedded grid.
+                              padding: EdgeInsets.zero,
                               itemCount: categories.length,
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
@@ -529,9 +579,11 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
 
                                 return GestureDetector(
                                   onTap: () {
+                                    if (_selectedCategoryIndex == index) return;
                                     setState(() {
                                       _selectedCategoryIndex = index;
                                     });
+                                    _loadStores();
                                   },
                                   child: Stack(
                                     clipBehavior: Clip.none,
@@ -573,7 +625,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                           ),
                                           alignment: Alignment.bottomCenter,
                                           child: Text(
-                                            (cat['key'] as String).tr,
+                                            ((cat['name'] as String?) ?? (cat['key'] as String).tr),
                                             style: AppFonts.outfit(
                                               color: isSelected
                                                   ? Colors.white
@@ -615,8 +667,8 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                                       : const Color(0xFFFF5216),
                                                 ),
                                               )
-                                            : Image.asset(
-                                                cat['icon'] as String,
+                                            : _storeImage(
+                                                cat['icon'] as String? ?? '',
                                                 fit: BoxFit.contain,
                                                 errorBuilder: (_, _, _) =>
                                                     const Icon(
@@ -677,9 +729,9 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                               ),
-                              itemCount: nearbyStores.length,
+                              itemCount: _shownNearby.length,
                               itemBuilder: (context, index) {
-                                final store = nearbyStores[index];
+                                final store = _shownNearby[index];
                                 return _buildHorizontalStoreCard(store);
                               },
                             ),
@@ -702,7 +754,19 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                const StoreMapButton(),
+                                StoreMapButton(
+                                  // The listed stores on a map; a pin opens
+                                  // the store (the button did nothing).
+                                  onTap: () => Get.to(
+                                    () => StoreMapScreen(
+                                      stores: allStores,
+                                      onOpen: (store) => Get.to(
+                                        () =>
+                                            GroceryDetailsScreen(store: store),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -710,7 +774,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                           const SizedBox(height: 14),
 
                           // Browse All Stores Vertical List
-                          if (_storesLoading || allStores.isEmpty)
+                          if (_storesLoading || _shownAll.isEmpty)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 28),
                               child: Center(
@@ -736,9 +800,9 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                               child: ListView.builder(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
-                                itemCount: allStores.length,
+                                itemCount: _shownAll.length,
                                 itemBuilder: (context, index) {
-                                  final store = allStores[index];
+                                  final store = _shownAll[index];
                                   return _buildVerticalStoreCard(store);
                                 },
                               ),
@@ -880,11 +944,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                   top: 8,
                   end: 8,
                   child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        store['isFavorite'] = !(store['isFavorite'] ?? false);
-                      });
-                    },
+                    onTap: () => setState(() => _toggleFavourite(store)),
                     child: Container(
                       width: 28,
                       height: 28,
@@ -893,10 +953,10 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        store['isFavorite'] == true
+                        _isFavourite(store)
                             ? Icons.favorite_rounded
                             : Icons.favorite_border_rounded,
-                        color: store['isFavorite'] == true
+                        color: _isFavourite(store)
                             ? const Color(0xFFFF5216)
                             : const Color(0xFF2C2520),
                         size: 16,
@@ -1148,11 +1208,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                   top: 10,
                   end: 10,
                   child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        store['isFavorite'] = !(store['isFavorite'] ?? false);
-                      });
-                    },
+                    onTap: () => setState(() => _toggleFavourite(store)),
                     child: Container(
                       width: 32,
                       height: 32,
@@ -1161,10 +1217,10 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        store['isFavorite'] == true
+                        _isFavourite(store)
                             ? Icons.favorite_rounded
                             : Icons.favorite_border_rounded,
-                        color: store['isFavorite'] == true
+                        color: _isFavourite(store)
                             ? const Color(0xFFFF5216)
                             : const Color(0xFF2C2520),
                         size: 18,

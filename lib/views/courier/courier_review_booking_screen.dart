@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../terms_conditions_screen.dart';
 import '../../core/network/api_exception.dart';
 import '../../models/courier_repository.dart';
 import '../../models/order_repository.dart';
@@ -467,13 +468,44 @@ class _CourierReviewBookingScreenState
                             const SizedBox(height: 14),
                             _buildPaymentDetails(),
                             const SizedBox(height: 12),
-                            Text(
-                              'st_terms_note'.tr,
-                              style: AppFonts.outfit(
-                                color: const Color(0xFFA59A94),
-                                fontSize: 10,
-                                height: 1.45,
-                                fontWeight: FontWeight.w500,
+                            // "Terms of Service" is underlined and opens the
+                            // terms, as in Figma (CAD 022).
+                            Text.rich(
+                              TextSpan(
+                                style: AppFonts.outfit(
+                                  color: const Color(0xFFA59A94),
+                                  fontSize: 10,
+                                  height: 1.45,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                children: [
+                                  TextSpan(text: 'st_terms_before'.tr),
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.baseline,
+                                    baseline: TextBaseline.alphabetic,
+                                    child: GestureDetector(
+                                      onTap: () => Get.to(
+                                        () => TermsConditionsScreen(
+                                          title: 'st_terms_link'.tr,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'st_terms_link'.tr,
+                                        style: AppFonts.outfit(
+                                          color: const Color(0xFFFF5216),
+                                          fontSize: 10,
+                                          height: 1.45,
+                                          fontWeight: FontWeight.w600,
+                                          decoration: TextDecoration.underline,
+                                          decorationColor: const Color(
+                                            0xFFFF5216,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  TextSpan(text: 'st_terms_after'.tr),
+                                ],
                               ),
                             ),
                           ],

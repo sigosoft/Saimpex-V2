@@ -293,14 +293,25 @@ void showCancelBookingBottomSheet(
                                           ),
                                         ),
                                         alignment: Alignment.center,
-                                        child: Text(
-                                          'core_cancel_booking_title'.tr,
-                                          style: AppFonts.outfit(
-                                            color: Colors.white,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
+                                        // Spinner while the cancel request runs.
+                                        child: cancelling
+                                            ? const SizedBox(
+                                                width: 22,
+                                                height: 22,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2.4,
+                                                      color: Colors.white,
+                                                    ),
+                                              )
+                                            : Text(
+                                                'core_cancel_booking_title'.tr,
+                                                style: AppFonts.outfit(
+                                                  color: Colors.white,
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
                                       ),
                                     );
                                   },
