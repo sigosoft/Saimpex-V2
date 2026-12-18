@@ -53,6 +53,56 @@ String ratingLabel(Object? value) {
   return one.endsWith('.0') ? one.substring(0, one.length - 2) : one;
 }
 
+/// A date without the time, as Figma shows subscription dates: "Today",
+/// "Tomorrow", else "06 Nov 2026" with the month in the app language.
+/// '2026-11-06', '2026-11-06 08:00:00' and '06-Nov-2026' all work; any other
+/// text is returned unchanged. [now] is for tests.
+String readableDay(Object? raw, {DateTime? now}) {
+  final text = '${raw ?? ''}'.trim();
+  final time = DateTime.tryParse(text) ?? _dayMonYear(text);
+  if (time == null) return text;
+  final today = now ?? DateTime.now();
+  final diff = DateTime(
+    time.year,
+    time.month,
+    time.day,
+  ).difference(DateTime(today.year, today.month, today.day)).inDays;
+  if (diff == 0) return 'svc_today'.tr;
+  if (diff == 1) return 'svc_tomorrow'.tr;
+  // The left-to-right mark goes before the year, after the space: after the
+  // month it joined the space to the year and Arabic showed "ديسمبر2026".
+  final month = 'svc_month_${time.month}'.tr;
+  final lrm = String.fromCharCode(0x200E);
+  return '${time.day.toString().padLeft(2, '0')} $month $lrm${time.year}';
+}
+
+/// "06-Nov-2026" (the subscriptions' start_date / end_date) as a date.
+DateTime? _dayMonYear(String text) {
+  final match = RegExp(r'^(\d{1,2})-([A-Za-z]{3})-(\d{4})$').firstMatch(text);
+  if (match == null) return null;
+  const months = [
+    'jan',
+    'feb',
+    'mar',
+    'apr',
+    'may',
+    'jun',
+    'jul',
+    'aug',
+    'sep',
+    'oct',
+    'nov',
+    'dec',
+  ];
+  final month = months.indexOf(match.group(2)!.toLowerCase()) + 1;
+  if (month == 0) return null;
+  return DateTime(
+    int.parse(match.group(3)!),
+    month,
+    int.parse(match.group(1)!),
+  );
+}
+
 /// '2026-11-02 12:22:12' → '02 Nov 2026, 12:22 PM' with the month in the app
 /// language (as order details); any other text is returned unchanged.
 String readableDateTime(Object? raw) {
