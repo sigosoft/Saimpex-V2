@@ -1085,3 +1085,8 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
   - "today" for gas, water subscription and the laundry estimate.
 - **Helper:** `lib/utils/mauritania_time.dart` (`toMauritaniaTime`, `parseMauritaniaTime`, `mauritaniaNow`, `mauritaniaToday`). Its `mauritaniaNow` has the same fields as the one in `service_booking_submit.dart`; a file importing both must use only one.
 - **Checks:** `flutter analyze --no-pub` shows the same 5 issues as `main`. `test/mauritania_time_test.dart` has 3 tests, all passing. Not yet checked on a phone.
+
+
+## Driver chat (18 Dec 2026, `feature/driver-chat`)
+
+Client ticket: in-app chat with the order's driver. A green Chat button next to the Call button on the driver card (tracking, courier and water order screens) opens `DriverChatScreen` (`customer/orderChat?with=driver`, `customer/orderChat/send`: text, photos, times, read ticks; backend praveensigo/saimpex-backend-new#348). Push `order_chat`: refreshes the chat if it is open, otherwise a notification that opens it. EN/FR/AR (`lib/l10n/areas/orders.dart`, keys `driver_chat_*`). No Figma frame: built in the style of the support thread screen. Not tested on a phone until #348 is deployed on dev.

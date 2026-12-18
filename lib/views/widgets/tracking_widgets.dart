@@ -5,6 +5,7 @@ import '../../models/order_tracking.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../widgets/call_driver_button.dart';
+import '../../widgets/chat_driver_button.dart';
 /// The info panel under the tracking map: status, order tag, the four-step
 /// progress and the driver card, all from customer/trackOrder.
 class TrackingSummary extends StatelessWidget {
@@ -487,6 +488,8 @@ class TrackingSummary extends StatelessWidget {
                     ],
                   ),
                 ),
+                ChatDriverButton(order: data),
+                const SizedBox(width: 10),
                 CallDriverButton(order: data),
               ],
             ),

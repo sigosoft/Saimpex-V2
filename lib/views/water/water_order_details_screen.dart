@@ -13,6 +13,7 @@ import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../widgets/call_driver_button.dart';
+import '../../widgets/chat_driver_button.dart';
 
 /// A water order's status, store or delivery address, driver, items and
 /// payment, from customer/orderDetails.
@@ -627,6 +628,12 @@ class _WaterOrderDetailsScreenState extends State<WaterOrderDetailsScreen> {
                 ),
 
                 // Phone Call Icon Button
+                ChatDriverButton(
+                  order: detail,
+                  fallbackOrderId: widget.apiOrderId,
+                  size: 36,
+                ),
+                const SizedBox(width: 8),
                 CallDriverButton(
                   order: detail,
                   fallbackOrderId: widget.apiOrderId,
