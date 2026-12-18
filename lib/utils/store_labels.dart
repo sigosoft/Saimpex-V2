@@ -141,16 +141,35 @@ DateTime? _dayMonYear(String text) {
 /// language (as order details); any other text is returned unchanged.
 String readableDateTime(Object? raw) {
   final text = '${raw ?? ''}'.trim();
-  final time = DateTime.tryParse(text);
-  if (time == null) return text;
+  // The server's "2026-11-12 10:26:04" is UTC without a zone (its ISO twin
+  // ends in +00:00); it was shown as the phone's time. Same in Mauritania
+  // (UTC+0), wrong on a phone in another zone.
+  final utc = _serverUtc.hasMatch(text);
+  final parsed = DateTime.tryParse(
+    utc ? '${text.replaceFirst(' ', 'T')}Z' : text,
+  );
+  if (parsed == null) return text;
+  return '$_lri${_dateTimeText(utc ? parsed.toLocal() : parsed)}$_pdi';
+}
+
+final _serverUtc = RegExp(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$');
+
+/// "12 Nov 2026, 03:56 PM" with the month and AM/PM in the app language,
+/// without the isolate (for building ranges).
+String _dateTimeText(DateTime time) {
   String two(int n) => n.toString().padLeft(2, '0');
   final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
   // A left-to-right mark after the month: an Arabic month name otherwise
   // pulled the year and time after it into right-to-left order
   // ("06 11:23 ,2026 نوفمبر AM").
   final month = 'svc_month_${time.month}'.tr + String.fromCharCode(0x200E);
-  return '${two(time.day)} $month ${time.year}, '
-      '${two(hour)}:${two(time.minute)} ${time.hour < 12 ? 'AM' : 'PM'}';
+  final date = '${two(time.day)} $month ${time.year}, ';
+  // French writes the 24-hour clock ("15:56"), not "03:56 PM".
+  if (apiLanguageCode() == 'fr') {
+    return '$date${two(time.hour)}:${two(time.minute)}';
+  }
+  return '$date${two(hour)}:${two(time.minute)} '
+      '${(time.hour < 12 ? 'pw_am' : 'pw_pm').tr}';
 }
 
 /// An ISO 8601 time with an offset ("2026-11-03T10:00:00+00:00") shown like

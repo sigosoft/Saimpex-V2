@@ -14,7 +14,12 @@ String moneyText(num value) => value == value.roundToDouble()
 String mruMoney(num value) => mruAmount(moneyText(value));
 
 /// The currency name alone in the app language ("MRU" / "أوقية").
-String mruUnit() => mruAmount('').trim();
+String mruUnit() => mruAmount('')
+    .replaceAll(
+      RegExp('[${String.fromCharCode(0x2066)}${String.fromCharCode(0x2069)}]'),
+      '',
+    )
+    .trim();
 
 final _codeAfter = RegExp(
   r'^\s*([-+]?[\d.,]+)\s*MRU\s*$',

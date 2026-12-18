@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../core/network/api_constants.dart';
 import '../utils/api_language.dart';
+import '../utils/store_labels.dart';
 import 'service_repository.dart';
 
 /// customer/service/booking: one service booking (car wash, home cleaning,
@@ -171,10 +172,14 @@ String formatServiceTime(String value) {
 }
 
 /// Whole MRU amounts as the cards show them ("550 MRU").
-String serviceMru(double amount) => 'mru'.trParams({
-  'amount': amount == amount.roundToDouble()
-      ? '${amount.round()}'
-      : amount.toStringAsFixed(2),
+/// [sign] ("+") goes next to the number, not before the whole text (it
+/// moved to the far side in Arabic).
+String serviceMru(double amount, {String sign = ''}) => 'mru'.trParams({
+  'amount':
+      sign +
+      (amount == amount.roundToDouble()
+          ? '${amount.round()}'
+          : amount.toStringAsFixed(2)),
 });
 
 /// Loads customer/service/booking for a detail screen. Returns null when

@@ -492,7 +492,7 @@ class _WalletScreenState extends State<WalletScreen> {
             ),
           ),
           Text(
-            '${credit ? '+' : '-'}${'mru'.trParams({'amount': _money(amount)})}',
+            signedMru(credit ? '+' : '-', _money(amount)),
             style: AppFonts.outfit(
               color: credit ? const Color(0xFF16A34A) : const Color(0xFFEF4444),
               fontSize: 14,
