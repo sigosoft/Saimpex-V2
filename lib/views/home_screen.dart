@@ -35,6 +35,7 @@ import 'pharmacy/pharmacy_items_screen.dart';
 import 'water/water_supplier_details_screen.dart';
 
 import '../utils/app_fonts.dart';
+import '../utils/order_details_opener.dart';
 import '../utils/reorder.dart';
 import 'widgets/rating_offer_badges.dart';
 import '../utils/store_labels.dart';
@@ -1628,210 +1629,223 @@ class HomeScreen extends StatelessWidget {
   Widget _buildRecentOrderCard(Map order) {
     String textOf(String key) => (order[key] ?? '').toString();
     final image = textOf('image');
-    return Container(
-      width: 250,
-      margin: const EdgeInsetsDirectional.only(end: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFEAD8C9), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFFF5216).withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
+    // Tapping the card opens that order's Order Details page (same page as
+    // My Orders > View Order Status & Details). Reorder keeps its own tap.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => openOrderDetails(
+        orderId: (order['orderId'] as int?) ?? 0,
+        orderCode: textOf('orderCode'),
+        orderType: (order['orderType'] as int?) ?? 0,
+        vendorId: (order['vendorId'] as int?) ?? 0,
+        storeName: textOf('title'),
       ),
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: image.startsWith('http')
-                    ? Image.network(
-                        image,
-                        width: 54,
-                        height: 54,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
+      child: Container(
+        width: 250,
+        margin: const EdgeInsetsDirectional.only(end: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFEAD8C9), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFFF5216).withValues(alpha: 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: image.startsWith('http')
+                      ? Image.network(
+                          image,
+                          width: 54,
+                          height: 54,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                                width: 54,
+                                height: 54,
+                                color: const Color(0xFFF3EFEA),
+                                child: const Icon(
+                                  Icons.image_not_supported_outlined,
+                                  color: Colors.grey,
+                                  size: 16,
+                                ),
+                              ),
+                        )
+                      : Container(
                           width: 54,
                           height: 54,
                           color: const Color(0xFFF3EFEA),
-                          child: const Icon(
-                            Icons.image_not_supported_outlined,
-                            color: Colors.grey,
-                            size: 16,
-                          ),
                         ),
-                      )
-                    : Container(
-                        width: 54,
-                        height: 54,
-                        color: const Color(0xFFF3EFEA),
-                      ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            textOf('title'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              textOf('title'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF2C2520),
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.star_rounded,
+                            color: Color(0xFFFFAE00),
+                            size: 14,
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            textOf('rating'),
                             style: AppFonts.outfit(
                               color: const Color(0xFF2C2520),
-                              fontSize: 14,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const Icon(
-                          Icons.star_rounded,
-                          color: Color(0xFFFFAE00),
-                          size: 14,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          textOf('rating'),
-                          style: AppFonts.outfit(
-                            color: const Color(0xFF2C2520),
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: textOf('itemPrefix'),
-                            style: AppFonts.outfit(
-                              color: const Color(0xFF7A6A60),
-                              fontSize: 10,
-                            ),
-                          ),
-                          TextSpan(
-                            text: textOf('qty'),
-                            style: AppFonts.outfit(
-                              color: const Color(0xFFFF5216),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          TextSpan(
-                            text: textOf('itemSuffix'),
-                            style: AppFonts.outfit(
-                              color: const Color(0xFF7A6A60),
-                              fontSize: 10,
                             ),
                           ),
                         ],
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.calendar_today_outlined,
-                          color: Color(0xFFFF5216),
-                          size: 11,
+                      const SizedBox(height: 2),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: textOf('itemPrefix'),
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF7A6A60),
+                                fontSize: 10,
+                              ),
+                            ),
+                            TextSpan(
+                              text: textOf('qty'),
+                              style: AppFonts.outfit(
+                                color: const Color(0xFFFF5216),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            TextSpan(
+                              text: textOf('itemSuffix'),
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF7A6A60),
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            textOf('date'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppFonts.outfit(
-                              color: const Color(0xFF7A6A60),
-                              fontSize: 10,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            color: Color(0xFFFF5216),
+                            size: 11,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              textOf('date'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF7A6A60),
+                                fontSize: 10,
+                              ),
                             ),
                           ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    [
+                      textOf('itemsCount'),
+                      textOf('orderCode'),
+                    ].where((part) => part.isNotEmpty).join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.outfit(
+                      color: const Color(0xFF7A6A60),
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                // Only delivered / cancelled orders can be reordered (can_reorder).
+                if (order['canReorder'] == true)
+                  GestureDetector(
+                    onTap: () => reorderOrder(
+                      Get.context!,
+                      orderId: (order['orderId'] as int?) ?? 0,
+                      orderType: (order['orderType'] as int?) ?? 0,
+                      vendorId: (order['vendorId'] as int?) ?? 0,
+                      vendorName: textOf('title'),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: const Color(0xFFFF5216),
+                          width: 1.2,
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  [
-                    textOf('itemsCount'),
-                    textOf('orderCode'),
-                  ].where((part) => part.isNotEmpty).join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.outfit(
-                    color: const Color(0xFF7A6A60),
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              // Only delivered / cancelled orders can be reordered (can_reorder).
-              if (order['canReorder'] == true)
-                GestureDetector(
-                  onTap: () => reorderOrder(
-                    Get.context!,
-                    orderId: (order['orderId'] as int?) ?? 0,
-                    orderType: (order['orderType'] as int?) ?? 0,
-                    vendorId: (order['vendorId'] as int?) ?? 0,
-                    vendorName: textOf('title'),
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: const Color(0xFFFF5216),
-                        width: 1.2,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.refresh_rounded,
+                            color: Color(0xFFFF5216),
+                            size: 12,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'core_home_reorder'.tr,
+                            style: AppFonts.outfit(
+                              color: const Color(0xFFFF5216),
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.refresh_rounded,
-                          color: Color(0xFFFF5216),
-                          size: 12,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'core_home_reorder'.tr,
-                          style: AppFonts.outfit(
-                            color: const Color(0xFFFF5216),
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
-                ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
