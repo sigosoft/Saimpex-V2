@@ -13,6 +13,7 @@ import 'courier_track_order_screen.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../widgets/call_driver_button.dart';
+import '../../widgets/chat_driver_button.dart';
 /// A courier or express order's status, route, driver and payment, from
 /// customer/orderDetails.
 class CourierOrderDetailScreen extends StatefulWidget {
@@ -706,6 +707,12 @@ class _CourierOrderDetailScreenState extends State<CourierOrderDetailScreen> {
                     ],
                   ),
                 ),
+                ChatDriverButton(
+                  order: detail,
+                  fallbackOrderId: widget.apiOrderId,
+                  size: 42,
+                ),
+                const SizedBox(width: 10),
                 CallDriverButton(
                   order: detail,
                   fallbackOrderId: widget.apiOrderId,

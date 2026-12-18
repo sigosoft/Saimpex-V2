@@ -247,6 +247,9 @@ class ApiConstants {
   // Messages from SAIMPEX support about an order (API §6.37).
   static const String supportMessages = 'customer/supportMessages';
   static const String replySupportMessage = 'customer/replySupportMessage';
+  // Chat with the order's driver (backend DriverChatController, 18 Dec).
+  static const String orderChat = 'customer/orderChat';
+  static const String orderChatSend = 'customer/orderChat/send';
   static const String chatGetConversation = 'customer/chat/getConversation';
   static const String chatSendMessage = 'customer/chat/sendMessage';
   static const String chatMarkAsRead = 'customer/chat/markAsRead';

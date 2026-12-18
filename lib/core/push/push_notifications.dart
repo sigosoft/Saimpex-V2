@@ -16,6 +16,7 @@ import '../../views/pharmacy/pharmacy_item_order_detail_screen.dart';
 import '../../views/notifications_screen.dart';
 import '../../views/pharmacy/my_prescriptions_screen.dart';
 import '../../views/support_messages_screen.dart';
+import '../../views/driver_chat_screen.dart';
 import '../calls/call_manager.dart';
 import '../calls/call_system.dart';
 import '../storage/session_store.dart';
@@ -82,6 +83,14 @@ class PushNotifications {
     );
     FirebaseMessaging.onMessage.listen((message) {
       if (_handleCallPush(message.data, foreground: true)) return;
+      // The driver wrote in the order chat: if that chat is open, it just
+      // reloads; otherwise the notification shows (a tap opens the chat).
+      if (message.data['type'] == 'order_chat' &&
+          DriverChatScreen.refreshIfOpen(
+            int.tryParse('${message.data['order_id'] ?? ''}'),
+          )) {
+        return;
+      }
       _show(message);
     });
     FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(m.data));
@@ -197,6 +206,11 @@ class PushNotifications {
     final orderId = int.tryParse('${data['order_id'] ?? ''}');
     if (data['type'] == 'admin_message' && orderId != null) {
       Get.to(() => SupportThreadScreen(orderId: orderId));
+      return;
+    }
+    // The order's driver wrote (backend DriverChatController, 18 Dec).
+    if (data['type'] == 'order_chat' && orderId != null) {
+      DriverChatScreen.open(orderId);
       return;
     }
     // Chat and pharmacy quote pushes carry their type (backend 41739a8).
