@@ -12,6 +12,8 @@ import '../models/profile_repository.dart';
 import '../utils/api_language.dart';
 import '../utils/toast_helper.dart';
 import '../utils/currency.dart';
+import '../utils/seen_notifications.dart';
+import '../utils/item_notes.dart';
 
 class HomeController extends GetxController {
   static const int navHome = 0;
@@ -99,6 +101,7 @@ class HomeController extends GetxController {
   }
 
   void clearCart() {
+    ItemNotes.clear();
     lastCartItem = null;
     cartItemCount.value = 0;
     cartAmount.value = 0;

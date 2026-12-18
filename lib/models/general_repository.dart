@@ -5,6 +5,7 @@ import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/api_message.dart';
 import '../core/network/dio_client.dart';
+import '../utils/delivery_time_sort.dart';
 import '../utils/store_labels.dart';
 
 class GeneralRepository {
@@ -86,6 +87,10 @@ class GeneralRepository {
           'longitude': '$longitude',
           'limit': '$limit',
         }),
+        // A 503 here means the photo search is unavailable, not that the whole
+        // service is down: the search screen shows the error itself instead
+        // of the app-wide "We'll be right back" screen (BUG-058).
+        options: Options(extra: {DioClient.ownServiceUnavailable: true}),
       ),
       language,
     );
@@ -113,7 +118,7 @@ class GeneralRepository {
           'latitude': latitude.toString(),
           'longitude': longitude.toString(),
           'limit': '10',
-          'recent_limit': '5',
+          'recent_limit': '20',
           'city': '',
         },
         options: Options(contentType: Headers.jsonContentType),
@@ -149,8 +154,22 @@ class GeneralRepository {
       'sliders': _images(data['sliders']),
       'promos': _images(data['promos']),
       'trending': _vendors(data['trending'], language),
-      'recentOrders': _orders(data['recent_orders'], language),
-      'under30': _vendors(data['under_30_minutes'], language),
+      // Recent Orders is the reorder list: delivered orders only. The server
+      // returns the latest orders of any status, so ask for the maximum and
+      // keep the first five delivered ones.
+      'recentOrders': _orders(data['recent_orders'], language)
+          .where(
+            (order) =>
+                order['status'] == _deliveredStatus &&
+                _reorderableTypes.contains(order['orderType']) &&
+                (order['vendorId'] as int) > 0,
+          )
+          .take(5)
+          .toList(),
+      // Fastest first; the server orders by rating, then distance.
+      'under30': sortByDeliveryTime(
+        _vendors(data['under_30_minutes'], language),
+      ),
       'topGrocery': _vendors(data['top_grocery'], language),
       'trustedPharmacies': _vendors(data['trusted_pharmacies'], language),
       'topSuppliers': _vendors(data['top_rated_suppliers'], language),
@@ -282,7 +301,10 @@ class GeneralRepository {
       final open = vendor['is_open'];
       final isOpen = open == null || open == 1 || open == true || open == '1';
       final distance = vendor['distance_km'];
-      final busyMode = _asInt(vendor['busy_mode']);
+      // vendors.is_busy: 1 = busy, 2 = not busy (0 on older rows). These
+      // cards get is_open = 0 only when the store is busy, so either one
+      // means "Temporarily not accepting orders", never "Closed".
+      final isBusy = _asInt(vendor['busy_mode']) == 1 || !isOpen;
       final isFav =
           vendor['is_favourite'] == 1 ||
           vendor['is_favourite'] == true ||
@@ -294,26 +316,36 @@ class GeneralRepository {
         'subtitle': cuisine.isNotEmpty ? cuisine : category,
         'rating': vendor['rating']?.toString() ?? '',
         'time': localizedStoreText(vendor['delivery_time_text']),
+        // Numbers for sorting by time (Under 30 Minutes).
+        'delivery_time_min': vendor['delivery_time_min'],
+        'delivery_time_max': vendor['delivery_time_max'],
         // One decimal, like the store lists ("3.88" here vs "3.9" there, C-B14).
         'dist': distance == null
             ? ''
             : kmLabel(
                 double.tryParse('$distance')?.toStringAsFixed(1) ?? distance,
               ),
+        'deliveryFee': deliveryFeeLabel(vendor),
         'discount': offerText.isNotEmpty
             ? offerText
             : (offer > 0 ? offLabel(_number(offer)) : ''),
         'points': points > 0 ? pointsLabel(_number(points)) : '',
-        'isClosed': !isOpen,
-        // Next opening of a closed store (#185).
-        'opensAt': isOpen ? '' : opensAtLabel(vendor['opens_at']),
-        'isTemporarilyClosed': busyMode > 1,
+        'isClosed': false,
+        'isTemporarilyClosed': isBusy,
         'isFavourite': isFav,
         'image': ApiConstants.mediaUrl(vendor['image']?.toString()) ?? '',
       });
     }
     return cards;
   }
+
+  /// Order status 9 = Delivered (backend hubRecentOrders status list).
+  static const int _deliveredStatus = 9;
+
+  /// Only food, grocery, pharmacy and water orders can be reordered
+  /// (utils/reorder.dart). Courier orders have no store, name or items, so
+  /// they showed as blank cards.
+  static const Set<int> _reorderableTypes = {1, 2, 3, 4};
 
   List<Map<String, dynamic>> _orders(dynamic raw, String language) {
     if (raw is! List) return const [];
@@ -330,6 +362,14 @@ class GeneralRepository {
           : _localized(order, 'name', language);
       final summary = _localized(order, 'items_summary', language);
       orders.add({
+        // For Reorder: which order, which cart, which store.
+        'orderId': _asInt(order['reorder_order_id'] ?? order['order_id']),
+        'orderType': _asInt(order['order_type']),
+        'status': _asInt(order['status']),
+        // Shown on the card so two orders from the same store are told apart.
+        'orderCode': _cleanText(order['order_code']),
+        'vendorId': _asInt(order['vendor_id']),
+        'canReorder': _asInt(order['can_reorder']) == 1,
         'title': name.isNotEmpty ? name : (order['title'] ?? '').toString(),
         'rating': order['rating']?.toString() ?? '',
         'itemPrefix': summary.isNotEmpty

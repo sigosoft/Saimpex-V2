@@ -7,13 +7,12 @@ import '../widgets/scheduled_for_banner.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/order_tracking.dart';
-import '../../utils/toast_helper.dart';
 import '../help_support_screen.dart';
 import '../../widgets/cancel_order_bottom_sheet.dart';
 import 'courier_track_order_screen.dart';
 
 import '../../utils/app_fonts.dart';
-
+import '../../widgets/call_driver_button.dart';
 /// A courier or express order's status, route, driver and payment, from
 /// customer/orderDetails.
 class CourierOrderDetailScreen extends StatefulWidget {
@@ -103,7 +102,8 @@ class _CourierOrderDetailScreenState extends State<CourierOrderDetailScreen> {
       ),
       _StatusStep(
         label: 'st_step_on_the_way'.tr,
-        time: time(7).isNotEmpty ? time(7) : time(8),
+        // When the driver started the delivery (8); picked up (7) until then.
+        time: time(8).isNotEmpty ? time(8) : time(7),
         done: !cancelled && status >= 7,
         icon: Icons.two_wheeler_rounded,
         useDeliveryIcon: true,
@@ -706,23 +706,11 @@ class _CourierOrderDetailScreenState extends State<CourierOrderDetailScreen> {
                     ],
                   ),
                 ),
-                GestureDetector(
-                  // The scope calls for a masked number, which needs a
-                  // calling provider the backend doesn't have yet.
-                  onTap: () => showAppToast('st_call_driver_soon'.tr),
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFF5216),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.phone_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
+                CallDriverButton(
+                  order: detail,
+                  fallbackOrderId: widget.apiOrderId,
+                  size: 42,
+                  icon: Icons.phone_rounded,
                 ),
               ],
             ),

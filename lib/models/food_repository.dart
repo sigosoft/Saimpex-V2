@@ -5,6 +5,7 @@ import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/api_message.dart';
 import '../core/network/dio_client.dart';
+import '../utils/delivery_time_sort.dart';
 import '../utils/store_labels.dart';
 import '../utils/order_status_label.dart';
 import '../utils/currency.dart';
@@ -247,7 +248,6 @@ class FoodRepository {
     final statusText = (item['status_text'] ?? item['status'] ?? '')
         .toString()
         .trim();
-    final lower = statusText.toLowerCase();
     // Shown as the order code (e.g. ORD-001307); the numeric id stays in numericOrderId.
     final code = item['order_code']?.toString().trim() ?? '';
     final orderId = code.isNotEmpty
@@ -267,15 +267,20 @@ class FoodRepository {
         selfPickup:
             item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       ),
-      'isCancelled': lower.contains('cancel'),
-      'isDelivered': lower.contains('deliver'),
+      'isCancelled': isOrderCancelled(item['status'], statusText),
+      'canCancel': isOrderCancellable(item['status']),
+      'isDelivered': isOrderDelivered(item['status'], statusText),
+      // From the order list (backend: CustomerOrderFlags): what Reorder needs.
+      'vendorId': _asInt(item['vendor_id']),
+      'orderType': _asInt(item['order_type']),
+      'canReorder': _asInt(item['can_reorder']) == 1,
       'isSelfPickup':
           item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       // Backend #165: whether this customer already rated the order.
       'isRated': item['is_rated'] == true || item['is_rated'] == 1,
       'orderId': orderId,
       'numericOrderId': _asInt(item['order_id'] ?? item['id']),
-      'totalText': totalValue <= 0 ? '' : mruAmount(totalValue.round()),
+      'totalText': totalValue <= 0 ? '' : mruMoney(totalValue),
       'itemsCount': item['items_count'] != null
           ? _asInt(item['items_count'])
           : (items is List ? items.length : 0),
@@ -546,7 +551,10 @@ class FoodRepository {
     }
 
     final under30Raw = data['under_30_minutes'];
-    final under30 = _parseRestaurantList(under30Raw, language);
+    // Fastest first; the server orders by rating, then distance.
+    final under30 = sortByDeliveryTime(
+      _parseRestaurantList(under30Raw, language),
+    );
 
     final trendingRaw = data['trending'];
     final trending = _parseRestaurantList(trendingRaw, language);
@@ -653,9 +661,17 @@ class FoodRepository {
 
     final isOpen = _asInt(raw['is_open'], fallback: 1);
     final openStatus = raw['open_status']?.toString().toUpperCase() ?? '';
-    final isClosed = isOpen == 0 || openStatus == 'CLOSED';
+    // vendors.is_busy: 1 = busy, 2 = not busy. restaurantHomeV2 sends a busy
+    // restaurant as is_open = 0 / open_status CLOSED with no busy_mode, and
+    // nothing else closes a restaurant, so all of these mean "Temporarily not
+    // accepting orders", never "Closed".
     final isTemporarilyClosed =
-        openStatus == 'BUSY' || openStatus == 'TEMPORARILY_CLOSED';
+        _asInt(raw['busy_mode']) == 1 ||
+        isOpen == 0 ||
+        openStatus == 'CLOSED' ||
+        openStatus == 'BUSY' ||
+        openStatus == 'TEMPORARILY_CLOSED';
+    const isClosed = false;
 
     return {
       'id': (raw['id'] ?? raw['restaurant_id'] ?? '').toString(),
@@ -668,6 +684,7 @@ class FoodRepository {
       'rating_count': _asInt(raw['rating_count']),
       'time': time,
       'dist': dist,
+      'deliveryFee': deliveryFeeLabel(raw),
       'discount': discount,
       'points': points,
       'isClosed': isClosed,

@@ -2,16 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../utils/app_fonts.dart';
-/// A pre-order's `scheduled_for` as "Sat 02/11, 13:30" in the device's time
-/// zone, with the weekday in the app's language.
+import '../../utils/store_labels.dart';
+
+/// A pre-order's `scheduled_for` as "Wed, 16 Dec 2026, 02:00 PM": the app's
+/// standard date and time (see [readableDateTime]) with the weekday in front,
+/// in the device's time zone, month and weekday in the app's language.
 String formatScheduledFor(String value) {
   final time = DateTime.tryParse(value);
   if (time == null) return value;
   final local = time.toLocal();
-  String two(int n) => n.toString().padLeft(2, '0');
   final day = 'svc_weekday_${local.weekday}'.tr;
-  return '$day ${two(local.day)}/${two(local.month)}, '
-      '${two(local.hour)}:${two(local.minute)}';
+  return '$day, ${readableDateTime(local.toIso8601String())}';
 }
 
 /// "Scheduled for …" on an order's detail screen when it is a pre-order

@@ -218,20 +218,15 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  bool _checkingUpdate = false;
-
-  /// Account → "Check for update": opens the Update screen when Admin lists a
-  /// newer version, else says the app is up to date.
+  /// Profile → "Check for update": opens the Update screen when a newer
+  /// version is set in Admin, otherwise says so.
   Future<void> _checkForUpdate() async {
-    if (_checkingUpdate) return;
-    _checkingUpdate = true;
-    try {
-      final opened = await AppUpdate.check(manual: true);
-      if (!opened && mounted) {
-        showAppToast('core_account_up_to_date'.tr);
-      }
-    } finally {
-      _checkingUpdate = false;
+    final result = await AppUpdate.checkManually();
+    if (result == true) return;
+    if (result == false) {
+      ToastHelper.show('core_account_up_to_date'.tr);
+    } else {
+      ToastHelper.showError('core_account_update_failed'.tr);
     }
   }
 
@@ -257,14 +252,8 @@ class _AccountScreenState extends State<AccountScreen> {
                   Expanded(
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
-                      // The bar and the raised Services button sit over the
-                      // list, above the phone's own navigation area.
-                      padding: EdgeInsets.fromLTRB(
-                        16,
-                        24,
-                        16,
-                        140 + MediaQuery.of(context).padding.bottom,
-                      ),
+                      // Bottom space keeps the version line clear of the floating nav bar.
+                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 180),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -302,20 +291,19 @@ class _AccountScreenState extends State<AccountScreen> {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                // It was plain text that did nothing.
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
+                                const SizedBox(width: 8),
+                                InkWell(
                                   onTap: _checkForUpdate,
+                                  borderRadius: BorderRadius.circular(8),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 4,
+                                      horizontal: 8,
+                                      vertical: 10,
                                     ),
                                     child: Text(
                                       'core_account_check_update'.tr,
                                       style: AppFonts.outfit(
-                                        color: const Color(0xFFA59A94),
+                                        color: const Color(0xFFFF5216),
                                         fontSize: 12,
                                         decoration: TextDecoration.underline,
                                       ),
@@ -435,21 +423,23 @@ class _AccountScreenState extends State<AccountScreen> {
         children: [
           Row(
             children: [
-              // Hide back when Profile is opened from bottom nav (MainShell tab).
-              if (!widget.showBottomNav)
-                const SizedBox(width: 38, height: 38)
-              else
-                AppBackButton(
-                  onTap: () {
-                    if (Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop();
-                    } else {
-                      BottomNavRouter.returnToShell(
-                        tabIndex: HomeController.navHome,
-                      );
-                    }
-                  },
-                ),
+              // Back is always shown, as in Figma (CAD 023). As a Main Shell
+              // tab it goes back to the Home tab.
+              AppBackButton(
+                onTap: () {
+                  if (!widget.showBottomNav) {
+                    Get.find<HomeController>().selectNavigation(
+                      HomeController.navHome,
+                    );
+                  } else if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else {
+                    BottomNavRouter.returnToShell(
+                      tabIndex: HomeController.navHome,
+                    );
+                  }
+                },
+              ),
               Expanded(
                 child: Text(
                   'core_account_title'.tr,
@@ -737,6 +727,8 @@ class _AccountScreenState extends State<AccountScreen> {
       itemCount: actions.length,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
+      // No status-bar inset above an embedded grid.
+      padding: EdgeInsets.zero,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         mainAxisSpacing: 12,
@@ -895,6 +887,14 @@ class _AccountScreenState extends State<AccountScreen> {
         'icon': Icons.info_outline_rounded,
         'isLogout': false,
       },
+      // App-store requirement: account deletion must be easy to find. It was
+      // only in the hidden three-dots popup.
+      {
+        'label': 'Delete Account',
+        'text': 'core_account_delete_account'.tr,
+        'icon': Icons.delete_outline_rounded,
+        'isLogout': false,
+      },
       {
         'label': 'Logout',
         'text': 'core_account_logout'.tr,
@@ -952,6 +952,8 @@ class _AccountScreenState extends State<AccountScreen> {
                         isAboutUs: true,
                       ),
                     );
+                  } else if (item['label'] == 'Delete Account') {
+                    _openDeleteConfirmSheet();
                   }
                 },
                 borderRadius: BorderRadius.vertical(

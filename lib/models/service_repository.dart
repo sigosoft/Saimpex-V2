@@ -5,7 +5,7 @@ import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/api_message.dart';
 import '../core/network/dio_client.dart';
-import '../utils/store_labels.dart';
+import '../utils/currency.dart';
 
 /// Service verticals (car wash, home cleaning, laundry): providers,
 /// slots, quotes and bookings.
@@ -152,7 +152,12 @@ class ServiceRepository {
       () => _client.dio.post(
         ApiConstants.serviceBook,
         data: request,
-        options: Options(contentType: Headers.jsonContentType),
+        // Creating the booking and its payment link can take a while on dev
+        // (about 25 s seen): a timeout here would hide a booking that exists.
+        options: Options(
+          contentType: Headers.jsonContentType,
+          receiveTimeout: const Duration(seconds: 90),
+        ),
       ),
       language,
     );
@@ -200,6 +205,31 @@ class ServiceRepository {
       language,
     );
     return asJsonMap(envelope.data) ?? <String, dynamic>{};
+  }
+
+  /// Moves a pending booking to another slot (R2-BUG-014). [start] and [end]
+  /// are "yyyy-MM-dd HH:mm:ss"; the server re-checks the slot.
+  Future<String> rescheduleBooking({
+    required int orderId,
+    required String start,
+    String? end,
+    required String slotLabel,
+    required String language,
+  }) async {
+    final envelope = await _send(
+      () => _client.dio.post(
+        ApiConstants.serviceReschedule,
+        data: {
+          'order_id': orderId,
+          'scheduled_for': start,
+          'slot_end': ?end,
+          'slot_label': slotLabel,
+        },
+        options: Options(contentType: Headers.jsonContentType),
+      ),
+      language,
+    );
+    return envelope.message;
   }
 
   Future<String> cancelBooking({
@@ -250,6 +280,10 @@ class ServiceRepository {
           });
     return {
       'id': text(row['id']),
+      // For "Get Directions" (the provider list sends them).
+      'latitude': text(row['latitude']),
+      'longitude': text(row['longitude']),
+      'address': text(row['address']),
       'name': text(row['name']).isEmpty ? 'Provider' : text(row['name']),
       'rating': rating > 0 ? rating.toStringAsFixed(1) : 'core_new'.tr,
       'distance': distance,
@@ -267,11 +301,7 @@ class ServiceRepository {
           ? availability
           : text(row['hours_label']),
       'tag1': 'svc_starting_from'.tr,
-      'price1': rate.isEmpty
-          ? '—'
-          : unit.isEmpty
-          ? rate
-          : '$rate/$unit',
+      'price1': rate.isEmpty ? '—' : startingRateLabel(rate, unit),
       'tag2': 'core_rating'.tr,
       'price2': rating > 0 ? '${rating.toStringAsFixed(1)} ★' : 'core_new'.tr,
     };
@@ -294,24 +324,46 @@ class ServiceRepository {
   ) async {
     try {
       final response = await call();
-      return ApiEnvelope.parse(
-        response.data,
-        language,
-        statusCode: response.statusCode,
-      );
+      try {
+        return ApiEnvelope.parse(
+          response.data,
+          language,
+          statusCode: response.statusCode,
+        );
+      } on FormatException catch (error) {
+        // A refusal sent with status false (HS-18): show the server's reason
+        // through the screens' ApiException handling instead of escaping it.
+        throw ApiException(
+          error.message.isEmpty ? 'core_request_failed'.tr : error.message,
+          statusCode: response.statusCode,
+        );
+      }
     } on DioException catch (error) {
       throw ApiException.fromDio(error, language);
     }
   }
 }
 
-/// What `customer/serviceHome` gives a service vertical's home screen.
-class ServiceHome {
-  const ServiceHome({required this.sliderImages, required this.types});
-
-  /// Full image URLs of Admin's active sliders for the vertical.
-  final List<String> sliderImages;
-
-  /// Active service types; [name] is in the requested language.
-  final List<({int id, String nameEn, String name})> types;
+/// A provider's starting rate in the app language. The server sends English
+/// text ("40 MRU", "40 MRU/kg") plus a unit ("item", "kg", "metre"), which
+/// showed as "40 MRU/item" in Arabic.
+String startingRateLabel(String rate, String unit) {
+  final amount = RegExp(r'\d+(?:[.,]\d+)?').firstMatch(rate)?.group(0);
+  if (amount == null) return localizeMru(rate);
+  final slash = rate.indexOf('/');
+  final u =
+      (unit.isNotEmpty
+              ? unit
+              : slash >= 0
+              ? rate.substring(slash + 1)
+              : '')
+          .trim()
+          .toLowerCase();
+  return switch (u) {
+    '' => mruAmount(amount),
+    'item' || 'piece' => 'svc_price_per_item'.trParams({'amount': amount}),
+    'kg' => 'svc_price_per_kg'.trParams({'amount': amount}),
+    'm' || 'metre' || 'meter' => 'svc_price_per_m'.trParams({'amount': amount}),
+    _ => '${mruAmount(amount)}/$u',
+  };
 }

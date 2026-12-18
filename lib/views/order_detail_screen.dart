@@ -1,19 +1,28 @@
+import '../utils/currency.dart';
 import '../widgets/help_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
+import 'package:url_launcher/url_launcher.dart';
+import '../core/network/api_exception.dart';
+import '../models/order_repository.dart';
+import '../utils/toast_helper.dart';
 import '../core/network/api_constants.dart';
 import '../models/order_tracking.dart';
 import 'track_order_screen.dart';
 import '../widgets/app_back_button.dart';
 import '../widgets/cancel_order_bottom_sheet.dart';
 import '../widgets/cancel_reason_note.dart';
+import '../utils/order_status_label.dart';
 import 'widgets/scheduled_for_banner.dart';
 
 import '../utils/app_fonts.dart';
 import '../utils/api_language.dart';
 import '../utils/store_labels.dart';
 import '../utils/wallet_balance.dart';
+import '../widgets/order_invoice_button.dart';
+import '../models/order_tracking.dart';
 
 class OrderDetailScreen extends StatelessWidget {
   final String orderId;
@@ -40,6 +49,9 @@ class OrderDetailScreen extends StatelessWidget {
     final status = int.tryParse('${detail['status'] ?? ''}');
     final isCancelled = status == 10;
     final isFinished = status == 9 || isCancelled;
+    // The backend refuses a cancel from status 3 (preparing) on, so the
+    // button is hidden from then (BUG-027).
+    final canCancel = isOrderCancellable(status);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -163,7 +175,8 @@ class OrderDetailScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 20),
+                          // Tighter under the title for the plain pickup status.
+                          SizedBox(height: isSelfPickup ? 8 : 20),
 
                           // A cancelled order says so instead of showing
                           // its steps stuck at "placed".
@@ -182,6 +195,8 @@ class OrderDetailScreen extends StatelessWidget {
                                 CancelReasonLoader(orderId: apiOrderId),
                               ],
                             )
+                          else if (isSelfPickup)
+                            _pickupStatus(status)
                           else
                             // Custom Stepper Progress Row
                             Stack(
@@ -281,12 +296,9 @@ class OrderDetailScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(
-                                    _apiText('location', ''),
-                                    style: AppFonts.outfit(
-                                      color: const Color(0xFF8C7D73),
-                                      fontSize: 11,
-                                    ),
+                                  _PickupAddress(
+                                    orderId: apiOrderId,
+                                    fallback: _apiText('location', ''),
                                   ),
                                 ],
                               ),
@@ -468,6 +480,11 @@ class OrderDetailScreen extends StatelessWidget {
                     // 6. Action Buttons — Cancel only for self pickup; Cancel + Track for delivery.
                     // None once the order is delivered or cancelled.
                     if (isFinished)
+                      // A delivered order offers its invoice (R2-BUG-023).
+                      (status == 9 && apiOrderId != null)
+                          ? OrderInvoiceButton(orderId: apiOrderId)
+                          : const SizedBox.shrink()
+                    else if (isSelfPickup && !canCancel)
                       const SizedBox.shrink()
                     else if (isSelfPickup)
                       GestureDetector(
@@ -500,35 +517,37 @@ class OrderDetailScreen extends StatelessWidget {
                     else
                       Row(
                         children: [
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                showCancelOrderBottomSheet(
-                                  context,
-                                  orderId: orderId,
-                                  apiOrderId: apiOrderId,
-                                  paid: _paid,
-                                );
-                              },
-                              child: Container(
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF6ECE5),
-                                  borderRadius: BorderRadius.circular(24),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  'cancel'.tr,
-                                  style: AppFonts.outfit(
-                                    color: const Color(0xFF2C2520),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
+                          if (canCancel) ...[
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () {
+                                  showCancelOrderBottomSheet(
+                                    context,
+                                    orderId: orderId,
+                                    apiOrderId: apiOrderId,
+                                    paid: _paid,
+                                  );
+                                },
+                                child: Container(
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF6ECE5),
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    'cancel'.tr,
+                                    style: AppFonts.outfit(
+                                      color: const Color(0xFF2C2520),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 14),
+                            const SizedBox(width: 14),
+                          ],
                           Expanded(
                             child: GestureDetector(
                               onTap: () {
@@ -536,6 +555,7 @@ class OrderDetailScreen extends StatelessWidget {
                                   () => TrackOrderScreen(
                                     orderId: orderId,
                                     apiOrderId: apiOrderId,
+                                    isSelfPickup: isSelfPickup,
                                   ),
                                 );
                               },
@@ -627,18 +647,63 @@ class OrderDetailScreen extends StatelessWidget {
 
   static String _money(dynamic value) {
     final number = double.tryParse('${value ?? ''}') ?? 0;
-    return 'mru'.trParams({'amount': '${number.round()}'});
+    return mruMoney(number);
+  }
+
+  /// A self-pickup order shows what the store is doing and when to collect it,
+  /// not a delivery-style tracker.
+  Widget _pickupStatus(int? status) {
+    final text = orderStatusLabel(
+      status,
+      _apiText('status_label', ''),
+      selfPickup: true,
+    );
+    final ready = status != null && status >= 4 && status < 9;
+    final message = status == null || status >= 9
+        ? ''
+        : (ready
+              ? 'core_tracking_pickup_ready_msg'.tr
+              : 'core_tracking_pickup_wait_msg'.tr);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          text,
+          style: AppFonts.outfit(
+            color: const Color(0xFFFF5216),
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        if (message.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            message,
+            style: AppFonts.outfit(
+              color: const Color(0xFF8C7D73),
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   /// 0 placed, 1 preparing, 2 on the way (or ready for pickup), 3 delivered.
   int get _stage {
-    // Same rule as tracking, from the status code.
-    final status = int.tryParse('${detail['status'] ?? ''}');
-    if (status != null && status > 0 && status != 10) {
+    // The numeric status decides (the label text broke in French/Arabic and
+    // left only "Order placed" ticked on an on-the-way order, BUG-011).
+    if (int.tryParse('${detail['status'] ?? ''}') != null) {
+      final code = int.parse('${detail['status']}');
+      // A self-pickup order is ready for collection at status 4.
       final pickup =
           '${detail['is_self_pickup']}' == '1' ||
           detail['is_self_pickup'] == true;
-      return OrderTracking.stageFor(status, selfPickup: pickup);
+      if (code >= 10) return 0; // cancelled
+      if (pickup) {
+        return code >= 9 ? 3 : (code >= 4 ? 2 : (code >= 2 ? 1 : 0));
+      }
+      return OrderTracking.fromJson(detail).stage;
     }
     final label = _apiText('status_label', '').toLowerCase();
     if (label.contains('deliver') || label.contains('complete')) return 3;
@@ -649,7 +714,22 @@ class OrderDetailScreen extends StatelessWidget {
 
   List<Widget> _stepperNodes(bool pickup) {
     final stage = _stage;
-    final placedAt = _readableTime(_apiText('placed_at', ''));
+    final tracking = OrderTracking.fromJson(detail);
+    final placedAt = detail['timeline'] is List
+        ? tracking.placedAt
+        : _readableTime(_apiText('placed_at', ''));
+    // A time under every step the order has reached.
+    final times = [
+      placedAt,
+      tracking.timeOf(3).isNotEmpty ? tracking.timeOf(3) : tracking.timeOf(2),
+      pickup
+          ? tracking.timeOf(4)
+          // When the driver started the delivery (8); picked up (7) until then.
+          : (tracking.timeOf(8).isNotEmpty
+                ? tracking.timeOf(8)
+                : tracking.timeOf(7)),
+      tracking.timeOf(9),
+    ];
     final titles = [
       'orders_step_placed'.tr,
       'orders_step_preparing'.tr,
@@ -671,7 +751,7 @@ class OrderDetailScreen extends StatelessWidget {
           icon: Icons.check,
           iconAsset: assets[i],
           title: titles[i],
-          time: i == 0 ? placedAt : '',
+          time: times[i],
         ),
     ];
   }
@@ -896,6 +976,106 @@ class OrderDetailScreen extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The store's address for a self-pickup order, with a "Get directions"
+/// button. The order details carry no store address, so it comes from
+/// customer/trackOrder; until then (or if it fails) only the name above shows.
+class _PickupAddress extends StatefulWidget {
+  const _PickupAddress({required this.orderId, required this.fallback});
+
+  final int? orderId;
+  final String fallback;
+
+  @override
+  State<_PickupAddress> createState() => _PickupAddressState();
+}
+
+class _PickupAddressState extends State<_PickupAddress> {
+  String _address = '';
+  LatLng? _point;
+
+  @override
+  void initState() {
+    super.initState();
+    _address = widget.fallback;
+    _load();
+  }
+
+  Future<void> _load() async {
+    final id = widget.orderId;
+    if (id == null || !Get.isRegistered<OrderRepository>()) return;
+    try {
+      final data = await Get.find<OrderRepository>().trackOrder(
+        orderId: id,
+        language: apiLanguageCode(),
+      );
+      final tracking = OrderTracking.fromJson(data);
+      if (!mounted) return;
+      setState(() {
+        if (tracking.vendorAddress.isNotEmpty) {
+          _address = tracking.vendorAddress;
+        }
+        _point = tracking.storeLocation;
+      });
+    } on ApiException catch (_) {
+      // Keep what the order details sent.
+    }
+  }
+
+  Future<void> _directions() async {
+    final point = _point;
+    if (point == null) return;
+    final uri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&destination='
+      '${point.latitude},${point.longitude}',
+    );
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      showAppToast('orders_directions_failed'.tr);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_address.isNotEmpty)
+          Text(
+            _address,
+            style: AppFonts.outfit(
+              color: const Color(0xFF8C7D73),
+              fontSize: 11,
+            ),
+          ),
+        if (_point != null) ...[
+          const SizedBox(height: 8),
+          GestureDetector(
+            onTap: _directions,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.directions_outlined,
+                  color: Color(0xFFFF5216),
+                  size: 16,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'orders_get_directions'.tr,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFFFF5216),
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

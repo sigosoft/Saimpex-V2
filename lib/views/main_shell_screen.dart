@@ -9,6 +9,7 @@ import '../controllers/select_location_controller.dart';
 import '../core/storage/session_store.dart';
 import '../models/profile_repository.dart';
 import '../utils/api_language.dart';
+import '../utils/toast_helper.dart';
 import '../widgets/app_bottom_nav_bar.dart';
 import 'account_screen.dart';
 import 'cart_screen.dart';
@@ -182,6 +183,8 @@ class _MainShellScreenState extends State<MainShellScreen>
     return _buildShell(context);
   }
 
+  DateTime? _lastBackPress;
+
   Widget _buildShell(BuildContext context) {
     return PopScope(
       canPop: false,
@@ -189,9 +192,18 @@ class _MainShellScreenState extends State<MainShellScreen>
         if (didPop) return;
         if (_controller.currentNavIndex.value != HomeController.navHome) {
           _controller.selectNavigation(HomeController.navHome);
-        } else {
-          SystemNavigator.pop();
+          return;
         }
+        // On Home one Back no longer closes the app: it asks for a second
+        // Back within two seconds.
+        final now = DateTime.now();
+        final last = _lastBackPress;
+        if (last != null && now.difference(last) < const Duration(seconds: 2)) {
+          SystemNavigator.pop();
+          return;
+        }
+        _lastBackPress = now;
+        showAppToast('core_back_again_exit'.tr);
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFFAF6F0),

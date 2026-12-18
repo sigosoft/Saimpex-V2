@@ -21,6 +21,7 @@ import '../models/pharmacy_repository.dart';
 import '../models/water_repository.dart';
 import '../utils/api_language.dart';
 import '../utils/rated_orders.dart';
+import '../utils/reorder.dart';
 import '../utils/toast_helper.dart';
 import '../controllers/home_controller.dart';
 import '../constants/text_styles.dart';
@@ -47,7 +48,8 @@ class MyOrdersScreen extends StatefulWidget {
   State<MyOrdersScreen> createState() => _MyOrdersScreenState();
 }
 
-class _MyOrdersScreenState extends State<MyOrdersScreen> {
+class _MyOrdersScreenState extends State<MyOrdersScreen>
+    with WidgetsBindingObserver {
   // Matches design: All, Food, Pharmacy, Water, Courier, Local Store
   late int selectedCategoryIndex;
   // Translation keys; tabs are matched by index, never by text.
@@ -80,6 +82,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _applyInitialCategory();
     RatedOrders.load().then((_) {
       if (mounted) setState(() {});
@@ -106,6 +109,29 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         if (index == HomeController.navOrders && mounted) _reloadOrders();
       });
     }
+  }
+
+  /// R2-BUG-044: the list kept the status it loaded with, so after the driver
+  /// picked up it still said "Ready" while Track Order said "On the way".
+  /// Reload when the app comes back while My Orders is on screen...
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    // As the Orders tab of Home: only while that tab is the one showing.
+    if (Get.isRegistered<HomeController>() &&
+        Get.find<HomeController>().currentNavIndex.value !=
+            HomeController.navOrders &&
+        ModalRoute.of(context)?.isFirst == true) {
+      return;
+    }
+    _reloadOrders();
+  }
+
+  /// ...and after coming back from an order's tracking or details screen.
+  Future<void> _openThenReload(Widget Function() page) async {
+    await Get.to(page);
+    if (mounted) _reloadOrders();
   }
 
   void _reloadOrders() {
@@ -156,6 +182,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ordersCategoryWorker?.dispose();
     _navWorker?.dispose();
     super.dispose();
@@ -216,86 +243,94 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           children: [
             // Scrollable content
             Positioned.fill(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                // Clear of the bar, the raised Services button and the phone's
-                // navigation area (the last card's link sat under the button).
-                padding: EdgeInsets.only(
-                  bottom: 140 + MediaQuery.of(context).padding.bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 12),
-                    // Horizontal Category Pills
-                    SizedBox(
-                      height: 38,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: categories.length,
-                        itemBuilder: (context, index) {
-                          final isSelected = selectedCategoryIndex == index;
-                          return GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                selectedCategoryIndex = index;
-                              });
-                            },
-                            child: Container(
-                              margin: const EdgeInsetsDirectional.only(end: 10),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 22,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? const Color(0xFFFF5216)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(30),
-                                border: Border.all(
+              // Pull down to reload every order list (a courier order's status
+              // changes while the customer is on this tab).
+              child: RefreshIndicator(
+                color: const Color(0xFFFF6A13),
+                onRefresh: () async => _reloadOrders(),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.only(
+                    bottom: 110,
+                  ), // extra padding for bottom nav bar
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 12),
+                      // Horizontal Category Pills
+                      SizedBox(
+                        height: 38,
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: categories.length,
+                          itemBuilder: (context, index) {
+                            final isSelected = selectedCategoryIndex == index;
+                            return GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  selectedCategoryIndex = index;
+                                });
+                              },
+                              child: Container(
+                                margin: const EdgeInsetsDirectional.only(
+                                  end: 10,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                ),
+                                decoration: BoxDecoration(
                                   color: isSelected
                                       ? const Color(0xFFFF5216)
-                                      : const Color(0xFFEAD8C9),
-                                  width: 0.8,
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(30),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? const Color(0xFFFF5216)
+                                        : const Color(0xFFEAD8C9),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  categories[index].tr,
+                                  style: AppFonts.outfit(
+                                    color: isSelected
+                                        ? Colors.white
+                                        : const Color(0xFF8A7F77),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                categories[index].tr,
-                                style: AppFonts.outfit(
-                                  color: isSelected
-                                      ? Colors.white
-                                      : const Color(0xFF8A7F77),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-                    // Orders Cards List
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: selectedCategoryIndex == 0
-                          ? _buildAllOrders()
-                          : selectedCategoryIndex == 1
-                          ? _buildFoodOrders()
-                          : selectedCategoryIndex == 2
-                          ? _buildGroceryOrders()
-                          : selectedCategoryIndex == 3
-                          ? _buildPharmacyOrders()
-                          : selectedCategoryIndex == 4
-                          ? _buildWaterOrders()
-                          : selectedCategoryIndex == 5
-                          ? _buildCourierOrders()
-                          : _buildOtherCategoryOrders(),
-                    ),
-                  ],
+                      // Orders Cards List
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: selectedCategoryIndex == 0
+                            ? _buildAllOrders()
+                            : selectedCategoryIndex == 1
+                            ? _buildFoodOrders()
+                            : selectedCategoryIndex == 2
+                            ? _buildGroceryOrders()
+                            : selectedCategoryIndex == 3
+                            ? _buildPharmacyOrders()
+                            : selectedCategoryIndex == 4
+                            ? _buildWaterOrders()
+                            : selectedCategoryIndex == 5
+                            ? _buildCourierOrders()
+                            : _buildOtherCategoryOrders(),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -317,15 +352,46 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     );
   }
 
+  /// "All": every order in one list, newest first (BUG-071). The sections
+  /// used to follow one another (food, grocery, pharmacy...), so a new
+  /// grocery order sat below older food orders. orders.id is one sequence
+  /// across all order types, so it orders them by time.
   Widget _buildAllOrders() {
+    int sortId(Map<String, dynamic> order) =>
+        (order['numericOrderId'] as int?) ?? 0;
+    final entries = <(int, Widget)>[
+      for (final order in _restaurantOrders)
+        (sortId(order), _restaurantOrderCard(order)),
+      for (final order in _groceryOrders)
+        (sortId(order), _groceryOrderCard(order)),
+      for (final order in _pharmacyOrders)
+        (sortId(order), _pharmacyOrderCard(order)),
+      for (final order in _waterOrders) (sortId(order), _waterOrderCard(order)),
+      for (final order in _courierOrders)
+        (sortId(order), _courierOrderCard(order)),
+      for (final order in _localStoreOrders)
+        (sortId(order), _groceryOrderCard(order)),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
+    final loading =
+        _restaurantOrdersLoading ||
+        _groceryOrdersLoading ||
+        _pharmacyOrdersLoading ||
+        _waterOrdersLoading ||
+        _courierOrdersLoading ||
+        _localStoreOrdersLoading;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildFoodOrders(),
-        _buildGroceryOrders(),
-        _buildPharmacyOrders(),
-        _buildWaterOrders(),
-        _buildCourierOrders(),
-        _buildOtherCategoryOrders(),
+        _myPrescriptionsButton(),
+        const SizedBox(height: 12),
+        for (final entry in entries) FadeSlideIn(child: entry.$2),
+        if (loading && entries.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: CircularProgressIndicator(color: Color(0xFFFF5216)),
+            ),
+          ),
         if (_noOrdersAtAll)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 28),
@@ -487,24 +553,57 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
               text: 'subs_review'.tr,
               onTap: () => _openGroceryChanges(order),
             )
-          else
+          else if (order['canCancel'] != false)
             _buildOrderButton(
               text: 'cancel'.tr,
               onTap: () => _cancelRestaurantOrder(order),
             ),
-          const SizedBox(width: 12),
-          _buildGradientButton(
-            text: 'orders_track_order_btn'.tr,
-            onTap: () => _trackRestaurantOrder(order),
-          ),
-        ] else if (_canRate(order))
-          _buildOrderButton(
-            text: 'orders_rate'.tr,
-            onTap: () => _rateOrder(order),
-          ),
+          if ((_groceryChanges.containsKey(order['numericOrderId']) ||
+                  order['canCancel'] != false) &&
+              order['isSelfPickup'] != true)
+            const SizedBox(width: 12),
+          // A self-pickup order has no delivery to track.
+          if (order['isSelfPickup'] != true)
+            _buildGradientButton(
+              text: 'orders_track_order_btn'.tr,
+              onTap: () => _trackRestaurantOrder(order),
+            ),
+        ] else ...[
+          if (delivered && !RatedOrders.contains(_orderId(order)))
+            _buildOrderButton(
+              text: 'orders_rate'.tr,
+              onTap: () => _rateOrder(_orderId(order), isStore: true),
+            ),
+          if (_canReorder(order)) ...[
+            if (delivered && !RatedOrders.contains(_orderId(order)))
+              const SizedBox(width: 12),
+            _reorderButton(order),
+          ],
+        ],
       ],
     );
   }
+
+  /// Reorder needs the vendor and order type the order lists now return.
+  bool _canReorder(Map<String, dynamic> order) =>
+      order['canReorder'] == true &&
+      order['vendorId'] is int &&
+      (order['vendorId'] as int) > 0 &&
+      order['orderType'] is int &&
+      (order['orderType'] as int) > 0 &&
+      _orderId(order) != null;
+
+  /// Puts the order's items back in the cart (utils/reorder.dart).
+  Widget _reorderButton(Map<String, dynamic> order) => _buildOrderButton(
+    text: 'orders_reorder'.tr,
+    onTap: () => reorderOrder(
+      context,
+      orderId: _orderId(order) ?? 0,
+      orderType: order['orderType'] as int,
+      vendorId: order['vendorId'] as int,
+      vendorName: '${order['restaurantName'] ?? ''}',
+    ),
+  );
 
   static int? _orderId(Map<String, dynamic> order) =>
       order['numericOrderId'] as int?;
@@ -516,13 +615,126 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       order['isRated'] != true &&
       !RatedOrders.contains(_orderId(order));
 
-  /// Opens the rating form. A self-pickup order (the list's is_self_pickup,
-  /// backend #166) had no driver, so there is no delivery to rate.
-  Future<void> _rateOrder(Map<String, dynamic> order) async {
+  /// The order lists don't send is_self_pickup (backend #166) or whether the
+  /// customer already rated (backend #165). Until they do, ask once per order
+  /// (`orderDetails`, `rating`), remember the answer on the phone
+  /// ([OrderFlags], [RatedOrders]) and update the cards: "Pickup" and
+  /// "Picked up" for self-pickup orders, no Rate button on rated ones.
+  Future<void> _checkOrderFlags(List<Map<String, dynamic>> orders) async {
+    if (!Get.isRegistered<OrderRepository>()) return;
+    await Future.wait([RatedOrders.load(), OrderFlags.load()]);
+    if (!mounted) return;
+    setState(() => _applyOrderFlags(orders));
+
+    final repository = Get.find<OrderRepository>();
+    final language = apiLanguageCode();
+    final tasks = <Future<void> Function()>[];
+    for (final order in orders.take(_flagCheckLimit)) {
+      final id = _orderId(order);
+      if (id == null) continue;
+      if (order['isSelfPickup'] != true &&
+          OrderFlags.isSelfPickup(id) == null) {
+        tasks.add(() async {
+          final detail = await repository.orderDetails(
+            orderId: id,
+            language: language,
+          );
+          final pickup =
+              detail['is_self_pickup'] == 1 ||
+              detail['is_self_pickup'] == true ||
+              '${detail['is_self_pickup']}' == '1';
+          await OrderFlags.setSelfPickup(id, pickup);
+        });
+      }
+      if (order['isDelivered'] == true &&
+          !RatedOrders.contains(id) &&
+          !OrderFlags.checkedNotRated(id)) {
+        tasks.add(() async {
+          final rating = await repository.rating(
+            orderId: id,
+            language: language,
+          );
+          if (rating['vendor_rating'] != null) {
+            await RatedOrders.add(id);
+          } else {
+            OrderFlags.markNotRated(id);
+          }
+        });
+      }
+    }
+    if (tasks.isEmpty) return;
+    // Three at a time, so a long list doesn't flood the server.
+    for (var i = 0; i < tasks.length; i += 3) {
+      await Future.wait(
+        tasks.skip(i).take(3).map((task) async {
+          try {
+            await task();
+          } catch (_) {
+            // Unknown stays unknown: the card keeps the list's values and
+            // Rate still checks on tap.
+          }
+        }),
+      );
+    }
+    if (!mounted) return;
+    setState(() => _applyOrderFlags(orders));
+  }
+
+  /// Puts what [OrderFlags] knows into the cards' data.
+  static void _applyOrderFlags(List<Map<String, dynamic>> orders) {
+    for (final order in orders) {
+      if (OrderFlags.isSelfPickup(_orderId(order)) != true) continue;
+      order['isSelfPickup'] = true;
+      if (order['isDelivered'] == true) {
+        order['statusLabel'] = 'core_status_9_pickup'.tr;
+      }
+    }
+  }
+
+  /// Opens the rating form, unless the server already has this customer's
+  /// rating for the order (rated earlier or on another phone): then it says
+  /// so and the Rate button goes away.
+  Future<void> _rateOrder(int? orderId, {bool isStore = false}) async {
+    if (orderId != null && Get.isRegistered<OrderRepository>()) {
+      try {
+        final rating = await Get.find<OrderRepository>().rating(
+          orderId: orderId,
+          language: apiLanguageCode(),
+        );
+        if (rating['vendor_rating'] != null) {
+          await RatedOrders.add(orderId);
+          if (!mounted) return;
+          setState(() {});
+          showAppToast('orders_already_rated'.tr);
+          return;
+        }
+      } on ApiException catch (_) {
+        // The form handles its own errors; open it anyway.
+      }
+    }
+    // A self-pickup order had no driver, so it has no delivery to rate. The
+    // order lists don't send is_self_pickup yet (backend #166); the details
+    // do.
+    var selfPickup = false;
+    if (orderId != null && Get.isRegistered<OrderRepository>()) {
+      try {
+        final detail = await Get.find<OrderRepository>().orderDetails(
+          orderId: orderId,
+          language: apiLanguageCode(),
+        );
+        selfPickup =
+            '${detail['is_self_pickup']}' == '1' ||
+            detail['is_self_pickup'] == true;
+      } on ApiException catch (_) {
+        // Unknown: keep the delivery card, as before.
+      }
+    }
+    if (!mounted) return;
     await Get.to(
       () => RateOrderScreen(
-        orderId: _orderId(order),
-        hasDelivery: order['isSelfPickup'] != true,
+        orderId: orderId,
+        hasDelivery: !selfPickup,
+        isStore: isStore,
       ),
     );
     if (mounted) setState(() {});
@@ -618,15 +830,24 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         else if (delivered)
           const SizedBox.shrink()
         else if (!cancelled) ...[
-          _buildOrderButton(
-            text: 'cancel'.tr,
-            onTap: () => _cancelRestaurantOrder(order),
-          ),
-          const SizedBox(width: 12),
-          _buildGradientButton(
-            text: 'orders_track_order_btn'.tr,
-            onTap: () => _trackRestaurantOrder(order),
-          ),
+          if (order['canCancel'] != false) ...[
+            _buildOrderButton(
+              text: 'cancel'.tr,
+              onTap: () => _cancelRestaurantOrder(order),
+            ),
+            if (order['isSelfPickup'] != true) const SizedBox(width: 12),
+          ],
+          // A self-pickup order has no delivery to track.
+          if (order['isSelfPickup'] != true)
+            _buildGradientButton(
+              text: 'orders_track_order_btn'.tr,
+              onTap: () => _trackRestaurantOrder(order),
+            ),
+        ],
+        if (_canReorder(order)) ...[
+          if (delivered && !RatedOrders.contains(_orderId(order)))
+            const SizedBox(width: 12),
+          _reorderButton(order),
         ],
       ],
     );
@@ -643,10 +864,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       showAppToast('orders_tracking_unavailable'.tr);
       return;
     }
-    Get.to(
+    _openThenReload(
       () => TrackOrderScreen(
         orderId: '${order['orderId'] ?? ''}',
         apiOrderId: orderId,
+        isSelfPickup: order['isSelfPickup'] == true,
       ),
     );
   }
@@ -698,7 +920,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       showAppToast('orders_details_unavailable'.tr);
       return;
     }
-    Get.to(
+    _openThenReload(
       () => PharmacyItemOrderDetailScreen(
         orderId: '${order['orderId']}',
         apiOrderId: orderId,
@@ -726,7 +948,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         showAppToast('orders_details_unavailable'.tr);
         return;
       }
-      Get.to(() => OrderDetailScreen(orderId: '$orderCode', detail: detail));
+      _openThenReload(
+        () => OrderDetailScreen(orderId: '$orderCode', detail: detail),
+      );
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
@@ -762,29 +986,33 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     }
   }
 
+  Widget _myPrescriptionsButton() {
+    return GestureDetector(
+      onTap: () => Get.to(() => const MyPrescriptionsScreen()),
+      child: Container(
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFEDE6),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          'orders_my_prescriptions'.tr,
+          style: AppFonts.outfit(
+            color: const Color(0xFFFF5216),
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPharmacyOrders() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GestureDetector(
-          onTap: () => Get.to(() => const MyPrescriptionsScreen()),
-          child: Container(
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFEDE6),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              'orders_my_prescriptions'.tr,
-              style: AppFonts.outfit(
-                color: const Color(0xFFFF5216),
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
+        _myPrescriptionsButton(),
         const SizedBox(height: 12),
         _buildPharmacyOrderList(),
       ],
@@ -860,12 +1088,16 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       vendorId: order['vendorId'] is int && (order['vendorId'] as int) > 0
           ? order['vendorId'] as int
           : null,
-      // Paid prescription orders carry the file too (Figma shows it on the
-      // card); they opened the plain item-order screen without it.
-      showPrescription: '${order['fileName'] ?? ''}'.isNotEmpty,
-      prescriptionUrl: '${order['fileUrl'] ?? ''}',
+      showPrescription:
+          order['isPrescription'] == true &&
+          '${order['fileName'] ?? ''}'.isNotEmpty,
+      // No Track on a delivered, cancelled or self-pickup order, nor on a
+      // prescription.
       showTrack:
-          order['isCancelled'] != true && order['isPrescription'] != true,
+          order['isCancelled'] != true &&
+          order['isDelivered'] != true &&
+          order['isSelfPickup'] != true &&
+          order['isPrescription'] != true,
     );
   }
 
@@ -977,7 +1209,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         if (!cancelled && !delivered)
           _buildGradientButton(
             text: 'orders_track_order_btn'.tr,
-            onTap: () => Get.to(
+            onTap: () => _openThenReload(
               () => WaterTrackOrderScreen(
                 orderId: orderId,
                 apiOrderId: order['numericOrderId'] as int?,
@@ -985,7 +1217,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             ),
           ),
       ],
-      onDetailsLink: () => Get.to(
+      onDetailsLink: () => _openThenReload(
         () => WaterOrderDetailsScreen(
           orderId: orderId,
           apiOrderId: order['numericOrderId'] as int?,
@@ -1048,7 +1280,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     final dropoff = '${order['dropoffAddress']}'.trim();
     final scheduled = '${order['scheduledFor'] ?? ''}';
     return _buildOrderCard(
-      restaurantName: dropoff.isEmpty
+      restaurantName: order['cardTitle'] != null
+          ? '${order['cardTitle']}'
+          : dropoff.isEmpty
           ? 'orders_courier_delivery'.tr
           : 'orders_to_address'.trParams({'address': dropoff}),
       statusText: '${order['statusText']}'.toUpperCase(),
@@ -1069,7 +1303,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         if (!cancelled && !delivered)
           _buildGradientButton(
             text: 'orders_track_delivery'.tr,
-            onTap: () => Get.to(
+            onTap: () => _openThenReload(
               () => CourierTrackOrderScreen(
                 orderId: '#$orderId',
                 apiOrderId: order['numericOrderId'] as int?,
@@ -1077,7 +1311,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             ),
           ),
       ],
-      onDetailsLink: () => Get.to(
+      onDetailsLink: () => _openThenReload(
         () => CourierOrderDetailScreen(
           orderId: '#$orderId',
           apiOrderId: order['numericOrderId'] as int?,
@@ -1157,14 +1391,22 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                restaurantName,
-                style: AppFonts.outfit(
-                  color: const Color(0xFF2C2520),
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
+              // Expanded: a long name or address wraps inside the card (two
+              // lines, then "...") instead of running past the screen edge
+              // and pushing the status badge out.
+              Expanded(
+                child: Text(
+                  restaurantName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF2C2520),
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,

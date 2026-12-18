@@ -6,8 +6,10 @@ import 'widgets/search_camera_button.dart';
 import '../widgets/filter_chip_style.dart';
 import 'coupons_screen.dart';
 import 'restaurant_details_screen.dart';
+import 'widgets/rating_offer_badges.dart';
 
 import '../utils/app_fonts.dart';
+import '../utils/store_labels.dart';
 
 class Under30MinScreen extends StatelessWidget {
   final String title;
@@ -298,68 +300,11 @@ class Under30MinScreen extends StatelessWidget {
                                               ),
                                         ),
                                       ),
-                                      // Discount Overlay
+                                      // ★ rating, then the offer (same as Home)
                                       PositionedDirectional(
                                         top: 10,
                                         start: 10,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 4,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFE03A3A),
-                                            borderRadius: BorderRadius.circular(
-                                              6,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            item['discount']!,
-                                            style: AppFonts.outfit(
-                                              color: Colors.white,
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      // Star Rating overlay
-                                      PositionedDirectional(
-                                        top: 10,
-                                        start: 70,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 3,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.9,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const Icon(
-                                                Icons.star_rounded,
-                                                color: Color(0xFFFFAE00),
-                                                size: 10,
-                                              ),
-                                              const SizedBox(width: 2),
-                                              Text(
-                                                item['rating']!,
-                                                style: AppFonts.outfit(
-                                                  color: Colors.black,
-                                                  fontSize: 9,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
+                                        child: RatingOfferBadges.of(item),
                                       ),
                                       // Heart overlay
                                       PositionedDirectional(
@@ -456,8 +401,16 @@ class Under30MinScreen extends StatelessWidget {
                                                 size: 11,
                                               ),
                                               const SizedBox(width: 4),
+                                              // This restaurant's own time
+                                              // ("7-12 min"), not a fixed
+                                              // 30m on every card.
                                               Text(
-                                                'orders_30_min'.tr,
+                                                (item['time'] ?? '')
+                                                        .toString()
+                                                        .trim()
+                                                        .isNotEmpty
+                                                    ? item['time'].toString()
+                                                    : 'orders_30_min'.tr,
                                                 style: AppFonts.outfit(
                                                   color: Colors.white,
                                                   fontSize: 8,
@@ -615,14 +568,14 @@ class Under30MinScreen extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'orders_opens_at'.trParams({'time': opensAt}),
-                        style: AppFonts.outfit(
-                          color: Colors.white,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w500,
-                        ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'orders_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
+                      style: AppFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w500,
                       ),
                     ],
                   ),

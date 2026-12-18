@@ -7,8 +7,11 @@ import '../../models/order_repository.dart';
 import '../../utils/api_language.dart';
 import '../../utils/payment_page.dart';
 import '../../models/service_booking_detail.dart';
+import 'service_cancelled_card.dart';
+import 'service_pay_now_card.dart';
 import '../../utils/store_labels.dart';
 import '../../utils/toast_helper.dart';
+import '../../widgets/reschedule_booking.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
 import '../help_support_screen.dart';
 
@@ -68,6 +71,12 @@ class _LaundryBookingDetailScreenState
   }
 
   String get _estimate {
+    // Once the laundry is weighed the booking shows the weighed amount, not
+    // the estimate (BUG-098: a delivered booking still said Estimated 1 kg).
+    final actual = _number('actual_kg') ?? 0;
+    if (_raw('unit') == 'kg' && actual > 0) {
+      return 'svc_actual_kg'.trParams({'kg': _trimNumber(actual)});
+    }
     final quantity = _number('estimate_quantity') ?? 0;
     if (quantity <= 0) return '';
     final count = _trimNumber(quantity);
@@ -331,6 +340,14 @@ class _LaundryBookingDetailScreenState
                       ],
                       if (_detail != null) ...[
                         const SizedBox(height: 20),
+                        if (ServiceCancelledCard.shows(_detail)) ...[
+                          ServiceCancelledCard(detail: _detail!),
+                          const SizedBox(height: 16),
+                        ],
+                        if (ServicePayNowCard.shows(_detail)) ...[
+                          ServicePayNowCard(detail: _detail!, onPaid: _load),
+                          const SizedBox(height: 16),
+                        ],
                         _buildPaymentDetails(_detail!),
                       ],
                     ],
@@ -979,7 +996,12 @@ class _LaundryBookingDetailScreenState
           Row(
             children: [
               Text(
-                (paid ? 'svc_total_paid' : 'svc_to_pay').tr,
+                (paid
+                        ? 'svc_total_paid'
+                        : detail.isCancelled
+                        ? 'svc_total'
+                        : 'svc_to_pay')
+                    .tr,
                 style: AppFonts.outfit(
                   color: Colors.white,
                   fontSize: 16,
@@ -1241,6 +1263,15 @@ class _LaundryBookingDetailScreenState
                           ),
                         ),
                 ),
+              ),
+            ),
+            if (_canCancel) const SizedBox(width: 12),
+          ],
+          if (_detail?.canReschedule ?? booking['canReschedule'] == true) ...[
+            Expanded(
+              child: RescheduleBookingButton(
+                apiOrderId: booking['apiOrderId'] as int?,
+                onDone: () => Navigator.of(context).pop(true),
               ),
             ),
             if (_canCancel) const SizedBox(width: 12),

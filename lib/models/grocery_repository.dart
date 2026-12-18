@@ -61,6 +61,85 @@ class GroceryRepository {
   String _path(String groceryPath) =>
       localStore ? (_localStorePaths[groceryPath] ?? groceryPath) : groceryPath;
 
+  /// The server's local store categories (without the "All" chip), for the
+  /// category tiles (R2-BUG-030). Each: id, name (in [language]), image.
+  Future<List<Map<String, dynamic>>> fetchLocalStoreCategories({
+    required double latitude,
+    required double longitude,
+    required String language,
+  }) async {
+    try {
+      final response = await _client.dio.post(
+        ApiConstants.localStoreHomeCategories,
+        queryParameters: {
+          'latitude': latitude,
+          'longitude': longitude,
+          'limit': 100,
+        },
+      );
+      final envelope = ApiEnvelope.parse(
+        response.data,
+        language,
+        statusCode: response.statusCode,
+      );
+      final data = asJsonMap(envelope.data) ?? <String, dynamic>{};
+      final rows = data['categories'] is List
+          ? data['categories'] as List
+          : const [];
+      final categories = <Map<String, dynamic>>[];
+      for (final entry in rows) {
+        final row = asJsonMap(entry);
+        if (row == null) continue;
+        final id = int.tryParse('${row['category_id']}') ?? 0;
+        final name = _localized(row, 'name', language);
+        if (id <= 0 || name.isEmpty) continue;
+        categories.add({
+          'id': id,
+          'name': name,
+          'image': ApiConstants.mediaUrl(row['image']?.toString()),
+        });
+      }
+      return categories;
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error, language);
+    }
+  }
+
+  /// Local stores that sell something in one category.
+  Future<List<Map<String, dynamic>>> fetchLocalStoresByCategory({
+    required int categoryId,
+    required double latitude,
+    required double longitude,
+    required String language,
+    int limit = 30,
+  }) async {
+    try {
+      final response = await _client.dio.post(
+        ApiConstants.localStoreCategoryStores,
+        queryParameters: {
+          'category_id': categoryId,
+          'latitude': latitude,
+          'longitude': longitude,
+          'limit': limit,
+        },
+      );
+      final envelope = ApiEnvelope.parse(
+        response.data,
+        language,
+        statusCode: response.statusCode,
+      );
+      final data = asJsonMap(envelope.data) ?? <String, dynamic>{};
+      final rows = data['stores'] is List ? data['stores'] as List : const [];
+      return rows
+          .map((entry) => asJsonMap(entry))
+          .whereType<Map<String, dynamic>>()
+          .map((raw) => {..._parseStore(raw, language), 'isLocalStore': true})
+          .toList();
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error, language);
+    }
+  }
+
   /// Local stores near a point, shaped like the grocery store cards.
   Future<List<Map<String, dynamic>>> fetchLocalStores({
     required double latitude,
@@ -347,11 +426,20 @@ class GroceryRepository {
 
     final isOpen = _asInt(raw['is_open'], fallback: 1);
     final openStatus = raw['open_status']?.toString().toUpperCase() ?? '';
-    final isClosed = isOpen == 0 || openStatus == 'CLOSED';
+    // The grocery lists send is_open = 0 / CLOSED only for a busy store
+    // (vendors.is_busy = 1), so show "Temporarily not accepting orders".
     final isTemporarilyClosed =
-        openStatus == 'BUSY' || openStatus == 'TEMPORARILY_CLOSED';
+        _asInt(raw['busy_mode']) == 1 ||
+        isOpen == 0 ||
+        openStatus == 'CLOSED' ||
+        openStatus == 'BUSY' ||
+        openStatus == 'TEMPORARILY_CLOSED';
+    const isClosed = false;
 
     return {
+      // For the Store Map pins.
+      'latitude': raw['latitude']?.toString() ?? '',
+      'longitude': raw['longitude']?.toString() ?? '',
       'id':
           (raw['grocery_id'] ??
                   raw['id'] ??
@@ -416,10 +504,9 @@ class GroceryRepository {
       if (m == null) continue;
       final name = _localized(m, 'name', language);
       final storeName = _localized(m, 'store_name', language);
-      final price =
-          m['price_text'] != null
-              ? localizeMru('${m['price_text']}')
-              : (m['price'] != null ? mruAmount(m['price']) : '');
+      final price = m['price_text'] != null
+          ? localizeMru('${m['price_text']}')
+          : (m['price'] != null ? mruAmount(m['price']) : '');
       list.add({
         'id': (m['id'] ?? m['product_id'] ?? '').toString(),
         'name': name.isNotEmpty ? name : (m['title'] ?? '').toString(),
@@ -799,7 +886,6 @@ class GroceryRepository {
     final statusText = (item['status_text'] ?? item['status'] ?? '')
         .toString()
         .trim();
-    final lower = statusText.toLowerCase();
     final code = item['order_code']?.toString().trim() ?? '';
     final orderId = code.isNotEmpty
         ? code
@@ -823,15 +909,22 @@ class GroceryRepository {
         selfPickup:
             item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       ),
-      'isCancelled': lower.contains('cancel'),
-      'isDelivered': lower.contains('deliver'),
+      'isCancelled': isOrderCancelled(item['status'], statusText),
+      'canCancel': isOrderCancellable(item['status']),
+      'isDelivered': isOrderDelivered(item['status'], statusText),
+      // From the order list (backend: CustomerOrderFlags): what Reorder needs.
+      'vendorId': _asInt(item['vendor_id']),
+      'orderType': _asInt(item['order_type']),
+      'canReorder': _asInt(item['can_reorder']) == 1,
       'isSelfPickup':
           item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       // Backend #165: whether this customer already rated the order.
       'isRated': item['is_rated'] == true || item['is_rated'] == 1,
       'orderId': orderId,
       'numericOrderId': _asInt(item['order_id'] ?? item['id']),
-      'totalText': total == null ? '' : mruAmount(total),
+      'totalText': num.tryParse('${total ?? ''}') == null
+          ? ''
+          : mruMoney(num.parse('$total')),
       'itemsCount': item['items_count'] != null
           ? _asInt(item['items_count'])
           : products.length,

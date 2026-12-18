@@ -27,11 +27,16 @@ class PharmacyItemsScreen extends StatefulWidget {
   final int initialSubcategoryIndex;
   final int? initialCategoryId;
 
+  /// Text to search for when the screen opens: a product picked from the app
+  /// search, so the store shows only that product (clearing it shows all).
+  final String? initialSearch;
+
   const PharmacyItemsScreen({
     super.key,
     required this.store,
     this.initialSubcategoryIndex = 0,
     this.initialCategoryId,
+    this.initialSearch,
   });
 
   @override
@@ -68,6 +73,7 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
       _selectedCategoryId = initialCategory;
     }
     _scrollController.addListener(_handleScroll);
+    searchController.text = widget.initialSearch?.trim() ?? '';
     if (_pharmacyId != null) {
       subcategories = [];
       menuItems = [];
@@ -82,7 +88,15 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
 
   int? get _pharmacyId => int.tryParse('${widget.store['id']}');
 
-  Map<String, dynamic> get _store => {...widget.store, ...?_pharmacyDetails};
+  /// The list card the customer tapped, updated by the store API. Empty API
+  /// fields don't wipe what the card already had: the store response has no
+  /// delivery time or offer for some pharmacies, and the header lost the
+  /// "20-25 min" and discount the list showed (Figma has both).
+  Map<String, dynamic> get _store => {
+    ...widget.store,
+    for (final entry in (_pharmacyDetails ?? const {}).entries)
+      if ('${entry.value ?? ''}'.trim().isNotEmpty) entry.key: entry.value,
+  };
 
   bool get _usesApi => _pharmacyId != null;
 
@@ -1014,6 +1028,10 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
                         child: GridView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
+                          // Without a padding the grid adds the status-bar
+                          // height above itself: an empty band under "All
+                          // Items from This Pharmacy".
+                          padding: const EdgeInsets.only(top: 10),
                           itemCount: menuItems.length,
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
