@@ -1292,7 +1292,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       detailsText: [
         order['isExpress'] == true ? 'orders_express'.tr : 'orders_standard'.tr,
         '${order['total']}',
-        '#$orderId',
+        // Isolated left to right: Arabic showed "CRBR1LK9XE#".
+        '\u2066#$orderId\u2069',
       ].join(' • '),
       buttons: [
         if (!cancelled && !delivered)
