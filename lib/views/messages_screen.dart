@@ -131,7 +131,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
             vendor['banner']?.toString();
         final imgUrl = (rawImg != null && rawImg.isNotEmpty)
             ? (ApiConstants.mediaUrl(rawImg) ?? rawImg)
-            : 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=150&auto=format&fit=crop';
+            : '';
 
         final lastMsg = (conv['last_message'] is Map)
             ? Map<String, dynamic>.from(conv['last_message'] as Map)
