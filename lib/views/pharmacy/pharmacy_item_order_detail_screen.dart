@@ -9,6 +9,7 @@ import '../../utils/api_language.dart';
 import '../../widgets/cancel_order_bottom_sheet.dart';
 import '../../widgets/help_sheet.dart';
 import '../../utils/order_status_label.dart';
+import '../../utils/order_store.dart';
 import 'pharmacy_track_order_screen.dart';
 import 'widgets/pharmacy_background.dart';
 import 'widgets/pharmacy_order_detail_loader.dart';
@@ -26,12 +27,19 @@ class PharmacyItemOrderDetailScreen extends StatelessWidget {
   /// Shown as the store name; orders from other verticals pass their own store.
   final String? storeName;
 
+  /// The store's id and the order type, from the order list: the store card
+  /// opens the store when both are known.
+  final int? vendorId;
+  final int? orderType;
+
   const PharmacyItemOrderDetailScreen({
     super.key,
     required this.orderId,
     this.apiOrderId,
     this.isDelivery = true,
     this.storeName,
+    this.vendorId,
+    this.orderType,
   });
 
   @override
@@ -46,6 +54,8 @@ class PharmacyItemOrderDetailScreen extends StatelessWidget {
           // The loaded order knows whether it is self pickup.
           isDelivery: order == null ? isDelivery : !order.isSelfPickup,
           storeName: storeName,
+          vendorId: vendorId,
+          orderType: orderType,
           detail: detail,
           order: order,
           // Placeholder for an item without a photo: a medicine only for
@@ -82,6 +92,8 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
   final int? apiOrderId;
   final bool isDelivery;
   final String? storeName;
+  final int? vendorId;
+  final int? orderType;
   final Map<String, dynamic>? detail;
   final IconData itemIcon;
 
@@ -93,6 +105,8 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
     this.apiOrderId,
     this.isDelivery = true,
     this.storeName,
+    this.vendorId,
+    this.orderType,
     this.detail,
     this.order,
     this.itemIcon = Icons.medication_outlined,
@@ -669,7 +683,11 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
     final address = vendorAddress.isNotEmpty
         ? vendorAddress
         : '${_vendor['address'] ?? ''}'.trim();
-    return Container(
+    // The arrow shows only when the card can open the store (the id comes
+    // from the order list).
+    final type = int.tryParse('${detail?['order_type'] ?? orderType ?? ''}');
+    final canOpen = canOpenOrderStore(vendorId: vendorId, orderType: type);
+    final card = Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -722,13 +740,25 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: Color(0xFFFF5216),
-            size: 22,
-          ),
+          if (canOpen)
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: Color(0xFFFF5216),
+              size: 22,
+            ),
         ],
       ),
+    );
+    if (!canOpen) return card;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => openOrderStore(
+        vendorId: vendorId!,
+        orderType: type!,
+        name: name,
+        image: ApiConstants.mediaUrl('${_vendor['image'] ?? ''}') ?? '',
+      ),
+      child: card,
     );
   }
 
@@ -861,10 +891,7 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
               height: 54,
               color: const Color(0xFFF3EFEA),
               // Pharmacy orders keep the pill; grocery / store / water do not.
-              child: Icon(
-                _itemIcon,
-                color: const Color(0xFFFF5216),
-              ),
+              child: Icon(_itemIcon, color: const Color(0xFFFF5216)),
             ),
           ),
         ),

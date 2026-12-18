@@ -850,6 +850,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
         apiOrderId: orderId,
         isDelivery: order['isSelfPickup'] != true,
         storeName: order['restaurantName']?.toString(),
+        // The store card opens the store.
+        vendorId: order['vendorId'] is int ? order['vendorId'] as int : null,
+        orderType: order['orderType'] is int ? order['orderType'] as int : null,
       ),
     );
   }
