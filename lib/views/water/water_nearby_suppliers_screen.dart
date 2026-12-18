@@ -44,13 +44,37 @@ class _WaterNearbySuppliersScreenState
       return;
     }
     try {
-      final home = await Get.find<WaterRepository>().fetchHome(
+      final repository = Get.find<WaterRepository>();
+      final language = apiLanguageCode();
+      final home = await repository.fetchHome(
         latitude: SelectLocationController.selectedLatitude,
         longitude: SelectLocationController.selectedLongitude,
-        language: apiLanguageCode(),
+        language: language,
       );
+      // This screen is the subscription flow's "Find Supplier": only
+      // suppliers with an active plan (water/plans), so every supplier
+      // picked here can be subscribed to. It listed every nearby supplier,
+      // and most of them lead nowhere (no Subscribe without a plan, W-05).
+      final withPlans = <Map<String, dynamic>>[];
+      await Future.wait([
+        for (final supplier in home.nearbySuppliers)
+          () async {
+            final id = int.tryParse('${supplier['id'] ?? ''}') ?? 0;
+            if (id <= 0) return;
+            final products = await repository.planProductIds(
+              waterVendorId: id,
+              language: language,
+            );
+            if (products.isNotEmpty) withPlans.add(supplier);
+          }(),
+      ]);
       if (!mounted) return;
-      setState(() => suppliers = home.nearbySuppliers);
+      setState(
+        () => suppliers = [
+          for (final supplier in home.nearbySuppliers)
+            if (withPlans.contains(supplier)) supplier,
+        ],
+      );
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
@@ -116,7 +140,12 @@ class _WaterNearbySuppliersScreenState
                       : filteredSuppliers.isEmpty
                       ? Center(
                           child: Text(
-                            'pw_no_suppliers_found'.tr,
+                            // No supplier nearby has a plan, or none match
+                            // the search.
+                            suppliers.isEmpty
+                                ? 'pw_no_plan_suppliers'.tr
+                                : 'pw_no_suppliers_found'.tr,
+                            textAlign: TextAlign.center,
                             style: AppFonts.outfit(
                               color: const Color(0xFFA59A94),
                               fontSize: 13,

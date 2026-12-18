@@ -330,14 +330,36 @@ class WaterRepository {
 
   /// A subscription shaped for the My Subscriptions cards.
   Map<String, dynamic> _subscription(Map<String, dynamic> item) {
-    final status = '${item['status'] ?? ''}'.toLowerCase();
+    String text(dynamic value) => '${value ?? ''}'.trim();
+    var status = '${item['status'] ?? ''}'.toLowerCase();
+    // The API keeps a finished subscription as new/active after its end
+    // date; Figma shows it as Expired with "Renew Plan".
+    final ends = DateTime.tryParse(text(item['ends_at']));
+    final today = DateTime.now();
+    // Same rule as the backend (#320): paused and unpaid ones end too.
+    if (const {'new', 'active', 'paused', 'pending_payment'}.contains(status) &&
+        ends != null &&
+        DateTime(
+          ends.year,
+          ends.month,
+          ends.day,
+        ).isBefore(DateTime(today.year, today.month, today.day))) {
+      status = 'expired';
+    }
     final bottles = _asInt(item['bottles_per_delivery']);
     final slot = '${item['delivery_slot'] ?? ''}'.trim();
-    final frequency = '${item['frequency_label'] ?? ''}'.trim();
-    String text(dynamic value) => '${value ?? ''}'.trim();
+    // The API's frequency_label is English only; translate the known keys.
+    final frequencyKey = text(item['frequency_key']).toLowerCase();
+    final frequency =
+        const {'daily', 'weekly', 'biweekly', 'monthly'}.contains(frequencyKey)
+        ? 'pw_type_$frequencyKey'.tr
+        : text(item['frequency_label']);
     return {
       'id': _asInt(item['subscription_id']),
       'state': status,
+      // To renew the same product from My Subscriptions.
+      'vendorId': _asInt(item['vendor_id']),
+      'productId': _asInt(item['product_id']),
       'title': text(item['vendor_name']).isEmpty
           ? 'core_water_supplier'.tr
           : text(item['vendor_name']),
@@ -355,21 +377,16 @@ class WaterRepository {
       },
       'imageUrl':
           ApiConstants.mediaUrl(item['product_image']?.toString()) ?? '',
-      // Key-based labels: the server's frequency_label and slot are English.
-      'frequency': () {
-        final label = waterFrequencyLabel(
-          '${item['frequency_key'] ?? ''}',
-          frequency,
-        );
-        if (slot.isEmpty) return label;
-        // No line break inside "(8h–10h)": it wrapped as "(8h–" / "10h)".
-        final join = String.fromCharCode(0x2060);
-        final range = slotRangeLabel(slot).replaceAll("–", "$join–$join");
-        return "$label${String.fromCharCode(0xA0)}($range)";
-      }(),
+      // The slot is isolated left to right: in Arabic "8 - 10 AM" showed as
+      // "(AM 10 - 8".
+      'frequency': slot.isEmpty
+          ? frequency
+          : '$frequency ${String.fromCharCode(0x2066)}($slot)'
+                '${String.fromCharCode(0x2069)}',
+      // Readable, like Figma ("Tomorrow", "06 Nov 2026"); raw ISO before.
       'nextDelivery': readableDay(item['next_delivery_at']),
-      'startDate': readableDay(item['start_date']),
-      'endDate': readableDay(item['end_date']),
+      'startDate': readableDay(item['start_date'] ?? item['starts_at']),
+      'endDate': readableDay(item['end_date'] ?? item['ends_at']),
       'pauseUntil': readableDay(item['pause_until']),
     };
   }
@@ -500,6 +517,20 @@ class WaterRepository {
       'bottlesPerDelivery': _asInt(item['bottles_per_delivery']),
       'status':
           item['status_text']?.toString() ?? item['status']?.toString() ?? '',
+      // The supplier's own choices (water/plans): the delivery windows it
+      // serves ("8-10 AM", …, "Late night") and the subscription types
+      // (daily / weekly / custom). The screen used fixed lists before.
+      'deliverySlots': [
+        if (item['delivery_slots'] is List)
+          for (final slot in item['delivery_slots'] as List)
+            if ('$slot'.trim().isNotEmpty) '$slot'.trim(),
+      ],
+      'subscriptionTypes': [
+        if (item['subscription_types'] is List)
+          for (final type in item['subscription_types'] as List)
+            if (type is Map && '${type['key'] ?? ''}'.trim().isNotEmpty)
+              '${type['key']}'.trim().toLowerCase(),
+      ],
     };
   }
 
