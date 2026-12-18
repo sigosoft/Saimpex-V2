@@ -30,6 +30,7 @@ Future<void> showFoodItemCustomizeSheet({
     required String portion,
     required int price,
     required int quantity,
+    String? itemNote,
   })
   onAddToCart,
 }) {
@@ -276,6 +277,7 @@ class _FoodItemCustomizeSheet extends StatefulWidget {
     required String portion,
     required int price,
     required int quantity,
+    String? itemNote,
   })
   onAddToCart;
 
@@ -492,6 +494,12 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
         portion: _variantLabel(_selectedVariant),
         price: _unitPrice,
         quantity: _quantity,
+        // "Add Order Notes" (and the quantity remark, if any) for this dish, for
+        // the kitchen and the vendor (BUG-002, backend #192).
+        itemNote: [
+          _notesController.text.trim(),
+          _qtyNoteController.text.trim(),
+        ].where((t) => t.isNotEmpty).join(' · '),
       );
     } finally {
       if (mounted) setState(() => _adding = false);
@@ -799,13 +807,19 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                             children: [
                               SizedBox(
                                 width: double.infinity,
-                                height: 210,
-                                child: Image.network(
-                                  image,
-                                  fit: BoxFit.cover,
-                                  alignment: Alignment.center,
-                                  errorBuilder: (_, _, _) =>
-                                      Container(color: const Color(0xFFFFE8DC)),
+                                height: 260,
+                                // contain: show the whole dish. cover zoomed in and
+                                // cut the top and bottom off a square photo.
+                                child: ColoredBox(
+                                  color: const Color(0xFFFFFFFF),
+                                  child: Image.network(
+                                    image,
+                                    fit: BoxFit.contain,
+                                    alignment: Alignment.center,
+                                    errorBuilder: (_, _, _) => Container(
+                                      color: const Color(0xFFFFE8DC),
+                                    ),
+                                  ),
                                 ),
                               ),
                               Positioned(
