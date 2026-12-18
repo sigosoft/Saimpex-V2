@@ -10,6 +10,7 @@ import 'widgets/rating_offer_badges.dart';
 
 import '../utils/app_fonts.dart';
 import '../utils/store_labels.dart';
+import 'widgets/search_mic_button.dart';
 
 class Under30MinScreen extends StatelessWidget {
   final String title;
@@ -152,20 +153,12 @@ class Under30MinScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFFF0E0),
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: Image.asset(
-                            "lib/assets/images/Voice.png",
-                            width: 16,
-                            height: 16,
-                            color: const Color(0xFFFF5216),
-                          ),
+                        SearchMicButton(
+                          controller: controller,
+                          onSearch: SearchMicButton.openGlobalSearch,
+                          size: 32,
+                          iconSize: 18,
+                          idleColor: const Color(0xFFFFF0E0),
                         ),
                       ],
                     ),

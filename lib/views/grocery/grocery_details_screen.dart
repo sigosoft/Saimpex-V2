@@ -19,6 +19,7 @@ import '../widgets/auto_slide_network_images.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../utils/item_notes.dart';
+import '../widgets/search_mic_button.dart';
 
 class GroceryDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> store;
@@ -484,20 +485,12 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                 ),
               ),
             ),
-            Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0EA),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Image.asset(
-                  "lib/assets/images/Voice.png",
-                  width: 14,
-                  height: 14,
-                ),
-              ),
+            SearchMicButton(
+              controller: searchController,
+              onSearch: (_) => _loadGroceryItems(),
+              size: 26,
+              iconSize: 16,
+              idleColor: const Color(0xFFFFF0EA),
             ),
           ],
         ),
@@ -2570,24 +2563,12 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                         ),
                                       ),
                                       const SizedBox(width: 8),
-                                      Container(
-                                        width: 32,
-                                        height: 32,
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFFFFF0EA),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: Image.asset(
-                                          'lib/assets/images/Voice.png',
-                                          width: 16,
-                                          height: 16,
-                                          errorBuilder: (_, _, _) => const Icon(
-                                            Icons.mic_none_rounded,
-                                            color: Color(0xFFFF5216),
-                                            size: 16,
-                                          ),
-                                        ),
+                                      SearchMicButton(
+                                        controller: notesController,
+                                        append: true,
+                                        size: 32,
+                                        iconSize: 18,
+                                        idleColor: const Color(0xFFFFF0EA),
                                       ),
                                     ],
                                   ),

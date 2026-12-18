@@ -19,6 +19,7 @@ import '../../widgets/app_back_button.dart';
 import '../widgets/auto_slide_network_images.dart';
 
 import '../../utils/app_fonts.dart';
+import '../widgets/search_mic_button.dart';
 
 class WaterSupplierDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> supplier;
@@ -198,25 +199,11 @@ class _WaterSupplierDetailsScreenState
               ),
             ),
             const SizedBox(width: 8),
-            Container(
-              width: 28,
-              height: 28,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0E6),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Image.asset(
-                  'lib/assets/images/Voice.png',
-                  width: 14,
-                  height: 14,
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.mic_rounded,
-                    color: Color(0xFFFF5216),
-                    size: 16,
-                  ),
-                ),
-              ),
+            SearchMicButton(
+              controller: _searchController,
+              size: 28,
+              iconSize: 16,
+              idleColor: const Color(0xFFFFF0E6),
             ),
           ],
         ),

@@ -7,6 +7,7 @@ import '../../widgets/app_back_button.dart';
 import '../widgets/search_camera_button.dart';
 
 import '../../utils/app_fonts.dart';
+import '../widgets/search_mic_button.dart';
 
 class WaterSeeAllScreen extends StatefulWidget {
   final String title;
@@ -219,23 +220,14 @@ class _WaterSeeAllScreenState extends State<WaterSeeAllScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                margin: const EdgeInsetsDirectional.only(end: 6),
-                width: 20,
-                height: 20,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFFF0E6),
-                  shape: BoxShape.circle,
-                ),
-                child: Image.asset(
-                  'lib/assets/images/Voice.png',
-                  width: 10,
-                  height: 10,
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.mic_none_rounded,
-                    color: Color(0xFFFF5216),
-                    size: 10,
-                  ),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 6),
+                child: SearchMicButton(
+                  controller: _searchController,
+                  onSearch: _onSearchChanged,
+                  size: 20,
+                  iconSize: 12,
+                  idleColor: const Color(0xFFFFF0E6),
                 ),
               ),
             ],

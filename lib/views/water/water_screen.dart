@@ -23,6 +23,7 @@ import '../../utils/toast_helper.dart';
 import '../../utils/app_fonts.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../utils/wallet_chip.dart';
+import '../widgets/search_mic_button.dart';
 
 class WaterScreen extends StatefulWidget {
   const WaterScreen({super.key});
@@ -571,26 +572,12 @@ class _WaterScreenState extends State<WaterScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0EA),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Image.asset(
-                  'lib/assets/images/Voice.png',
-                  width: 15,
-                  height: 15,
-                  color: const Color(0xFFFF5216),
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.mic_none_rounded,
-                    color: Color(0xFFFF5216),
-                    size: 16,
-                  ),
-                ),
-              ),
+            SearchMicButton(
+              controller: _searchController,
+              onSearch: _search,
+              size: 32,
+              iconSize: 17,
+              idleColor: const Color(0xFFFFF0EA),
             ),
           ],
         ),
