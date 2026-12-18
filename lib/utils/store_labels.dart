@@ -149,7 +149,8 @@ String readableDateTime(Object? raw) {
     utc ? '${text.replaceFirst(' ', 'T')}Z' : text,
   );
   if (parsed == null) return text;
-  return '$_lri${_dateTimeText(utc ? parsed.toLocal() : parsed)}$_pdi';
+  // Mauritania time (UTC): a UTC DateTime's fields are the Nouakchott clock.
+  return '$_lri${_dateTimeText(parsed)}$_pdi';
 }
 
 final _serverUtc = RegExp(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$');
@@ -286,24 +287,24 @@ String opensAtLabel(Object? raw, {DateTime? now}) {
 final _lri = String.fromCharCode(0x2066);
 final _pdi = String.fromCharCode(0x2069);
 
-/// A booking window from the API (`{start_iso, end_iso, …}`, #169) in the
-/// phone's time zone: "12 Nov 2026, 08:00 AM – 10:00 AM" (the end date is
+/// A booking window from the API (`{start_iso, end_iso, …}`, #169) in
+/// Mauritania time (UTC): "12 Nov 2026, 08:00 AM – 10:00 AM" (the end date is
 /// repeated only when it's another day). '' when there is no window.
 String readableWindow(Object? window) {
   if (window is! Map) return '';
   final start = DateTime.tryParse('${window['start_iso'] ?? ''}'.trim());
   if (start == null) return '';
   // Booking slots are shown in Mauritania time (UTC), not the phone's zone.
-  final from = readableIsoTime(window['start_iso'], utc: true);
+  final localStart = start.toUtc();
+  final from = _dateTimeText(localStart);
   final end = DateTime.tryParse('${window['end_iso'] ?? ''}'.trim());
   if (end == null) return '$_lri$from$_pdi';
-  final localStart = start.toUtc();
   final localEnd = end.toUtc();
   final sameDay =
       localStart.year == localEnd.year &&
       localStart.month == localEnd.month &&
       localStart.day == localEnd.day;
-  final to = readableIsoTime(window['end_iso'], utc: true);
+  final to = _dateTimeText(localEnd);
   // Kept left to right (Unicode isolate): in Arabic the times and "–" were
   // reordered ("PM – 04:00 PM 02:00").
   return '$_lri$from – ${sameDay ? to.split(', ').last : to}$_pdi';
