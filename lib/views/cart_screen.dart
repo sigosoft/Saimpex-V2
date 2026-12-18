@@ -313,7 +313,8 @@ class _CartScreenState extends State<CartScreen> {
         quantity = count;
       });
       _syncQuantityFields();
-      _syncHomeCartBadgeCount(count);
+      // The badge counts different items, not their quantities.
+      _syncHomeCartBadgeCount(items.length);
       if (count > 0) {
         await _loadCheckoutSummary();
         await _checkDelivery();
@@ -1082,14 +1083,14 @@ class _CartScreenState extends State<CartScreen> {
     final parsed = int.tryParse(trimmed);
     if (parsed != null && parsed >= 0 && parsed != quantity) {
       setState(() => quantity = parsed);
-      _syncHomeCartBadgeCount(parsed);
+      _syncHomeCartBadgeCount(parsed > 0 ? 1 : 0);
     }
   }
 
   void _setQuantity(int value) {
     final next = value < 0 ? 0 : value;
     setState(() => quantity = next);
-    _syncHomeCartBadgeCount(next);
+    _syncHomeCartBadgeCount(next > 0 ? 1 : 0);
 
     _syncingQuantityField = true;
     _customQuantityController.value = TextEditingValue(
@@ -1152,12 +1153,7 @@ class _CartScreenState extends State<CartScreen> {
       }
       _apiItems = items;
     });
-    _syncHomeCartBadgeCount(
-      _apiItems.fold<int>(
-        0,
-        (sum, item) => sum + ((item['quantity'] as int?) ?? 0),
-      ),
-    );
+    _syncHomeCartBadgeCount(_apiItems.length);
 
     final request = (_quantityRequests[cartItemId] ?? 0) + 1;
     _quantityRequests[cartItemId] = request;
@@ -1270,12 +1266,7 @@ class _CartScreenState extends State<CartScreen> {
       _apiItems = items;
     });
     _writeQuantityField(cartItemId, quantity);
-    _syncHomeCartBadgeCount(
-      _apiItems.fold<int>(
-        0,
-        (sum, item) => sum + ((item['quantity'] as int?) ?? 0),
-      ),
-    );
+    _syncHomeCartBadgeCount(_apiItems.length);
   }
 
   void _writeQuantityField(int cartItemId, int quantity) {

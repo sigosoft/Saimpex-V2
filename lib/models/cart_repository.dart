@@ -172,6 +172,8 @@ class CartRepository {
   }
 
   /// Totals across the general cart (grocery, pharmacy) and the restaurant cart.
+  /// [count] is the number of different items (lines) in the cart, not the sum
+  /// of their quantities; it feeds the Cart badge and the "View Cart" bars.
   /// [cartName] is the store holding the items (restaurant or grocery), or empty.
   Future<({int count, double amount, String cartName})> fetchCartTotals(
     String language,
@@ -186,7 +188,7 @@ class CartRepository {
       final general = await fetchList(language);
       loaded++;
       for (final line in general.items) {
-        count += (line['quantity'] as num?)?.toInt() ?? 1;
+        count += 1;
         amount += (line['lineTotal'] as num?)?.toDouble() ?? 0;
       }
       if (general.items.isNotEmpty) cartName = general.vendorName;
@@ -198,7 +200,7 @@ class CartRepository {
       final catalog = await fetchCatalogList(language);
       loaded++;
       for (final line in catalog.items) {
-        count += (line['quantity'] as num?)?.toInt() ?? 1;
+        count += 1;
         amount += (line['lineTotal'] as num?)?.toDouble() ?? 0;
       }
       if (catalog.items.isNotEmpty) cartName = catalog.vendorName;
