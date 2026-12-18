@@ -32,7 +32,7 @@ import '../navigation/bottom_nav_router.dart';
 
 import '../utils/app_fonts.dart';
 import '../utils/store_labels.dart';
-import '../utils/order_flags.dart';
+import 'widgets/scheduled_for_banner.dart';
 
 class MyOrdersScreen extends StatefulWidget {
   final bool showBottomNav;
@@ -172,7 +172,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       }
       if (!mounted) return;
       setState(() => _localStoreOrders = orders);
-      _checkOrderFlags(orders);
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
@@ -447,7 +446,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       }
       if (!mounted) return;
       setState(() => _groceryOrders = orders);
-      _checkOrderFlags(orders);
       _loadGroceryChanges(orders);
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -610,10 +608,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
   static int? _orderId(Map<String, dynamic> order) =>
       order['numericOrderId'] as int?;
 
-  /// How many orders of one list are checked per load: the newest ones,
-  /// which are on screen first. Older orders are checked on later loads only
-  /// if they come into this window.
-  static const _flagCheckLimit = 20;
+  /// Delivered and not rated yet: the list's is_rated (backend #165), or a
+  /// rating sent from this phone since the list loaded.
+  static bool _canRate(Map<String, dynamic> order) =>
+      order['isDelivered'] == true &&
+      order['isRated'] != true &&
+      !RatedOrders.contains(_orderId(order));
 
   /// The order lists don't send is_self_pickup (backend #166) or whether the
   /// customer already rated (backend #165). Until they do, ask once per order
@@ -761,7 +761,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       }
       if (!mounted) return;
       setState(() => _restaurantOrders = orders);
-      _checkOrderFlags(orders);
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
@@ -823,10 +822,10 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       detailsText: details,
       onDetailsLink: () => _showRestaurantOrderDetail(order),
       buttons: [
-        if (delivered && !RatedOrders.contains(_orderId(order)))
+        if (_canRate(order))
           _buildOrderButton(
             text: 'orders_rate'.tr,
-            onTap: () => _rateOrder(_orderId(order)),
+            onTap: () => _rateOrder(order),
           )
         else if (delivered)
           const SizedBox.shrink()
@@ -1162,7 +1161,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       }
       if (!mounted) return;
       setState(() => _waterOrders = orders);
-      _checkOrderFlags(orders);
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
@@ -1280,6 +1278,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
         ? (const Color(0xFF00B25C), const Color(0xFFE8F8EE))
         : (const Color(0xFFFF8A00), const Color(0xFFFFF4EC));
     final dropoff = '${order['dropoffAddress']}'.trim();
+    final scheduled = '${order['scheduledFor'] ?? ''}';
     return _buildOrderCard(
       restaurantName: order['cardTitle'] != null
           ? '${order['cardTitle']}'
@@ -1294,6 +1293,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
         '${order['total']}',
         // Isolated left to right: Arabic showed "CRBR1LK9XE#".
         '\u2066#$orderId\u2069',
+        // A pickup booked for later (#184), until it is done.
+        if (scheduled.isNotEmpty && !cancelled && !delivered)
+          'orders_scheduled_for'.trParams({
+            'time': formatScheduledFor(scheduled),
+          }),
       ].join(' • '),
       buttons: [
         if (!cancelled && !delivered)

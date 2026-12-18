@@ -15,6 +15,7 @@ import 'courier_booking_success_screen.dart';
 import '../../utils/wallet_balance.dart';
 import '../../utils/payment_methods.dart';
 import '../../widgets/no_payment_method_note.dart';
+import '../widgets/preorder_slot_sheet.dart';
 
 import '../../utils/app_fonts.dart';
 
@@ -679,6 +680,7 @@ class _CourierReviewBookingScreenState
                     const SizedBox(height: 2),
                     Text(
                       _formattedPhone,
+                      textDirection: TextDirection.ltr,
                       style: AppFonts.outfit(
                         color: const Color(0xFF2C2520),
                         fontSize: 13,
@@ -860,9 +862,9 @@ class _CourierReviewBookingScreenState
     );
   }
 
-  /// Figma's "Schedule for Later". It did nothing on tap; `courier/create`
-  /// takes no pickup time yet (backend issue), so it says "Coming soon" like
-  /// the app's other unfinished features.
+  /// Figma's "Schedule for Later": a pickup slot inside the pre-order window
+  /// (`courier/create` `scheduled_for`, #184). The driver search starts
+  /// shortly before it.
   Widget _buildScheduleCard() {
     final scheduled = _scheduledFor;
     return GestureDetector(
