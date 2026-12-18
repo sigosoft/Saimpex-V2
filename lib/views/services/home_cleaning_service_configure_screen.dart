@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../controllers/service_booking_draft.dart';
 import 'home_cleaning_cart_screen.dart';
 import 'home_cleaning_choose_slot_sheet.dart';
 import '../../widgets/app_back_button.dart';
@@ -26,59 +27,77 @@ class HomeCleaningServiceConfigureScreen extends StatefulWidget {
 
 class _HomeCleaningServiceConfigureScreenState
     extends State<HomeCleaningServiceConfigureScreen> {
-  String _propertyType = 'Apartment';
-  int _bedrooms = 4;
-  int _kitchens = 1;
-  int _bathrooms = 0;
-  int _balconies = 0;
+  String _propertyType = '';
 
-  /// `self` = customer provides, `provider` = provider provides (+120)
+  /// Chosen quantity per catalog row, by the row's key (its id).
+  final Map<String, int> _spaceCounts = {};
+  final Map<String, int> _addonCounts = {};
+
+  /// `self` = customer provides, `provider` = provider provides (+supply fee)
   String _productsProvider = 'self';
   final _notesController = TextEditingController();
-  int _fridgeCleaning = 0;
-  int _dishWashing = 0;
   final Set<String> _selectedPests = {};
 
-  static const _roomRates = [
-    {
-      'key': 'bedrooms',
-      'label': 'Bedrooms',
-      'unitLabel': 'svc_rate_per_room',
-      'rate': 100,
-    },
-    {
-      'key': 'kitchens',
-      'label': 'Kitchens',
-      'unitLabel': 'svc_rate_per_room',
-      'rate': 150,
-    },
-    {
-      'key': 'bathrooms',
-      'label': 'Bathrooms / WC',
-      'unitLabel': 'svc_rate_per_room',
-      'rate': 80,
-    },
-    {
-      'key': 'balconies',
-      'label': 'Balconies',
-      'unitLabel': 'svc_rate_per_unit',
-      'rate': 60,
-    },
+  @override
+  void initState() {
+    super.initState();
+    final types = _propertyTypes;
+    if (types.isNotEmpty) _propertyType = types.first;
+  }
+
+  /// The picked service exactly as customer/serviceProvider returned it.
+  /// Everything priced on this screen comes from it, so the total is the
+  /// one the server charges (HS-02).
+  static Map<String, dynamic> get _item => ServiceBookingDraft.item;
+
+  static int _money(dynamic value) =>
+      (num.tryParse('${value ?? ''}') ?? 0).round();
+
+  /// The provider's priced rows for [key] (`spaces` or `addons`).
+  static List<Map<String, Object>> _catalog(String key) => [
+    for (final entry in (_item[key] as List? ?? const []))
+      if (entry is Map && '${entry['name'] ?? ''}'.trim().isNotEmpty)
+        {
+          'key': '${entry['id'] ?? entry['name']}',
+          'id': entry['id'] ?? '',
+          'label': '${entry['name']}'.trim(),
+          'unitLabel': '${entry['unit'] ?? ''}'.toLowerCase().contains('room')
+              ? 'svc_rate_per_room'
+              : 'svc_rate_per_unit',
+          'rate': _money(entry['price']),
+        },
   ];
 
-  static const _extraClean = [
-    {
-      'key': 'fridge',
-      'label': 'Fridge Cleaning',
-      'unitLabel': 'svc_rate_per_unit',
-      'rate': 100,
-    },
-    {
-      'key': 'dish',
-      'label': 'Dish Washing',
-      'unitLabel': 'svc_rate_per_unit',
-      'rate': 150,
-    },
+  List<Map<String, Object>> get _roomRates => _catalog('spaces');
+
+  List<Map<String, Object>> get _extraClean => _catalog('addons');
+
+  static List<String> _texts(String key) => [
+    for (final entry in (_item[key] as List? ?? const []))
+      if ('$entry'.trim().isNotEmpty) '$entry'.trim(),
+  ];
+
+  List<String> get _propertyTypes => _texts('property_types');
+
+  /// What the provider says about cleaning products, e.g. "Cleaning
+  /// products included".
+  List<String> get _supplyNotes => _texts('product_supply');
+
+  /// Extra charged when the provider brings the products; 0 = not offered.
+  int get _supplyFee => _money(_item['supply_fee']);
+
+  /// The provider's pest issues, with the app's icon when one matches.
+  List<Map<String, Object>> get _pestOptions => [
+    for (final name in _texts('issues'))
+      {
+        ..._pestIssues.firstWhere(
+          (pest) =>
+              (pest['label'] as String).toLowerCase() == name.toLowerCase(),
+          orElse: () => const <String, String>{},
+        ),
+        'id': name,
+        'label': name,
+      },
   ];
 
   static const _pestIssues = [
@@ -120,12 +139,16 @@ class _HomeCleaningServiceConfigureScreenState
   String get _title => widget.service['title'] ?? 'Regular Cleaning';
 
   bool get _isPestControl =>
+      _texts('issues').isNotEmpty ||
       _title.toLowerCase().contains('pest') ||
       _title.toLowerCase().contains('disinfection');
 
+  /// The service's own price, charged when no space or add-on is chosen.
   int get _basePrice {
-    final raw = widget.service['price'] ?? '550';
-    return int.tryParse(raw.replaceAll(RegExp(r'[^0-9]'), '')) ?? 550;
+    final price = _money(_item['price']);
+    if (price > 0) return price;
+    final raw = widget.service['price'] ?? '';
+    return int.tryParse(raw.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
   }
 
   int get _baseDurationMin {
@@ -133,16 +156,29 @@ class _HomeCleaningServiceConfigureScreenState
     return _parseDurationMinutes(raw);
   }
 
-  int get _roomsPrice =>
-      _bedrooms * 100 + _kitchens * 150 + _bathrooms * 80 + _balconies * 60;
+  static int _linesTotal(
+    List<Map<String, Object>> rows,
+    Map<String, int> counts,
+  ) => rows.fold<int>(
+    0,
+    (sum, row) => sum + (row['rate'] as int) * (counts[row['key']] ?? 0),
+  );
 
-  int get _productsPrice => _productsProvider == 'provider' ? 120 : 0;
+  int get _roomsPrice => _linesTotal(_roomRates, _spaceCounts);
+
+  int get _productsPrice =>
+      _productsProvider == 'provider' && !_isPestControl ? _supplyFee : 0;
 
   int get _extrasPrice =>
-      _isPestControl ? 0 : (_fridgeCleaning * 100 + _dishWashing * 150);
+      _isPestControl ? 0 : _linesTotal(_extraClean, _addonCounts);
 
-  int get _totalPrice =>
-      _roomsPrice + (_isPestControl ? 0 : _productsPrice) + _extrasPrice;
+  /// Same rule as customer/service/quote: the chosen spaces and add-ons when
+  /// any are priced, otherwise the service's own price; plus the products fee.
+  int get _totalPrice {
+    final lines = _roomsPrice + _extrasPrice;
+    return (lines > 0 ? lines : _basePrice) + _productsPrice;
+  }
+
   int get _totalDurationMin => _baseDurationMin;
 
   String get _heroImage {
@@ -174,6 +210,21 @@ class _HomeCleaningServiceConfigureScreenState
   // morning so the booking is not sent as 22:00.
   String _slotRangeFromLabel(String label) => formatServiceSlotLabel(label);
 
+  /// The rows with a quantity, as the cart and service/book take them.
+  static List<Map<String, dynamic>> _chosenRows(
+    List<Map<String, Object>> rows,
+    Map<String, int> counts,
+  ) => [
+    for (final row in rows)
+      if ((counts[row['key']] ?? 0) > 0)
+        {
+          'id': row['id'],
+          'label': row['label'],
+          'rate': row['rate'],
+          'qty': counts[row['key']],
+        },
+  ];
+
   Future<void> _openSlotAndGoToCart() async {
     final result = await HomeCleaningChooseSlotSheet.show(context);
     if (result == null || !mounted) return;
@@ -189,32 +240,16 @@ class _HomeCleaningServiceConfigureScreenState
         serviceDescription: _isPestControl
             ? 'svc_pest_service_desc'.tr
             : 'svc_regular_service_desc'.tr,
-        bedrooms: _bedrooms,
-        bathrooms: _bathrooms,
-        kitchens: _kitchens,
-        balconies: _balconies,
-        spaces: [
-          if (_bedrooms > 0)
-            {'label': 'Bedrooms', 'rate': 100, 'qty': _bedrooms},
-          if (_kitchens > 0)
-            {'label': 'Kitchens', 'rate': 150, 'qty': _kitchens},
-          if (_bathrooms > 0)
-            {'label': 'Bathrooms / WC', 'rate': 80, 'qty': _bathrooms},
-          if (_balconies > 0)
-            {'label': 'Balconies', 'rate': 60, 'qty': _balconies},
-        ],
-        extras: [
-          if (!_isPestControl && _fridgeCleaning > 0)
-            {'label': 'Fridge Cleaning', 'rate': 100, 'qty': _fridgeCleaning},
-          if (!_isPestControl && _dishWashing > 0)
-            {'label': 'Dish Washing', 'rate': 150, 'qty': _dishWashing},
-        ],
-        productsProvider: _isPestControl ? 'self' : _productsProvider,
+        spaces: _chosenRows(_roomRates, _spaceCounts),
+        extras: _isPestControl
+            ? const []
+            : _chosenRows(_extraClean, _addonCounts),
+        productsProvider: _productsPrice > 0 ? 'provider' : 'self',
         propertyType: _propertyType,
         notes: _notesController.text,
-        productsFee: 120,
+        productsFee: _isPestControl ? 0 : _supplyFee,
         selectedPests: _isPestControl
-            ? _pestIssues
+            ? _pestOptions
                   .where((p) => _selectedPests.contains(p['id']))
                   .map(
                     (p) => {
@@ -225,7 +260,7 @@ class _HomeCleaningServiceConfigureScreenState
                   )
                   .toList()
             : const [],
-        basePrice: _totalPrice,
+        basePrice: _basePrice,
         baseDurationMin: _totalDurationMin,
         slotDate: date,
         slotLabel: slot,
@@ -277,21 +312,34 @@ class _HomeCleaningServiceConfigureScreenState
                         const SizedBox(height: 12),
                         _buildInfoChips(),
                         const SizedBox(height: 22),
-                        _buildPropertyType(),
-                        const SizedBox(height: 22),
+                        // Only what the provider's catalog offers.
+                        if (_propertyTypes.isNotEmpty) ...[
+                          _buildPropertyType(),
+                          const SizedBox(height: 22),
+                        ],
                         if (_isPestControl) ...[
-                          _buildPestFacing(),
-                          const SizedBox(height: 22),
-                          _buildAreasToTreat(),
-                          const SizedBox(height: 22),
+                          if (_pestOptions.isNotEmpty) ...[
+                            _buildPestFacing(),
+                            const SizedBox(height: 22),
+                          ],
+                          if (_roomRates.isNotEmpty) ...[
+                            _buildAreasToTreat(),
+                            const SizedBox(height: 22),
+                          ],
                           _buildSpecialNotes(),
                         ] else ...[
-                          _buildHomeDetails(),
-                          const SizedBox(height: 22),
-                          _buildCleaningProducts(),
-                          const SizedBox(height: 22),
-                          _buildAddons(),
-                          const SizedBox(height: 22),
+                          if (_roomRates.isNotEmpty) ...[
+                            _buildHomeDetails(),
+                            const SizedBox(height: 22),
+                          ],
+                          if (_supplyFee > 0 || _supplyNotes.isNotEmpty) ...[
+                            _buildCleaningProducts(),
+                            const SizedBox(height: 22),
+                          ],
+                          if (_extraClean.isNotEmpty) ...[
+                            _buildAddons(),
+                            const SizedBox(height: 22),
+                          ],
                           _buildSpecialNotes(),
                         ],
                       ],
@@ -454,22 +502,43 @@ class _HomeCleaningServiceConfigureScreenState
       children: [
         _sectionTitleWithOptional('svc_property_type'.tr),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _propertyCard(
-                type: 'Apartment',
-                icon: Icons.apartment_rounded,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _propertyCard(type: 'Villa', icon: Icons.home_rounded),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = (constraints.maxWidth - 12) / 2;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final type in _propertyTypes)
+                  SizedBox(
+                    width: width,
+                    child: _propertyCard(type: type, icon: _propertyIcon(type)),
+                  ),
+              ],
+            );
+          },
         ),
       ],
     );
+  }
+
+  static IconData _propertyIcon(String type) {
+    final name = type.toLowerCase();
+    if (name.contains('villa') || name.contains('house')) {
+      return Icons.home_rounded;
+    }
+    if (name.contains('office')) return Icons.business_rounded;
+    return Icons.apartment_rounded;
+  }
+
+  static String _propertyLabel(String type) {
+    const keys = {
+      'apartment': 'svc_apartment',
+      'villa': 'svc_villa',
+      'office': 'svc_office',
+    };
+    final key = keys[type.toLowerCase()];
+    return key == null ? type : key.tr;
   }
 
   Widget _propertyCard({required String type, required IconData icon}) {
@@ -511,7 +580,7 @@ class _HomeCleaningServiceConfigureScreenState
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                type == 'Villa' ? 'svc_villa'.tr : 'svc_apartment'.tr,
+                _propertyLabel(type),
                 style: AppFonts.outfit(
                   color: selected
                       ? const Color(0xFFFF5216)
@@ -693,7 +762,7 @@ class _HomeCleaningServiceConfigureScreenState
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: _pestIssues.length,
+          itemCount: _pestOptions.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
             crossAxisSpacing: 10,
@@ -701,7 +770,7 @@ class _HomeCleaningServiceConfigureScreenState
             childAspectRatio: 0.92,
           ),
           itemBuilder: (context, index) {
-            final item = _pestIssues[index];
+            final item = _pestOptions[index];
             final id = item['id'] as String;
             final selected = _selectedPests.contains(id);
             return GestureDetector(
@@ -804,40 +873,10 @@ class _HomeCleaningServiceConfigureScreenState
     );
   }
 
-  int _roomCountFor(String key) {
-    switch (key) {
-      case 'bedrooms':
-        return _bedrooms;
-      case 'kitchens':
-        return _kitchens;
-      case 'bathrooms':
-        return _bathrooms;
-      case 'balconies':
-        return _balconies;
-      default:
-        return 0;
-    }
-  }
+  int _roomCountFor(String key) => _spaceCounts[key] ?? 0;
 
-  void _setRoomCount(String key, int value) {
-    final next = value < 0 ? 0 : value;
-    setState(() {
-      switch (key) {
-        case 'bedrooms':
-          _bedrooms = next;
-          break;
-        case 'kitchens':
-          _kitchens = next;
-          break;
-        case 'bathrooms':
-          _bathrooms = next;
-          break;
-        case 'balconies':
-          _balconies = next;
-          break;
-      }
-    });
-  }
+  void _setRoomCount(String key, int value) =>
+      setState(() => _spaceCounts[key] = value < 0 ? 0 : value);
 
   Widget _roomRateRow(Map<String, Object> room) {
     final key = room['key'] as String;
@@ -939,21 +978,41 @@ class _HomeCleaningServiceConfigureScreenState
       children: [
         _sectionTitle('svc_who_provides_products'.tr),
         const SizedBox(height: 12),
-        _productOptionCard(
-          id: 'self',
-          title: 'svc_self_provides_products'.tr,
-          description: 'svc_self_products_hint'.tr,
-          priceLabel: 'mru'.trParams({'amount': '0'}),
-          priceOrange: false,
-        ),
-        const SizedBox(height: 12),
-        _productOptionCard(
-          id: 'provider',
-          title: 'svc_provider_provides_products'.tr,
-          description: 'svc_provider_products_hint'.tr,
-          priceLabel: 'svc_plus_mru'.trParams({'amount': '120'}),
-          priceOrange: true,
-        ),
+        if (_supplyFee > 0) ...[
+          _productOptionCard(
+            id: 'self',
+            title: 'svc_self_provides_products'.tr,
+            description: 'svc_self_products_hint'.tr,
+            priceLabel: 'mru'.trParams({'amount': '0'}),
+            priceOrange: false,
+          ),
+          const SizedBox(height: 12),
+          _productOptionCard(
+            id: 'provider',
+            title: 'svc_provider_provides_products'.tr,
+            description: 'svc_provider_products_hint'.tr,
+            priceLabel: 'svc_plus_mru'.trParams({'amount': '$_supplyFee'}),
+            priceOrange: true,
+          ),
+        ] else
+          // No products fee: show what the provider says about products.
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF3EB),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFFFD8C2)),
+            ),
+            child: Text(
+              _supplyNotes.join('\n'),
+              style: AppFonts.outfit(
+                color: const Color(0xFF1A1A1A),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1199,30 +1258,10 @@ class _HomeCleaningServiceConfigureScreenState
     );
   }
 
-  int _extraCountFor(String key) {
-    switch (key) {
-      case 'fridge':
-        return _fridgeCleaning;
-      case 'dish':
-        return _dishWashing;
-      default:
-        return 0;
-    }
-  }
+  int _extraCountFor(String key) => _addonCounts[key] ?? 0;
 
-  void _setExtraCount(String key, int value) {
-    final next = value < 0 ? 0 : value;
-    setState(() {
-      switch (key) {
-        case 'fridge':
-          _fridgeCleaning = next;
-          break;
-        case 'dish':
-          _dishWashing = next;
-          break;
-      }
-    });
-  }
+  void _setExtraCount(String key, int value) =>
+      setState(() => _addonCounts[key] = value < 0 ? 0 : value);
 
   Widget _extraCleanRow(Map<String, Object> item) {
     final key = item['key'] as String;

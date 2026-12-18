@@ -55,6 +55,14 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
   late DateTime _slotDate;
   late String _slotLabel;
   int _paymentIndex = 0; // mandatory — Wallet selected by default
+
+  /// The option at each _paymentIndex: Wallet, Online, Cash (BUG-047: cash
+  /// paid to the provider when the service is done).
+  static const _paymentTypes = [
+    paymentTypeWallet,
+    paymentTypeOnline,
+    paymentTypeCash,
+  ];
   bool _noPaymentMethod = false;
   bool _booking = false;
 
@@ -63,8 +71,7 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
   Map<String, dynamic>? _quote;
   String? _quoteError;
 
-  String get _paymentType =>
-      _paymentIndex == 1 ? paymentTypeOnline : paymentTypeWallet;
+  String get _paymentType => _paymentTypes[_paymentIndex];
 
   /// Pieces for per-item services; otherwise the "Estimated 3 kg" → 3 the
   /// customer chose (the server re-prices after weighing at pickup).
@@ -126,6 +133,9 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
       });
     } on ApiException catch (error) {
       if (mounted) setState(() => _quoteError = error.message);
+    } catch (_) {
+      // Any other failure: say so instead of leaving the price on '...'.
+      if (mounted) setState(() => _quoteError = 'ease_err_generic'.tr);
     }
   }
 
@@ -139,9 +149,11 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
     }
     if (_booking) return;
     if (_quote == null) {
-      if (_quoteError != null) {
-        showAppToast(_quoteError!, backgroundColor: const Color(0xFFEF4444));
-      }
+      // Pay tapped before the price arrived: say so instead of doing nothing.
+      showAppToast(
+        _quoteError ?? 'svc_getting_price'.tr,
+        backgroundColor: const Color(0xFFEF4444),
+      );
       return;
     }
     setState(() => _booking = true);
@@ -182,17 +194,21 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
   /// Keeps the choice on a method Admin has switched on (wallet or online).
   void _applyPaymentMethods() {
     final type = PaymentMethods.keepOrFirstOn(
-      _paymentIndex == 1 ? paymentTypeOnline : paymentTypeWallet,
-      const [paymentTypeWallet, paymentTypeOnline],
+      _paymentTypes[_paymentIndex],
+      _paymentTypes,
     );
     _noPaymentMethod = type == null;
-    if (type != null) _paymentIndex = type == paymentTypeOnline ? 1 : 0;
+    if (type != null) _paymentIndex = _paymentTypes.indexOf(type);
   }
 
   @override
   void initState() {
     super.initState();
     _applyPaymentMethods();
+    // The balance may have changed since Home loaded (BUG-096).
+    refreshWalletBalance().then((changed) {
+      if (changed && mounted) setState(() {});
+    });
     PaymentMethods.refresh().then((changed) {
       if (changed && mounted) setState(_applyPaymentMethods);
     });
@@ -222,7 +238,7 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
     final d = _slotDate.add(const Duration(days: 1));
     final dayLabel = 'svc_tomorrow'.tr;
     // Prefer tomorrow label when next day; otherwise date
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final tomorrow = mauritaniaNow().add(const Duration(days: 1));
     final isTomorrow =
         d.year == tomorrow.year &&
         d.month == tomorrow.month &&
@@ -276,6 +292,14 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
                       _buildFromClearRow(),
                       const SizedBox(height: 12),
                       _buildServiceCard(),
+                      // Every garment that will be booked, so nothing old
+                      // goes unnoticed (HS-22).
+                      if (widget.garments.isNotEmpty) ...[
+                        const SizedBox(height: 22),
+                        _sectionTitle('svc_items_in_booking'.tr),
+                        const SizedBox(height: 12),
+                        _buildGarmentLines(),
+                      ],
                       if (_speed != null) ...[
                         const SizedBox(height: 22),
                         _sectionTitle('svc_delivery_speed'.tr),
@@ -309,6 +333,15 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
                           title: 'svc_online_payment'.tr,
                           subtitle: 'svc_card_mobile_money'.tr,
                         ),
+                      if (PaymentMethods.isOn(paymentTypeCash)) ...[
+                        const SizedBox(height: 10),
+                        _buildPaymentOption(
+                          index: 2,
+                          icon: Icons.payments_outlined,
+                          title: 'svc_pay_cash'.tr,
+                          subtitle: 'svc_pay_cash_hint'.tr,
+                        ),
+                      ],
                       if (_noPaymentMethod) const NoPaymentMethodNote(),
                       const SizedBox(height: 20),
                       _buildPaymentDetails(),
@@ -397,6 +430,57 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
         color: const Color(0xFF1A1A1A),
         fontSize: 15.5,
         fontWeight: FontWeight.w800,
+      ),
+    );
+  }
+
+  /// The garments with their quantity, priced from the server's quote lines
+  /// once it has answered.
+  Widget _buildGarmentLines() {
+    final prices = <String, num>{
+      for (final line in (_quote?['lines'] as List? ?? const []))
+        if (line is Map && line['kind'] == 'garment')
+          '${line['name']}'.toLowerCase():
+              (num.tryParse('${line['price'] ?? ''}') ?? 0) *
+              (num.tryParse('${line['quantity'] ?? ''}') ?? 1),
+    };
+    TextStyle style(FontWeight weight) => AppFonts.outfit(
+      color: const Color(0xFF1A1A1A),
+      fontSize: 13.5,
+      fontWeight: weight,
+    );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          for (final garment in widget.garments)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${garment['name']} × ${garment['quantity']}',
+                      style: style(FontWeight.w600),
+                    ),
+                  ),
+                  if (prices['${garment['name']}'.toLowerCase()] != null)
+                    Text(
+                      'mru'.trParams({
+                        'amount':
+                            '${prices['${garment['name']}'.toLowerCase()]!.round()}',
+                      }),
+                      style: style(FontWeight.w700),
+                    ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

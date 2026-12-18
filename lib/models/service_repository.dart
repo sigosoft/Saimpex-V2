@@ -160,6 +160,31 @@ class ServiceRepository {
     return asJsonMap(envelope.data) ?? <String, dynamic>{};
   }
 
+  /// Moves a pending booking to another slot (R2-BUG-014). [start] and [end]
+  /// are "yyyy-MM-dd HH:mm:ss"; the server re-checks the slot.
+  Future<String> rescheduleBooking({
+    required int orderId,
+    required String start,
+    String? end,
+    required String slotLabel,
+    required String language,
+  }) async {
+    final envelope = await _send(
+      () => _client.dio.post(
+        ApiConstants.serviceReschedule,
+        data: {
+          'order_id': orderId,
+          'scheduled_for': start,
+          'slot_end': ?end,
+          'slot_label': slotLabel,
+        },
+        options: Options(contentType: Headers.jsonContentType),
+      ),
+      language,
+    );
+    return envelope.message;
+  }
+
   Future<String> cancelBooking({
     required int orderId,
     required String reason,
@@ -202,6 +227,10 @@ class ServiceRepository {
           });
     return {
       'id': text(row['id']),
+      // For "Get Directions" (the provider list sends them).
+      'latitude': text(row['latitude']),
+      'longitude': text(row['longitude']),
+      'address': text(row['address']),
       'name': text(row['name']).isEmpty ? 'Provider' : text(row['name']),
       'rating': rating > 0 ? rating.toStringAsFixed(1) : 'core_new'.tr,
       'distance': distance,
@@ -236,11 +265,20 @@ class ServiceRepository {
   ) async {
     try {
       final response = await call();
-      return ApiEnvelope.parse(
-        response.data,
-        language,
-        statusCode: response.statusCode,
-      );
+      try {
+        return ApiEnvelope.parse(
+          response.data,
+          language,
+          statusCode: response.statusCode,
+        );
+      } on FormatException catch (error) {
+        // A refusal sent with status false (HS-18): show the server's reason
+        // through the screens' ApiException handling instead of escaping it.
+        throw ApiException(
+          error.message.isEmpty ? 'core_request_failed'.tr : error.message,
+          statusCode: response.statusCode,
+        );
+      }
     } on DioException catch (error) {
       throw ApiException.fromDio(error, language);
     }

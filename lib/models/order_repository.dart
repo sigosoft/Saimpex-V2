@@ -5,6 +5,7 @@ import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/api_message.dart';
 import '../core/network/dio_client.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 
 class OrderRepository {
   OrderRepository(this._client);
@@ -20,6 +21,8 @@ class OrderRepository {
     required String language,
     String couponCode = '',
     bool version2 = false,
+    // The cart the screen shows: checkout must price that one (R2-BUG-001).
+    int? cartId,
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
@@ -33,6 +36,7 @@ class OrderRepository {
           'location': location,
           'coupon_code': couponCode.trim(),
           'use_points': usePoints ? '1' : '0',
+          if (cartId != null) 'cart_id': '$cartId',
         },
         options: Options(contentType: Headers.jsonContentType),
       ),
@@ -75,7 +79,9 @@ class OrderRepository {
       if (scheduledFor != null)
         'scheduled_for': scheduledForValue(scheduledFor),
     };
-    if (!version2 && cartId != null) fields['cart_id'] = '$cartId';
+    // Both checkouts take the cart the customer saw; without it the server
+    // picks the newest cart, which can be another store's (R2-BUG-001).
+    if (cartId != null) fields['cart_id'] = '$cartId';
     final envelope = await _send(
       () => _client.dio.post(
         version2 ? ApiConstants.checkoutV2 : ApiConstants.checkout,
@@ -253,6 +259,26 @@ class OrderRepository {
     return data;
   }
 
+  /// The signed link to the printable invoice of a delivered order
+  /// (GET orderInvoice), the same page the WhatsApp invoice opens.
+  Future<String> invoiceUrl({
+    required int orderId,
+    required String language,
+  }) async {
+    final envelope = await _send(
+      () => _client.dio.get(
+        ApiConstants.orderInvoice,
+        queryParameters: {'order_id': orderId},
+      ),
+      language,
+    );
+    final url = '${asJsonMap(envelope.data)?['invoice_url'] ?? ''}'.trim();
+    if (url.isEmpty || url == 'null') {
+      throw ApiException('orders_invoice_unavailable'.tr);
+    }
+    return url;
+  }
+
   Future<String> cancelOrder({
     required int orderId,
     required String language,
@@ -266,7 +292,9 @@ class OrderRepository {
         data: {
           'order_id': '$orderId',
           if (trimmed.isNotEmpty)
-            'reason': trimmed.length > 255 ? trimmed.substring(0, 255) : trimmed,
+            'reason': trimmed.length > 255
+                ? trimmed.substring(0, 255)
+                : trimmed,
         },
         options: Options(contentType: Headers.jsonContentType),
       ),
@@ -327,7 +355,7 @@ class OrderRepository {
   }
 
   /// The times a pre-order can be scheduled for (GET preorder/window):
-  /// `earliest` and `latest`, as local times.
+  /// `earliest` and `latest`, in Mauritania time.
   Future<({DateTime earliest, DateTime latest})> preorderWindow(
     String language,
   ) async {
@@ -341,7 +369,10 @@ class OrderRepository {
     if (earliest == null || latest == null) {
       throw ApiException('core_delivery_times_failed'.tr);
     }
-    return (earliest: earliest.toLocal(), latest: latest.toLocal());
+    return (
+      earliest: toMauritaniaTime(earliest),
+      latest: toMauritaniaTime(latest),
+    );
   }
 
   /// The customer's open pre-orders of every type, soonest first
@@ -360,15 +391,13 @@ class OrderRepository {
     ];
   }
 
-  /// [time] as ISO 8601 with the device's UTC offset, as checkout's
-  /// `scheduled_for` requires (e.g. 2026-11-02T13:30:00+00:00).
+  /// [time] as ISO 8601 in Mauritania time, as checkout's `scheduled_for`
+  /// requires (e.g. 2026-11-02T13:30:00+00:00). It used to send the phone's
+  /// offset, so "8-10 AM" from a phone set to India became 02:30 GMT.
   static String scheduledForValue(DateTime time) {
-    final local = time.toLocal();
-    final offset = local.timeZoneOffset;
-    String two(int value) => value.abs().toString().padLeft(2, '0');
-    final sign = offset.isNegative ? '-' : '+';
-    final stamp = local.toIso8601String().split('.').first;
-    return '$stamp$sign${two(offset.inHours)}:${two(offset.inMinutes % 60)}';
+    final stamp =
+        toMauritaniaTime(time).toIso8601String().split('.').first.replaceAll('Z', '');
+    return '$stamp+00:00';
   }
 
   /// Whether the customer may use Pay After Delivery (`can_use`), why not
@@ -455,6 +484,22 @@ class OrderRepository {
     final data = asJsonMap(envelope.data) ?? <String, dynamic>{};
     data['message'] = envelope.message;
     return data;
+  }
+
+  /// Road path for the tracking map: `{order_id, route}`, where `route` is
+  /// `{encoded_polyline, distance_meters, duration_seconds}` or null.
+  Future<Map<String, dynamic>> orderRoute({
+    required int orderId,
+    required String language,
+  }) async {
+    final envelope = await _send(
+      () => _client.dio.get(
+        ApiConstants.orderRoute,
+        queryParameters: {'order_id': orderId},
+      ),
+      language,
+    );
+    return asJsonMap(envelope.data) ?? <String, dynamic>{};
   }
 
   Future<List<Map<String, dynamic>>> coupons(String language) async {
@@ -544,6 +589,9 @@ class OrderRepository {
     // Home cleaning with an assigned cleaner: rated apart from the business.
     int cleanerRating = 0,
     String cleanerComment = '',
+    // Per-item ratings: {product_id, product_type (1 food, 2 grocery),
+    // rating}; only rated items.
+    List<Map<String, dynamic>> products = const [],
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
@@ -560,7 +608,7 @@ class OrderRepository {
             'driver_tags': driverTags,
           if (cleanerRating > 0) 'cleaner_rating': '$cleanerRating',
           if (cleanerRating > 0) 'cleaner_comment': cleanerComment,
-          'products': '',
+          'products': products.isEmpty ? '' : products,
         },
         options: Options(contentType: Headers.jsonContentType),
       ),

@@ -67,6 +67,14 @@ class AppBottomNavBar extends StatelessWidget {
 
   void _handleTap(int index) {
     if (index == selectedIndex) {
+      // A screen pushed above the shell (Laundry, Car Wash, ... under Services)
+      // marks its tab as selected: tapping that tab goes back to the tab
+      // itself instead of doing nothing (BUG-092).
+      if (onTap != null && Get.key.currentState?.canPop() == true) {
+        HapticFeedback.lightImpact();
+        onTap!(index);
+        return;
+      }
       // Re-tapping the open tab: a soft tick (Home also reloads).
       HapticFeedback.selectionClick();
       if (index == HomeController.navHome &&

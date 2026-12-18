@@ -139,7 +139,12 @@ class OtpController extends GetxController {
         language: args.language,
         name: args.name,
       );
-      await _session.saveSession(token: result.token, user: result.user);
+      // Keep the country code the customer logged in with when the server's
+      // user has none: the profile and the prescription form start from it.
+      final user = result.user.copyWith(
+        countryCode: result.user.countryCode ?? args.countryCode,
+      );
+      await _session.saveSession(token: result.token, user: user);
       showAppToast(result.message, backgroundColor: AppColors.primaryOrange);
       Get.to(() => const SelectLocationScreen(isInitialSetup: true));
     } on ApiException catch (error) {

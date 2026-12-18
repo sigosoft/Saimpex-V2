@@ -12,23 +12,36 @@ import '../../widgets/replace_cart_item_dialog.dart';
 import '../../utils/api_language.dart';
 import '../../utils/toast_helper.dart';
 import '../../widgets/filter_chip_style.dart';
-import '../messages_screen.dart';
+import '../chat_screen.dart';
 import '../cart_screen.dart';
 import '../../widgets/app_back_button.dart';
 import '../widgets/auto_slide_network_images.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/item_notes.dart';
 
 class GroceryDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> store;
 
-  const GroceryDetailsScreen({super.key, required this.store});
+  /// Text to search for when the screen opens: a product picked from the app
+  /// search, so the store shows only that product (clearing it shows all).
+  final String? initialSearch;
+
+  const GroceryDetailsScreen({
+    super.key,
+    required this.store,
+    this.initialSearch,
+  });
 
   @override
   State<GroceryDetailsScreen> createState() => _GroceryDetailsScreenState();
 }
 
 class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
+  // True while the size/quantity sheet is open over the product sheet: the
+  // product sheet hides its own close button so only one X is on screen.
+  final ValueNotifier<bool> _sizeSheetOpen = ValueNotifier<bool>(false);
+
   int activeSubcategoryIndex = 0;
   List<Map<String, dynamic>> _subcategories = [];
   int? _activeSubCategoryId;
@@ -71,6 +84,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_handleScroll);
+    searchController.text = widget.initialSearch?.trim() ?? '';
     _loadInitialData();
   }
 
@@ -455,6 +469,11 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                 controller: searchController,
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _loadGroceryItems(),
+                // Clearing the box (e.g. the product opened from the app
+                // search) shows the whole store again.
+                onChanged: (value) {
+                  if (value.trim().isEmpty) _loadGroceryItems();
+                },
                 decoration: InputDecoration(
                   hintText: 'st_find_in_store'.tr,
                   hintStyle: AppFonts.outfit(
@@ -876,8 +895,10 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                       Expanded(
                                         child: GestureDetector(
                                           onTap: () {
+                                            // The conversation with this store, not the
+                                            // general Messages list (R2-BUG-016).
                                             Get.to(
-                                              () => MessagesScreen(
+                                              () => ChatScreen(
                                                 restaurant: currentStore,
                                               ),
                                             );
@@ -1263,6 +1284,8 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                         child: GridView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
+                          // No status-bar inset above an embedded grid.
+                          padding: EdgeInsets.zero,
                           itemCount: menuItems.length,
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
@@ -1945,11 +1968,15 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(32),
                           ),
-                          child: SizedBox(
+                          child: Container(
                             height: 240,
                             width: double.infinity,
+                            color: Colors.white,
+                            padding: const EdgeInsets.only(top: 12),
+                            // Whole product photo, not cropped to the band.
                             child: AutoSlideNetworkImages(
                               images: foodGalleryImages(food),
+                              fit: BoxFit.contain,
                             ),
                           ),
                         ),
@@ -2185,41 +2212,48 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                   ),
                 ),
 
-                Positioned(
-                  top: -56,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(
-                              0xFFFF5216,
-                            ).withValues(alpha: 0.35),
-                            width: 1.2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
+                ValueListenableBuilder<bool>(
+                  valueListenable: _sizeSheetOpen,
+                  builder: (context, sizeSheetOpen, _) => sizeSheetOpen
+                      ? const SizedBox.shrink()
+                      : Positioned(
+                          top: -56,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: GestureDetector(
+                              onTap: () => Navigator.pop(context),
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(
+                                      0xFFFF5216,
+                                    ).withValues(alpha: 0.35),
+                                    width: 1.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.close_rounded,
+                                  color: Color(0xFFFF5216),
+                                  size: 22,
+                                ),
+                              ),
                             ),
-                          ],
+                          ),
                         ),
-                        child: const Icon(
-                          Icons.close_rounded,
-                          color: Color(0xFFFF5216),
-                          size: 22,
-                        ),
-                      ),
-                    ),
-                  ),
                 ),
               ],
             );
@@ -2272,6 +2306,8 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
 
     int selectedQuantityIndex = 0;
     int quantity = 1;
+    // True while the add request runs: spinner on the button, no second tap.
+    bool adding = false;
     final TextEditingController notesController = TextEditingController();
     final quantityController = TextEditingController();
 
@@ -2289,6 +2325,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
 
     final title = (food['title'] ?? '').toString();
 
+    if (fromBottomSheet) _sizeSheetOpen.value = true;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -2297,6 +2334,16 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
+            Future<void> runAdd(Future<void> Function() task) async {
+              if (adding) return;
+              setModalState(() => adding = true);
+              try {
+                await task();
+              } finally {
+                if (context.mounted) setModalState(() => adding = false);
+              }
+            }
+
             // Picking a size can lower the limit: keep the quantity within it
             // and the quantity field and the stepper on the same number.
             void selectVariant(int value) {
@@ -2664,7 +2711,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                               const SizedBox(width: 14),
                               Expanded(
                                 child: GestureDetector(
-                                  onTap: () async {
+                                  onTap: () => runAdd(() async {
                                     final variant =
                                         variants[selectedQuantityIndex];
                                     if (variant['inStock'] != true) {
@@ -2696,6 +2743,8 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                       ToastHelper.showError(error.message);
                                       return;
                                     }
+                                    // The note goes to the vendor with the order (ItemNotes).
+                                    ItemNotes.add(title, notesController.text);
                                     // Shows the added amount at once; the server total replaces it below.
                                     if (Get.isRegistered<HomeController>()) {
                                       Get.find<HomeController>()
@@ -2752,7 +2801,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                         duration: const Duration(seconds: 2),
                                       ),
                                     );
-                                  },
+                                  }),
                                   child: Container(
                                     height: 44,
                                     decoration: BoxDecoration(
@@ -2775,26 +2824,37 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                         ),
                                       ],
                                     ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        const Icon(
-                                          Icons.shopping_cart_outlined,
-                                          color: Colors.white,
-                                          size: 16,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          'st_add_caps'.tr,
-                                          style: AppFonts.outfit(
-                                            color: Colors.white,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
+                                    child: adding
+                                        ? const Center(
+                                            child: SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2.5,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          )
+                                        : Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              const Icon(
+                                                Icons.shopping_cart_outlined,
+                                                color: Colors.white,
+                                                size: 16,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                'st_add_caps'.tr,
+                                                style: AppFonts.outfit(
+                                                  color: Colors.white,
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ),
-                                      ],
-                                    ),
                                   ),
                                 ),
                               ),
@@ -2846,7 +2906,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() => _sizeSheetOpen.value = false);
   }
 }
 

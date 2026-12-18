@@ -560,7 +560,8 @@ class _GroceryScreenState extends State<GroceryScreen> {
         ],
       ),
       child: SizedBox(
-        height: 86,
+        // Tall enough for a two-line label ("Fruits & Vegetables").
+        height: 100,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
@@ -657,9 +658,12 @@ class _GroceryScreenState extends State<GroceryScreen> {
                                 ? 'st_all'.tr
                                 : (sub['label'] ?? '').toString(),
                             textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.visible,
+                            // Two lines so a name like "Fruits & Vegetables" is
+                            // shown in full instead of being cut at "Fruits &".
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: AppFonts.outfit(
+                              height: 1.15,
                               color: isSelected
                                   ? const Color(0xFFFF5216)
                                   : const Color(0xFF3A312C),
@@ -882,7 +886,7 @@ class _GroceryScreenState extends State<GroceryScreen> {
                             return GestureDetector(
                               onTap: () => homeController.toggleLike(
                                 (store['id'] ?? '').toString(),
-                                store,
+                                {...store, 'vertical': 'grocery'},
                               ),
                               child: Container(
                                 padding: const EdgeInsets.all(5),
@@ -1166,11 +1170,15 @@ class _GroceryScreenState extends State<GroceryScreen> {
                               size: 9,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              dateText,
-                              style: AppFonts.outfit(
-                                color: const Color(0xFF7A6A60),
-                                fontSize: 9,
+                            Flexible(
+                              child: Text(
+                                dateText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppFonts.outfit(
+                                  color: const Color(0xFF7A6A60),
+                                  fontSize: 9,
+                                ),
                               ),
                             ),
                           ],
@@ -1438,7 +1446,7 @@ class _GroceryScreenState extends State<GroceryScreen> {
                             return GestureDetector(
                               onTap: () => homeController.toggleLike(
                                 (store['id'] ?? '').toString(),
-                                store,
+                                {...store, 'vertical': 'grocery'},
                               ),
                               child: Container(
                                 padding: const EdgeInsets.all(5),

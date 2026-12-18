@@ -266,12 +266,17 @@ class FoodRepository {
             item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       ),
       'isCancelled': isOrderCancelled(item['status'], statusText),
+      'canCancel': isOrderCancellable(item['status']),
       'isDelivered': isOrderDelivered(item['status'], statusText),
+      // From the order list (backend: CustomerOrderFlags): what Reorder needs.
+      'vendorId': _asInt(item['vendor_id']),
+      'orderType': _asInt(item['order_type']),
+      'canReorder': _asInt(item['can_reorder']) == 1,
       'isSelfPickup':
           item['is_self_pickup'] == 1 || item['is_self_pickup'] == true,
       'orderId': orderId,
       'numericOrderId': _asInt(item['order_id'] ?? item['id']),
-      'totalText': totalValue <= 0 ? '' : mruAmount(totalValue.round()),
+      'totalText': totalValue <= 0 ? '' : mruMoney(totalValue),
       'itemsCount': item['items_count'] != null
           ? _asInt(item['items_count'])
           : (items is List ? items.length : 0),
@@ -675,6 +680,7 @@ class FoodRepository {
       'rating_count': _asInt(raw['rating_count']),
       'time': time,
       'dist': dist,
+      'deliveryFee': deliveryFeeLabel(raw),
       'discount': discount,
       'points': points,
       'isClosed': isClosed,

@@ -7,12 +7,13 @@ import '../../core/network/api_constants.dart';
 import '../../core/network/api_exception.dart';
 import '../../models/order_tracking.dart';
 import '../../utils/api_language.dart';
-import '../../utils/toast_helper.dart';
 import '../../widgets/cancel_reason_note.dart';
 import '../../widgets/cancel_order_bottom_sheet.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../widgets/call_driver_button.dart';
+
 /// A water order's status, store or delivery address, driver, items and
 /// payment, from customer/orderDetails.
 class WaterOrderDetailsScreen extends StatefulWidget {
@@ -626,23 +627,11 @@ class _WaterOrderDetailsScreenState extends State<WaterOrderDetailsScreen> {
                 ),
 
                 // Phone Call Icon Button
-                GestureDetector(
-                  // The scope calls for a masked number, which needs a
-                  // calling provider the backend doesn't have yet.
-                  onTap: () => showAppToast('pw_call_driver_soon'.tr),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFF5216),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.phone_rounded,
-                      color: Colors.white,
-                      size: 18,
-                    ),
-                  ),
+                CallDriverButton(
+                  order: detail,
+                  fallbackOrderId: widget.apiOrderId,
+                  size: 36,
+                  icon: Icons.phone_rounded,
                 ),
               ],
             ),

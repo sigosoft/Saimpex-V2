@@ -14,6 +14,7 @@ import 'home_cleaning_choose_slot_sheet.dart';
 import 'service_booking_submit.dart';
 
 import '../../utils/app_fonts.dart';
+import 'package:saimpex_v2/utils/mauritania_time.dart';
 /// Orders gas from the supplier and product picked on [GasProviderScreen]
 /// (ServiceBookingDraft). Gas is booked through customer/service/book with
 /// vertical gas: `quantity` is the number of cylinders, and the customer must
@@ -59,6 +60,10 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
   void initState() {
     super.initState();
     _applyPaymentMethods();
+    // The balance may have changed since Home loaded (BUG-096).
+    refreshWalletBalance().then((changed) {
+      if (changed && mounted) setState(() {});
+    });
     PaymentMethods.refresh().then((changed) {
       if (changed && mounted) setState(_applyPaymentMethods);
     });
@@ -79,7 +84,7 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
     });
     try {
       final quote = await quoteServiceBooking(
-        slotDate: _slotDate ?? DateTime.now(),
+        slotDate: _slotDate ?? mauritaniaToday(),
         slotLabel: _slotLabel ?? '',
         paymentType: _paymentType,
         quantity: _quantity,
@@ -92,6 +97,9 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
       });
     } on ApiException catch (error) {
       if (mounted) setState(() => _quoteError = error.message);
+    } catch (_) {
+      // Any other failure: say so instead of leaving the price on '...'.
+      if (mounted) setState(() => _quoteError = 'ease_err_generic'.tr);
     }
   }
 
@@ -123,7 +131,7 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
     if (_noPaymentMethod) return 'payment_no_method'.tr;
     if (!_returnsEmpty) return 'gas_confirm_needed'.tr;
     if (_slotDate == null || _slotLabel == null) return 'gas_pick_time'.tr;
-    if (_quote == null) return _quoteError;
+    if (_quote == null) return _quoteError ?? 'svc_getting_price'.tr;
     return null;
   }
 
