@@ -5,6 +5,7 @@ import '../../models/order_tracking.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../widgets/call_driver_button.dart';
+
 /// The info panel under the tracking map: status, order tag, the four-step
 /// progress and the driver card, all from customer/trackOrder.
 class TrackingSummary extends StatelessWidget {
@@ -111,7 +112,7 @@ class TrackingSummary extends StatelessWidget {
         // placed while Admin had the PIN off have none: no card at all.
         if (data.showsDeliveryPin && !data.isFinished) ...[
           const SizedBox(height: 16),
-          _pinCard(data.deliveryPin),
+          pinCard(data.deliveryPin),
         ],
         const SizedBox(height: 20),
         // A self-pickup order has no driver: show where to collect it.
@@ -127,7 +128,7 @@ class TrackingSummary extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          _driverCard(context, data),
+          driverCard(context, data),
         ],
       ],
     );
@@ -342,7 +343,8 @@ class TrackingSummary extends StatelessWidget {
     );
   }
 
-  Widget _pinCard(String pin) {
+  /// Also used by the order details screen.
+  static Widget pinCard(String pin) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -396,7 +398,8 @@ class TrackingSummary extends StatelessWidget {
     );
   }
 
-  Widget _driverCard(BuildContext context, OrderTracking data) {
+  /// Also used by the order details screen.
+  static Widget driverCard(BuildContext context, OrderTracking data) {
     final placeholder = Container(
       width: 64,
       height: 64,
