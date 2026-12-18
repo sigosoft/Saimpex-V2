@@ -122,8 +122,10 @@ class CartRepository {
     int quantity = 1,
     List<int> optionIds = const [],
     List<int> extraIds = const [],
+    String? itemNote,
   }) async {
     final count = quantity < 1 ? 1 : quantity;
+    final note = itemNote?.trim() ?? '';
     final envelope = await _send(
       () => _client.dio.post(
         ApiConstants.catalogCartAdd,
@@ -135,6 +137,9 @@ class CartRepository {
             'option_ids[]': optionIds.map((id) => '$id').toList(),
           if (extraIds.isNotEmpty)
             'extra_ids[]': extraIds.map((id) => '$id').toList(),
+          // The customer's note for this dish (backend #192, max 500).
+          if (note.isNotEmpty)
+            'item_note': note.length > 500 ? note.substring(0, 500) : note,
         }),
       ),
       language,

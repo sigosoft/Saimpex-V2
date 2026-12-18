@@ -778,6 +778,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
     int? variantId,
     List<int> optionIds = const [],
     List<int> extraIds = const [],
+    String? itemNote,
   }) async {
     final canAdd = await _confirmReplaceCartIfNeeded(context);
     if (!canAdd || !context.mounted) return;
@@ -794,6 +795,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
         optionIds: optionIds,
         extraIds: extraIds,
         quantity: quantity,
+        itemNote: itemNote,
         language: apiLanguageCode(),
       );
       // The server's "Item added to cart." is not shown: the one toast below
@@ -2080,6 +2082,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
             required portion,
             required price,
             required quantity,
+            itemNote,
           }) => _addFoodToCart(
             sheetContext,
             food,
@@ -2090,6 +2093,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
             portion: portion,
             price: price,
             quantity: quantity,
+            itemNote: itemNote,
           ),
     );
   }
