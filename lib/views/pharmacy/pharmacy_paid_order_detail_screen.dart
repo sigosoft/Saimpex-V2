@@ -3,8 +3,10 @@ import 'package:get/get.dart';
 import '../../widgets/cancel_reason_note.dart';
 import '../../widgets/app_back_button.dart';
 
+import '../../core/network/api_constants.dart';
 import '../../models/order_tracking.dart';
 import '../../utils/api_language.dart';
+import '../../utils/order_store.dart';
 import '../../widgets/cancel_order_bottom_sheet.dart';
 import 'pharmacy_track_order_screen.dart';
 import 'widgets/pharmacy_background.dart';
@@ -22,6 +24,10 @@ class PharmacyPaidOrderDetailScreen extends StatelessWidget {
   final String? pharmacyName;
   final String? prescriptionImageUrl;
 
+  /// The pharmacy's id, from the order list: the store card opens the
+  /// pharmacy when it is known.
+  final int? vendorId;
+
   const PharmacyPaidOrderDetailScreen({
     super.key,
     required this.orderId,
@@ -29,6 +35,7 @@ class PharmacyPaidOrderDetailScreen extends StatelessWidget {
     this.isDelivery = true,
     this.pharmacyName,
     this.prescriptionImageUrl,
+    this.vendorId,
   });
 
   @override
@@ -44,6 +51,7 @@ class PharmacyPaidOrderDetailScreen extends StatelessWidget {
           isDelivery: order == null ? isDelivery : !order.isSelfPickup,
           pharmacyName: pharmacyName,
           prescriptionImageUrl: prescriptionImageUrl,
+          vendorId: vendorId,
           detail: detail,
           order: order,
         );
@@ -75,6 +83,7 @@ class _PharmacyPaidOrderDetailBody extends StatelessWidget {
   final bool isDelivery;
   final String? pharmacyName;
   final String? prescriptionImageUrl;
+  final int? vendorId;
   final Map<String, dynamic>? detail;
 
   /// [detail] parsed; null until the order loads.
@@ -86,6 +95,7 @@ class _PharmacyPaidOrderDetailBody extends StatelessWidget {
     this.isDelivery = true,
     this.pharmacyName,
     this.prescriptionImageUrl,
+    this.vendorId,
     this.detail,
     this.order,
   });
@@ -715,7 +725,13 @@ class _PharmacyPaidOrderDetailBody extends StatelessWidget {
         ? 'pw_pharmacy'.tr
         : pharmacyName!;
     final address = order?.vendorAddress ?? '';
-    return Container(
+    // The arrow shows only when the card can open the pharmacy (the id comes
+    // from the order list). Pharmacy orders are order type 3.
+    final canOpen = canOpenOrderStore(vendorId: vendorId, orderType: 3);
+    final vendorImage = detail?['vendor'] is Map
+        ? '${(detail!['vendor'] as Map)['image'] ?? ''}'
+        : '';
+    final card = Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -772,13 +788,25 @@ class _PharmacyPaidOrderDetailBody extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: Color(0xFFFF5216),
-            size: 22,
-          ),
+          if (canOpen)
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: Color(0xFFFF5216),
+              size: 22,
+            ),
         ],
       ),
+    );
+    if (!canOpen) return card;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => openOrderStore(
+        vendorId: vendorId!,
+        orderType: 3,
+        name: name,
+        image: ApiConstants.mediaUrl(vendorImage) ?? '',
+      ),
+      child: card,
     );
   }
 

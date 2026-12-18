@@ -490,6 +490,7 @@ class PharmacyActiveOrderCard extends StatelessWidget {
           isDelivery: statusText != 'SELF PICKUP',
           pharmacyName: pharmacyName,
           prescriptionImageUrl: prescriptionUrl,
+          vendorId: vendorId,
         ),
       );
     } else {
@@ -498,6 +499,8 @@ class PharmacyActiveOrderCard extends StatelessWidget {
           orderId: orderId,
           apiOrderId: apiOrderId,
           isDelivery: statusText != 'SELF PICKUP',
+          vendorId: vendorId,
+          orderType: 3,
         ),
       );
     }

@@ -13,6 +13,7 @@ import 'pharmacy/pharmacy_item_order_detail_screen.dart';
 import 'widgets/scheduled_for_banner.dart';
 
 import '../utils/app_fonts.dart';
+
 /// The customer's open pre-orders (GET customer/preorders), soonest first.
 class MySchedulesScreen extends StatefulWidget {
   const MySchedulesScreen({super.key});
@@ -149,6 +150,11 @@ class _MySchedulesScreenState extends State<MySchedulesScreen> {
           apiOrderId: orderId,
           isDelivery: '${item['is_self_pickup']}' != '1',
           storeName: '${_vendor(item)['name'] ?? ''}',
+          // The store card opens the store when the list gives its id.
+          vendorId: int.tryParse(
+            '${_vendor(item)['id'] ?? item['vendor_id'] ?? ''}',
+          ),
+          orderType: _orderType(item),
         ),
       );
       _load();
