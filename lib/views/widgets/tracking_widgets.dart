@@ -138,7 +138,13 @@ class TrackingSummary extends StatelessWidget {
 
   Widget _progress(OrderTracking data) {
     final pickup = _pickup(data);
-    final stage = pickup ? data.pickupStage : data.stage;
+    // A delivery order has a "Driver arrived" step before "Delivered"; pickup
+    // and courier orders keep their four steps.
+    final arrivedStep = !pickup && !data.isCourier;
+    final steps = arrivedStep ? 5 : 4;
+    final stage = pickup
+        ? data.pickupStage
+        : (arrivedStep ? data.deliveryStage : data.stage);
     Widget line(bool done) => Expanded(
       child: Container(
         height: 2,
@@ -150,54 +156,86 @@ class TrackingSummary extends StatelessWidget {
       children: [
         Positioned(
           top: 18,
-          left: 30,
-          right: 30,
+          left: 0,
+          right: 0,
+          // Equal columns: the line runs from the centre of the first node to
+          // the centre of the last.
           child: Row(
-            children: [line(stage >= 1), line(stage >= 2), line(stage >= 3)],
+            children: [
+              const Spacer(),
+              Expanded(
+                flex: (steps - 1) * 2,
+                child: Row(
+                  children: [for (var i = 1; i < steps; i++) line(stage >= i)],
+                ),
+              ),
+              const Spacer(),
+            ],
           ),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _node(
-              stage >= 0,
-              Icons.check,
-              'core_tracking_placed'.tr,
-              data.placedAt,
+            Expanded(
+              child: _node(
+                stage >= 0,
+                Icons.check,
+                'core_tracking_placed'.tr,
+                data.placedAt,
+              ),
             ),
-            _node(
-              stage >= 1,
-              Icons.shopping_bag_outlined,
-              preparingLabel.tr,
-              data.timeOf(3).isNotEmpty ? data.timeOf(3) : data.timeOf(2),
+            Expanded(
+              child: _node(
+                stage >= 1,
+                Icons.shopping_bag_outlined,
+                preparingLabel.tr,
+                data.timeOf(3).isNotEmpty ? data.timeOf(3) : data.timeOf(2),
+              ),
             ),
             if (pickup) ...[
-              _node(
-                stage >= 2,
-                Icons.storefront_outlined,
-                'core_tracking_ready_pickup'.tr,
-                data.timeOf(4),
+              Expanded(
+                child: _node(
+                  stage >= 2,
+                  Icons.storefront_outlined,
+                  'core_tracking_ready_pickup'.tr,
+                  data.timeOf(4),
+                ),
               ),
-              _node(
-                stage >= 3,
-                Icons.check,
-                'core_tracking_picked_up'.tr,
-                data.timeOf(9).isNotEmpty ? data.timeOf(9) : data.timeOf(7),
+              Expanded(
+                child: _node(
+                  stage >= 3,
+                  Icons.check,
+                  'core_tracking_picked_up'.tr,
+                  data.timeOf(9).isNotEmpty ? data.timeOf(9) : data.timeOf(7),
+                ),
               ),
             ] else ...[
-              _node(
-                stage >= 2,
-                Icons.delivery_dining_rounded,
-                'core_tracking_on_the_way'.tr,
-                // When the driver started the delivery (8); picked up (7) until then.
-                data.timeOf(8).isNotEmpty ? data.timeOf(8) : data.timeOf(7),
+              Expanded(
+                child: _node(
+                  stage >= 2,
+                  Icons.delivery_dining_rounded,
+                  'core_tracking_on_the_way'.tr,
+                  // When the driver started the delivery (8); picked up (7) until then.
+                  data.timeOf(8).isNotEmpty ? data.timeOf(8) : data.timeOf(7),
+                ),
               ),
-              _node(
-                stage >= 3,
-                Icons.check,
-                'core_tracking_delivered'.tr,
-                data.timeOf(9),
+              if (arrivedStep)
+                Expanded(
+                  child: _node(
+                    stage >= 3,
+                    Icons.location_on_outlined,
+                    'core_tracking_arrived'.tr,
+                    data.driverArrivedTime,
+                  ),
+                ),
+              Expanded(
+                child: _node(
+                  stage >= steps - 1,
+                  Icons.check,
+                  'core_tracking_delivered'.tr,
+                  data.timeOf(9),
+                ),
               ),
             ],
           ],
@@ -291,8 +329,8 @@ class TrackingSummary extends StatelessWidget {
   }
 
   Widget _node(bool active, IconData icon, String title, String time) {
-    return SizedBox(
-      width: 70,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 1),
       child: Column(
         children: [
           Container(

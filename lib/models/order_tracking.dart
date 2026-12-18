@@ -64,6 +64,21 @@ class OrderTracking {
     return 0;
   }
 
+  /// When the driver reached the customer's door (`status_times.driver_at_customer`,
+  /// ISO 8601), in the phone's time zone; empty until the server has it.
+  String get driverArrivedTime =>
+      readableIsoTime(_map('status_times')['driver_at_customer']);
+
+  /// Delivery orders have five steps: 0 placed, 1 preparing, 2 on the way,
+  /// 3 driver arrived, 4 delivered. A cancelled order has none (0).
+  int get deliveryStage {
+    if (status >= 10) return 0;
+    if (status == 9) return 4;
+    if (status >= 7) return driverArrivedTime.isNotEmpty ? 3 : 2;
+    if (status >= 2) return 1;
+    return 0;
+  }
+
   /// Self-pickup steps: 0 placed, 1 preparing, 2 ready for pickup, 3 picked up.
   int get pickupStage {
     if (status >= 7) return 3;
@@ -284,7 +299,9 @@ mixin OrderTrackingMixin<T extends StatefulWidget> on State<T> {
   /// including a server without `customer/orderRoute` yet, keeps the line.
   Future<void> _loadRoadRoute(int orderId) async {
     final last = _roadRouteAt;
-    if (_loadingRoadRoute || (last != null && DateTime.now().difference(last) < const Duration(seconds: 60))) {
+    if (_loadingRoadRoute ||
+        (last != null &&
+            DateTime.now().difference(last) < const Duration(seconds: 60))) {
       return;
     }
     _loadingRoadRoute = true;
