@@ -18,6 +18,8 @@ import 'store_map_screen.dart';
 import 'under_30_min_screen.dart';
 
 import '../utils/app_fonts.dart';
+import '../utils/delivery_time_sort.dart';
+import '../utils/store_labels.dart';
 
 class CategoryScreen extends StatefulWidget {
   final String categoryName;
@@ -46,6 +48,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
   List<Map<String, dynamic>> subcategories = const [];
 
   bool _restaurantsLoading = false;
+
+  /// A keyword or quick filter is active: the list shows only the results
+  /// (the "Under 30 minutes" section would otherwise stay as it was, which
+  /// looked like the search did nothing).
+  bool _isSearching = false;
   List<Map<String, dynamic>> items = const [];
   List<Map<String, dynamic>> under30Restaurants = const [];
   List<Map<String, dynamic>> mapStores = const [];
@@ -54,6 +61,25 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
   /// Quick filters for the restaurant search (veg, offers, rating), keyed by API param.
   final Map<String, String> _searchFilters = {};
+
+  /// 'delivery_time' from the filter sheet; '' keeps the server's order.
+  String _sortBy = '';
+
+  /// The list as the customer asked for it: the rating chip is a minimum
+  /// (the server still returned a 0-rated restaurant for 4.0+), and Sort by
+  /// Delivery Time orders it fastest first. Both are applied here.
+  List<Map<String, dynamic>> _shape(List<Map<String, dynamic>> list) {
+    var out = list;
+    final minRating = double.tryParse(_searchFilters['rating'] ?? '');
+    if (minRating != null && minRating > 0) {
+      out = [
+        for (final row in out)
+          if ((double.tryParse('${row['rating']}') ?? 0) >= minRating) row,
+      ];
+    }
+    if (_sortBy == 'delivery_time') out = sortByDeliveryTime(out);
+    return out;
+  }
 
   int _asInt(dynamic value, {int fallback = 0}) {
     if (value is int) return value;
@@ -89,6 +115,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
     // A keyword or quick filter goes through the search API; otherwise the home feed loads
     final searching = keyword.trim().isNotEmpty || filters.isNotEmpty;
+    if (mounted) setState(() => _isSearching = searching);
     if (searching) {
       try {
         final found = await Get.find<FoodRepository>().searchRestaurants(
@@ -102,7 +129,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
         if (!mounted) return;
         setState(() {
           _restaurantsLoading = false;
-          items = found.restaurants;
+          items = _shape(found.restaurants);
         });
       } on ApiException catch (error) {
         if (!mounted) return;
@@ -123,9 +150,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
       if (!mounted) return;
       setState(() {
         _restaurantsLoading = false;
-        items = result.restaurants.isNotEmpty
-            ? result.restaurants
-            : result.trending;
+        items = _shape(
+          result.restaurants.isNotEmpty ? result.restaurants : result.trending,
+        );
         under30Restaurants = result.under30Minutes;
         mapStores = result.mapStores;
         if (result.trendingTitle.isNotEmpty) {
@@ -643,11 +670,29 @@ class _CategoryScreenState extends State<CategoryScreen> {
                         ),
                       )
                     else ...[
-                      if (!widget.showUnder30Minutes) ...[
+                      if (!widget.showUnder30Minutes || _isSearching) ...[
                         const SizedBox(height: 12),
                         _buildTrendingSectionHeader(showSeeAll: false),
                         const SizedBox(height: 12),
-                        if (items.isEmpty)
+                        if (items.isEmpty && _isSearching)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 28,
+                            ),
+                            child: Center(
+                              child: Text(
+                                'core_category_no_results'.tr,
+                                textAlign: TextAlign.center,
+                                style: AppFonts.outfit(
+                                  color: const Color(0xFFA59A94),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          )
+                        else if (items.isEmpty)
                           _buildNoDataPlaceholder(
                             trendingTitle.isNotEmpty
                                 ? trendingTitle
@@ -973,6 +1018,26 @@ class _CategoryScreenState extends State<CategoryScreen> {
                               fontSize: 11,
                             ),
                           ),
+                          // Delivery charge on the list (client, 7 Dec).
+                          if ('${item['deliveryFee'] ?? ''}'.isNotEmpty) ...[
+                            const SizedBox(width: 16),
+                            const Icon(
+                              Icons.delivery_dining_outlined,
+                              color: Color(0xFFFF5216),
+                              size: 15,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                '${item['deliveryFee']}',
+                                overflow: TextOverflow.ellipsis,
+                                style: AppFonts.outfit(
+                                  color: const Color(0xFF7A6A60),
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ],
@@ -1303,7 +1368,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'core_category_opens_at'.trParams({'time': opensAt}),
+                      'core_category_opens_at'.trParams({
+                        'time': openingTimeLabel(opensAt),
+                      }),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,
@@ -1402,8 +1469,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
     );
   }
 
-  void _showFilterBottomSheet(BuildContext context) {
-    showModalBottomSheet(
+  Future<void> _showFilterBottomSheet(BuildContext context) async {
+    final result = await showModalBottomSheet<Map<String, String>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1411,6 +1478,20 @@ class _CategoryScreenState extends State<CategoryScreen> {
         return const _FilterBottomSheetContent();
       },
     );
+    // Apply used to just close the sheet: nothing chosen in it was used.
+    if (result == null || !mounted) return;
+    setState(() {
+      _sortBy = result['sort'] ?? '';
+      for (final key in ['offers', 'rating']) {
+        final value = result[key] ?? '';
+        if (value.isEmpty) {
+          _searchFilters.remove(key);
+        } else {
+          _searchFilters[key] = value;
+        }
+      }
+    });
+    _reloadRestaurants();
   }
 }
 
@@ -1750,7 +1831,35 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
                           flex: 2,
                           child: GestureDetector(
                             onTap: () {
-                              Navigator.pop(context);
+                              // Highest minimum rating ticked wins.
+                              String rating = '';
+                              if (selectedFoodTags.contains(
+                                'core_category_tag_rating_45',
+                              )) {
+                                rating = '4.5';
+                              } else if (selectedFoodTags.contains(
+                                'core_category_tag_rating_40',
+                              )) {
+                                rating = '4';
+                              } else if (selectedFoodTags.contains(
+                                'core_category_tag_rating_35',
+                              )) {
+                                rating = '3.5';
+                              }
+                              Navigator.pop(context, {
+                                'sort':
+                                    selectedSortBy ==
+                                        'core_category_sort_delivery_time'
+                                    ? 'delivery_time'
+                                    : '',
+                                'offers':
+                                    selectedFoodTags.contains(
+                                      'core_category_offers',
+                                    )
+                                    ? '1'
+                                    : '',
+                                'rating': rating,
+                              });
                             },
                             child: Container(
                               height: 48,

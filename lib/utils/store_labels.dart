@@ -69,14 +69,28 @@ String readableDateTime(Object? raw) {
       '${two(hour)}:${two(time.minute)} ${time.hour < 12 ? 'AM' : 'PM'}';
 }
 
-/// An ISO 8601 time with an offset ("2026-11-03T10:00:00+00:00") in the
-/// phone's time zone, shown like [readableDateTime]; '' when it isn't a time.
-String readableIsoTime(Object? raw, {bool utc = false}) {
+/// An ISO 8601 time with an offset ("2026-11-03T10:00:00+00:00") shown like
+/// [readableDateTime]; '' when it isn't a time. In Mauritania time (UTC),
+/// whatever the phone's time zone is, like the order and booking details (the
+/// grocery detail and tracking used the phone's zone while the restaurant
+/// detail showed the server's clock). [utc]: false gives the phone's zone.
+String readableIsoTime(Object? raw, {bool utc = true}) {
   final time = DateTime.tryParse('${raw ?? ''}'.trim());
   if (time == null) return '';
-  // [utc]: Mauritania time (UTC), whatever the phone's time zone is.
   final shown = utc ? time.toUtc() : time.toLocal();
   return readableDateTime(shown.toIso8601String());
+}
+
+/// The "opens at" text of a closed store. The API sends a clock time
+/// ("10 AM") or, for a store closed until another day, an ISO time such as
+/// "2026-12-03T00:00:00+00:00": that one is shown as "03 Dec 2026, 12:00 AM" in
+/// Mauritania time (UTC) instead of the raw text. Anything else is unchanged.
+String openingTimeLabel(String raw) {
+  final text = raw.trim();
+  if (!RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(text)) return text;
+  final time = DateTime.tryParse(text);
+  if (time == null) return text;
+  return readableDateTime(time.toUtc().toIso8601String());
 }
 
 // Left-to-right isolate around a time range (U+2066 … U+2069).
@@ -96,7 +110,8 @@ String readableWindow(Object? window) {
   if (end == null) return '$_lri$from$_pdi';
   final localStart = start.toUtc();
   final localEnd = end.toUtc();
-  final sameDay = localStart.year == localEnd.year &&
+  final sameDay =
+      localStart.year == localEnd.year &&
       localStart.month == localEnd.month &&
       localStart.day == localEnd.day;
   final to = readableIsoTime(window['end_iso'], utc: true);
@@ -147,4 +162,30 @@ String readableServerTime(Object? raw) {
 String localizedName(Map row, [String key = 'name']) {
   final local = '${row['${key}_${apiLanguageCode()}'] ?? ''}'.trim();
   return local.isNotEmpty ? local : '${row['${key}_en'] ?? ''}'.trim();
+}
+
+/// The delivery charge a store row carries (client meeting 7 Dec 2026):
+/// "Free delivery", "50 MRU" or "5% delivery"; '' when the server sent
+/// nothing (older server, or the distance is unknown).
+String deliveryFeeLabel(Map raw) {
+  if (raw['free_delivery'] == true) return 'core_free_delivery'.tr;
+  final fee = num.tryParse('${raw['delivery_fee'] ?? ''}');
+  if (fee != null) {
+    return fee <= 0
+        ? 'core_free_delivery'.tr
+        : 'mru'.trParams({
+            'amount': fee == fee.roundToDouble()
+                ? '${fee.toInt()}'
+                : fee.toStringAsFixed(1),
+          });
+  }
+  final percent = num.tryParse('${raw['delivery_fee_percent'] ?? ''}');
+  if (percent != null && percent > 0) {
+    return 'core_delivery_percent'.trParams({
+      'percent': percent == percent.roundToDouble()
+          ? '${percent.toInt()}'
+          : '$percent',
+    });
+  }
+  return '';
 }

@@ -9,6 +9,7 @@ import 'restaurant_details_screen.dart';
 import 'widgets/rating_offer_badges.dart';
 
 import '../utils/app_fonts.dart';
+import '../utils/store_labels.dart';
 
 class Under30MinScreen extends StatelessWidget {
   final String title;
@@ -569,7 +570,7 @@ class Under30MinScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'orders_opens_at'.trParams({'time': opensAt}),
+                      'orders_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
                       style: AppFonts.outfit(
                         color: Colors.white,
                         fontSize: 8,

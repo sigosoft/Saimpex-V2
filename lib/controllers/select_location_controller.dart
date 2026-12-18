@@ -102,6 +102,15 @@ class SelectLocationController extends GetxController {
 
   Future<void> onContinuePressed() async {
     if (isUpdatingLocation.value) return;
+    // A pin with no address (in the sea, say) was saved as 'Selected Location'
+    // and became the delivery location without a word (R2-BUG-018/043).
+    if (_noAddressFound && _pickedLabel == null) {
+      showAppToast(
+        'core_location_no_address'.tr,
+        backgroundColor: const Color(0xFFEF4444),
+      );
+      return;
+    }
     _commitDeliveryAddress();
 
     if (Get.isRegistered<HomeController>()) {
@@ -258,12 +267,31 @@ class SelectLocationController extends GetxController {
     }
   }
 
+  // An Open Location Code such as "32PC+9MV": the geocoder sometimes returns
+  // it as the street, and it is not an address a customer can read.
+  static final _plusCode = RegExp(
+    r'^[2-9CFGHJMPQRVWX]{4,8}\+[2-9CFGHJMPQRVWX]{0,3}(\s+|$)',
+    caseSensitive: false,
+  );
+
+  /// "street, area, city, country" from a placemark, without Plus Codes.
+  static String _addressText(Placemark place) =>
+      [place.street, place.subLocality, place.locality, place.country]
+          .map((part) => (part ?? '').replaceFirst(_plusCode, '').trim())
+          .where((part) => part.isNotEmpty)
+          .join(', ');
+
   // Convert GPS coordinates into a human-readable street name/city name
+  /// The geocoder found no address at the pin (open sea, empty land), as
+  /// opposed to failing: such a pin is not offered as a delivery address.
+  bool _noAddressFound = false;
+
   Future<void> updateAddressFromCoordinates(
     double latitude,
     double longitude,
   ) async {
     final request = ++_addressRequest;
+    _noAddressFound = false;
     selectedLatitude = latitude;
     selectedLongitude = longitude;
     if (_pickedLabel != null) return;
@@ -290,14 +318,10 @@ class SelectLocationController extends GetxController {
         }
 
         // Detailed address string
-        String subtitle = [
-          place.street,
-          place.subLocality,
-          place.locality,
-          place.country,
-        ].where((e) => e != null && e.isNotEmpty).join(', ');
+        String subtitle = _addressText(place);
 
         if (subtitle.isEmpty) {
+          _noAddressFound = true;
           subtitle =
               'Lat: ${latitude.toStringAsFixed(6)}, Lng: ${longitude.toStringAsFixed(6)}';
         }
@@ -309,6 +333,7 @@ class SelectLocationController extends GetxController {
       if (_isDisposed || request != _addressRequest || _pickedLabel != null) {
         return;
       }
+      _noAddressFound = e is NoResultFoundException;
       addressTitle.value = 'Selected Location';
       addressSubtitle.value =
           'Lat: ${latitude.toStringAsFixed(6)}, Lng: ${longitude.toStringAsFixed(6)}';
@@ -486,12 +511,7 @@ class SelectLocationController extends GetxController {
         );
         if (placemarks.isNotEmpty) {
           final place = placemarks.first;
-          label = [
-            place.street,
-            place.subLocality,
-            place.locality,
-            place.country,
-          ].where((part) => part != null && part.isNotEmpty).join(', ');
+          label = _addressText(place);
           if (label.isEmpty) label = query;
         }
       } catch (_) {

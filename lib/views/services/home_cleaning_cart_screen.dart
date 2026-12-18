@@ -80,8 +80,8 @@ class HomeCleaningCartScreen extends StatefulWidget {
     this.productsProvider = 'self',
     this.propertyType = '',
     this.notes = '',
-    this.productsFee = 120,
-    this.basePrice = 750,
+    this.productsFee = 0,
+    this.basePrice = 0,
     this.baseDurationMin = 90,
     required this.slotDate,
     required this.slotLabel,
@@ -97,38 +97,34 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
   late String _slotLabel;
   late String _productsProvider;
   int _paymentIndex = 0; // mandatory — Wallet selected by default
+
+  /// The option at each _paymentIndex: Wallet, Online, Cash (BUG-047: cash
+  /// paid to the provider when the service is done).
+  static const _paymentTypes = [
+    paymentTypeWallet,
+    paymentTypeOnline,
+    paymentTypeCash,
+  ];
   bool _noPaymentMethod = false;
-
-  static const _roomLabels = {
-    'Bedrooms',
-    'Kitchens',
-    'Bathrooms / WC',
-    'Balconies',
-  };
-
-  static const _defaultRates = {
-    'Bedrooms': 100,
-    'Kitchens': 150,
-    'Bathrooms / WC': 80,
-    'Balconies': 60,
-    'Fridge Cleaning': 100,
-    'Dish Washing': 150,
-  };
 
   /// Keeps the choice on a method Admin has switched on (wallet or online).
   void _applyPaymentMethods() {
     final type = PaymentMethods.keepOrFirstOn(
-      _paymentIndex == 1 ? paymentTypeOnline : paymentTypeWallet,
-      const [paymentTypeWallet, paymentTypeOnline],
+      _paymentTypes[_paymentIndex],
+      _paymentTypes,
     );
     _noPaymentMethod = type == null;
-    if (type != null) _paymentIndex = type == paymentTypeOnline ? 1 : 0;
+    if (type != null) _paymentIndex = _paymentTypes.indexOf(type);
   }
 
   @override
   void initState() {
     super.initState();
     _applyPaymentMethods();
+    // The balance may have changed since Home loaded (BUG-096).
+    refreshWalletBalance().then((changed) {
+      if (changed && mounted) setState(() {});
+    });
     PaymentMethods.refresh().then((changed) {
       if (changed && mounted) setState(_applyPaymentMethods);
     });
@@ -138,16 +134,23 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
     _loadQuote();
   }
 
-  String get _paymentType =>
-      _paymentIndex == 1 ? paymentTypeOnline : paymentTypeWallet;
+  String get _paymentType => _paymentTypes[_paymentIndex];
 
   /// `{name, quantity}` rows as customer/service/book takes them.
   List<Map<String, dynamic>> _bookingRows(List<Map<String, dynamic>> rows) => [
-    for (final row in rows) {'name': row['label'], 'quantity': row['qty']},
+    for (final row in rows)
+      {
+        // The catalog id lets the server match the row in any language.
+        if ('${row['id'] ?? ''}'.isNotEmpty) 'id': row['id'],
+        'name': row['label'],
+        'quantity': row['qty'],
+      },
   ];
 
-  String get _productSupply =>
-      _productsProvider == 'provider' ? 'vendor' : 'customer';
+  /// Sent only when the provider charges for bringing products.
+  String? get _productSupply => widget.productsFee <= 0
+      ? null
+      : (_productsProvider == 'provider' ? 'vendor' : 'customer');
 
   /// The server's price for this booking (customer/service/quote):
   /// `subtotal`, `tax`, `total`. Null while loading or when it failed.
@@ -176,6 +179,9 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
       });
     } on ApiException catch (error) {
       if (mounted) setState(() => _quoteError = error.message);
+    } catch (_) {
+      // Any other failure: say so instead of leaving the price on '...'.
+      if (mounted) setState(() => _quoteError = 'ease_err_generic'.tr);
     }
   }
 
@@ -193,9 +199,11 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
     }
     if (_booking) return;
     if (_quote == null) {
-      if (_quoteError != null) {
-        showAppToast(_quoteError!, backgroundColor: const Color(0xFFEF4444));
-      }
+      // Pay tapped before the price arrived: say so instead of doing nothing.
+      showAppToast(
+        _quoteError ?? 'svc_getting_price'.tr,
+        backgroundColor: const Color(0xFFEF4444),
+      );
       return;
     }
     setState(() => _booking = true);
@@ -216,52 +224,15 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
     Get.off(() => const HomeCleaningBookingSuccessScreen());
   }
 
-  List<Map<String, dynamic>> get _allSourceRows {
-    if (widget.spaces.isNotEmpty || widget.extras.isNotEmpty) {
-      return [...widget.spaces, ...widget.extras];
-    }
-    final rows = <Map<String, dynamic>>[];
-    if (widget.bedrooms > 0) {
-      rows.add({'label': 'Bedrooms', 'rate': 100, 'qty': widget.bedrooms});
-    }
-    if (widget.kitchens > 0) {
-      rows.add({'label': 'Kitchens', 'rate': 150, 'qty': widget.kitchens});
-    }
-    if (widget.bathrooms > 0) {
-      rows.add({
-        'label': 'Bathrooms / WC',
-        'rate': 80,
-        'qty': widget.bathrooms,
-      });
-    }
-    if (widget.balconies > 0) {
-      rows.add({'label': 'Balconies', 'rate': 60, 'qty': widget.balconies});
-    }
-    return rows;
-  }
+  /// The provider's spaces (or areas to treat) the customer chose.
+  List<Map<String, dynamic>> get _spaceRows =>
+      widget.spaces.where((s) => ((s['qty'] as int?) ?? 0) > 0).toList();
 
-  List<Map<String, dynamic>> get _spaceRows => _allSourceRows.where((s) {
-    final label = s['label'] as String? ?? '';
-    final qty = (s['qty'] as int?) ?? 0;
-    return qty > 0 && _roomLabels.contains(label);
-  }).toList();
-
-  List<Map<String, dynamic>> get _extraRows {
-    if (widget.extras.isNotEmpty) {
-      return widget.extras.where((s) => ((s['qty'] as int?) ?? 0) > 0).toList();
-    }
-    return _allSourceRows.where((s) {
-      final label = s['label'] as String? ?? '';
-      final qty = (s['qty'] as int?) ?? 0;
-      return qty > 0 &&
-          !_roomLabels.contains(label) &&
-          label != 'Cleaning Products';
-    }).toList();
-  }
+  List<Map<String, dynamic>> get _extraRows =>
+      widget.extras.where((s) => ((s['qty'] as int?) ?? 0) > 0).toList();
 
   int _rowTotal(Map<String, dynamic> s) {
-    final label = s['label'] as String? ?? '';
-    final rate = (s['rate'] as int?) ?? (_defaultRates[label] ?? 0);
+    final rate = (s['rate'] as int?) ?? 0;
     final qty = (s['qty'] as int?) ?? 0;
     return rate * qty;
   }
@@ -277,9 +248,15 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
 
   /// The provider's price before tax; the cart's own estimate until the
   /// server answers.
-  int get _subtotal =>
-      (_quoted('subtotal') ?? _spacesTotal + _extrasTotal + _productsTotal)
-          .round();
+  int get _subtotal => (_quoted('subtotal') ?? _estimate).round();
+
+  /// The cart's own estimate until the server answers, on the server's rule:
+  /// priced lines when there are any, otherwise the service's own price.
+  int get _estimate {
+    final lines = _spacesTotal + _extrasTotal;
+    return (lines > 0 ? lines : widget.basePrice) + _productsTotal;
+  }
+
   int? get _tax => _quoted('tax')?.round();
   int get _toPay => (_quoted('total') ?? _subtotal).round();
 
@@ -379,7 +356,7 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
                         _buildLineItemsCard(_extraRows),
                         const SizedBox(height: 22),
                       ],
-                      if (!_isPestControl) ...[
+                      if (!_isPestControl && widget.productsFee > 0) ...[
                         _buildCleaningProductsSection(),
                         const SizedBox(height: 22),
                       ],
@@ -407,6 +384,15 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
                           title: 'svc_online_payment'.tr,
                           subtitle: 'svc_card_mobile_money'.tr,
                         ),
+                      if (PaymentMethods.isOn(paymentTypeCash)) ...[
+                        const SizedBox(height: 10),
+                        _buildPaymentOption(
+                          index: 2,
+                          imageAsset: 'lib/assets/images/Coin.png',
+                          title: 'svc_pay_cash'.tr,
+                          subtitle: 'svc_pay_cash_hint'.tr,
+                        ),
+                      ],
                       if (_noPaymentMethod) const NoPaymentMethodNote(),
                       const SizedBox(height: 22),
                       _buildPaymentDetailsCard(),
@@ -806,7 +792,7 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
 
   Widget _spaceRow(Map<String, dynamic> space) {
     final label = space['label'] as String? ?? '';
-    final rate = (space['rate'] as int?) ?? (_defaultRates[label] ?? 0);
+    final rate = (space['rate'] as int?) ?? 0;
     final qty = (space['qty'] as int?) ?? 0;
     final total = rate * qty;
 

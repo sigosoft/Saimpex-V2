@@ -21,6 +21,8 @@ class OrderRepository {
     required String language,
     String couponCode = '',
     bool version2 = false,
+    // The cart the screen shows: checkout must price that one (R2-BUG-001).
+    int? cartId,
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
@@ -34,6 +36,7 @@ class OrderRepository {
           'location': location,
           'coupon_code': couponCode.trim(),
           'use_points': usePoints ? '1' : '0',
+          if (cartId != null) 'cart_id': '$cartId',
         },
         options: Options(contentType: Headers.jsonContentType),
       ),
@@ -76,7 +79,9 @@ class OrderRepository {
       if (scheduledFor != null)
         'scheduled_for': scheduledForValue(scheduledFor),
     };
-    if (!version2 && cartId != null) fields['cart_id'] = '$cartId';
+    // Both checkouts take the cart the customer saw; without it the server
+    // picks the newest cart, which can be another store's (R2-BUG-001).
+    if (cartId != null) fields['cart_id'] = '$cartId';
     final envelope = await _send(
       () => _client.dio.post(
         version2 ? ApiConstants.checkoutV2 : ApiConstants.checkout,
@@ -254,14 +259,43 @@ class OrderRepository {
     return data;
   }
 
-  Future<String> cancelOrder({
+  /// The signed link to the printable invoice of a delivered order
+  /// (GET orderInvoice), the same page the WhatsApp invoice opens.
+  Future<String> invoiceUrl({
     required int orderId,
     required String language,
   }) async {
     final envelope = await _send(
+      () => _client.dio.get(
+        ApiConstants.orderInvoice,
+        queryParameters: {'order_id': orderId},
+      ),
+      language,
+    );
+    final url = '${asJsonMap(envelope.data)?['invoice_url'] ?? ''}'.trim();
+    if (url.isEmpty || url == 'null') {
+      throw ApiException('orders_invoice_unavailable'.tr);
+    }
+    return url;
+  }
+
+  Future<String> cancelOrder({
+    required int orderId,
+    required String language,
+    // The reason the customer picked (max 255), kept in the timeline (#177).
+    String? reason,
+  }) async {
+    final trimmed = reason?.trim() ?? '';
+    final envelope = await _send(
       () => _client.dio.post(
         ApiConstants.cancelOrder,
-        data: {'order_id': '$orderId'},
+        data: {
+          'order_id': '$orderId',
+          if (trimmed.isNotEmpty)
+            'reason': trimmed.length > 255
+                ? trimmed.substring(0, 255)
+                : trimmed,
+        },
         options: Options(contentType: Headers.jsonContentType),
       ),
       language,
@@ -452,6 +486,22 @@ class OrderRepository {
     return data;
   }
 
+  /// Road path for the tracking map: `{order_id, route}`, where `route` is
+  /// `{encoded_polyline, distance_meters, duration_seconds}` or null.
+  Future<Map<String, dynamic>> orderRoute({
+    required int orderId,
+    required String language,
+  }) async {
+    final envelope = await _send(
+      () => _client.dio.get(
+        ApiConstants.orderRoute,
+        queryParameters: {'order_id': orderId},
+      ),
+      language,
+    );
+    return asJsonMap(envelope.data) ?? <String, dynamic>{};
+  }
+
   Future<List<Map<String, dynamic>>> coupons(String language) async {
     final envelope = await _send(
       () => _client.dio.get(ApiConstants.coupons),
@@ -539,6 +589,9 @@ class OrderRepository {
     // Home cleaning with an assigned cleaner: rated apart from the business.
     int cleanerRating = 0,
     String cleanerComment = '',
+    // Per-item ratings: {product_id, product_type (1 food, 2 grocery),
+    // rating}; only rated items.
+    List<Map<String, dynamic>> products = const [],
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
@@ -555,7 +608,7 @@ class OrderRepository {
             'driver_tags': driverTags,
           if (cleanerRating > 0) 'cleaner_rating': '$cleanerRating',
           if (cleanerRating > 0) 'cleaner_comment': cleanerComment,
-          'products': '',
+          'products': products.isEmpty ? '' : products,
         },
         options: Options(contentType: Headers.jsonContentType),
       ),

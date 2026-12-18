@@ -45,6 +45,9 @@ class _ChatBotHeadState extends State<ChatBotHead>
   bool _hasPosition = false;
   bool _didDrag = false;
 
+  /// A tap is opening the welcome sheet or the chat; further taps wait.
+  bool _opening = false;
+
   /// Screen position of the avatar circle center — stays fixed on shrink/expand.
   Offset _center = Offset.zero;
   Offset _panStartGlobal = Offset.zero;
@@ -115,7 +118,7 @@ class _ChatBotHeadState extends State<ChatBotHead>
       // Bottom-end (right in EN/FR, left in AR), fully above bottom nav +
       // help bubble. Same start position as before; _center is in screen
       // (left-based) coordinates so dragging follows the finger in RTL too.
-      final fromStart = screen.width - 72 - (_expandedSize / 2);
+      final fromStart = screen.width - 8 - (_expandedSize / 2);
       final isRtl = Directionality.of(context) == TextDirection.rtl;
       _center = Offset(
         isRtl ? screen.width - fromStart : fromStart,
@@ -191,13 +194,26 @@ class _ChatBotHeadState extends State<ChatBotHead>
       _bottomLimit(screen, headSize);
 
   Future<void> _onTap() async {
-    HapticFeedback.lightImpact();
-    _idleTimer?.cancel();
-
-    if (_isShrunk) {
-      _restore();
-      return;
+    // One tap opens the assistant in either state. The head shrinks after a
+    // few idle seconds, and a first tap that only grew it back read as "the
+    // button does nothing" on the phone.
+    if (_opening) return;
+    _opening = true;
+    try {
+      await _openAssistant();
+    } finally {
+      _opening = false;
     }
+  }
+
+  Future<void> _openAssistant() async {
+    HapticFeedback.lightImpact();
+
+    // A tap on the shrunk (idle) head brings it back to full size and opens
+    // the chat in the same tap; it used to only grow, which looked like the
+    // button did nothing.
+    if (_isShrunk) _restore();
+    _idleTimer?.cancel(); // _restore restarts it; the chat is about to open
 
     if (!mounted) return;
 
