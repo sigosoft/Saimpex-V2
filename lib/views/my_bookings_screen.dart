@@ -201,6 +201,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
         'actualPrice': mru(actualKg * rate),
       },
       'balanceDue': mru(balance),
+      // Prepaid and re-weighed for more: payable online (#163). Cash
+      // bookings pay the balance at delivery.
+      'canPayBalance':
+          row['can_pay_balance'] == true || row['can_pay_balance'] == 1,
       'id': code.isEmpty ? text(row['id']) : code,
       'apiOrderId': int.tryParse(text(row['id'])),
       'provider': text(row['provider_name']).isEmpty

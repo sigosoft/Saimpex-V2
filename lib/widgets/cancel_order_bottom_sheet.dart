@@ -14,7 +14,7 @@ import '../utils/app_fonts.dart';
 /// [apiOrderId] itself. The success screen only opens once the cancel succeeds.
 void showCancelOrderBottomSheet(
   BuildContext context, {
-  Future<bool> Function()? onConfirm,
+  Future<bool> Function(String reason)? onConfirm,
   String? orderId,
   int? apiOrderId,
   VoidCallback? onCancelled,
@@ -321,9 +321,14 @@ void showCancelOrderBottomSheet(
                                           setModalState(
                                             () => cancelling = true,
                                           );
+                                          // The reason as the customer read
+                                          // it (#177).
+                                          final reason =
+                                              cancelReasons[selectedReasonIndex]
+                                                  .tr;
                                           final cancelled =
                                               await (onConfirm ??
-                                                  () => _cancelOrderById(
+                                                  (r) => _cancelOrderById(
                                                     apiOrderId,
                                                     reason,
                                                   ))();

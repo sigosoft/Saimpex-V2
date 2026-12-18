@@ -25,6 +25,7 @@ import '../utils/payment_methods.dart';
 import '../utils/wallet_balance.dart';
 import '../widgets/no_payment_method_note.dart';
 import 'widgets/coupons_sheet.dart';
+import 'widgets/preorder_slot_sheet.dart';
 import 'pay_later_screen.dart';
 
 import '../utils/app_fonts.dart';
@@ -3515,27 +3516,7 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  /// When each slot starts: the pre-order is placed for that time.
-  static const _slotStartHours = {
-    '8-10 AM': 8,
-    '10-12 PM': 10,
-    '2-4 PM': 14,
-    '4-6 PM': 16,
-    '6-8 PM': 18,
-    'Late night': 22,
-  };
-
-  /// Shown text for a slot value (the values stay English: they key the hours).
-  static String _slotText(String slot) => switch (slot) {
-    '8-10 AM' => 'orders_slot_8_10'.tr,
-    '10-12 PM' => 'orders_slot_10_12'.tr,
-    '2-4 PM' => 'orders_slot_2_4'.tr,
-    '4-6 PM' => 'orders_slot_4_6'.tr,
-    '6-8 PM' => 'orders_slot_6_8'.tr,
-    'Late night' => 'orders_slot_late'.tr,
-    _ => slot,
-  };
-
+  /// Pre-order time for this cart (shared slot sheet).
   Future<void> _showScheduleBottomSheet(BuildContext context) async {
     // Only times inside the server's pre-order window can be picked.
     final ({DateTime earliest, DateTime latest}) window;
