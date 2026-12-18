@@ -16,6 +16,7 @@ import '../widgets/cancel_order_bottom_sheet.dart';
 import '../widgets/cancel_reason_note.dart';
 import '../utils/order_status_label.dart';
 import 'widgets/scheduled_for_banner.dart';
+import 'widgets/tracking_widgets.dart';
 
 import '../utils/app_fonts.dart';
 import '../utils/api_language.dart';
@@ -305,69 +306,72 @@ class OrderDetailScreen extends StatelessWidget {
                           ],
                         ),
                       )
-                    else ...[
-                      // Address Card
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.04),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 34,
-                              height: 34,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFFFF0EA),
-                                shape: BoxShape.circle,
+                    else
+                      // PIN, address and driver cards (PIN and driver come from trackOrder).
+                      _DeliveryTracking(
+                        orderId: apiOrderId,
+                        isCancelled: isCancelled,
+                        addressCard: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
                               ),
-                              child: const Icon(
-                                Icons.home_outlined,
-                                color: Color(0xFFFF5216),
-                                size: 18,
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFFFF0EA),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.home_outlined,
+                                  color: Color(0xFFFF5216),
+                                  size: 18,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _apiText('location', ''),
-                                    style: AppFonts.outfit(
-                                      color: const Color(0xFF2C2520),
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'orders_from_vendor'.trParams({
-                                      'name': _apiText(
-                                        'vendor_name',
-                                        'orders_the_restaurant'.tr,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _apiText('location', ''),
+                                      style: AppFonts.outfit(
+                                        color: const Color(0xFF2C2520),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
                                       ),
-                                    }),
-                                    style: AppFonts.outfit(
-                                      color: const Color(0xFF8C7D73),
-                                      fontSize: 11,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'orders_from_vendor'.trParams({
+                                        'name': _apiText(
+                                          'vendor_name',
+                                          'orders_the_restaurant'.tr,
+                                        ),
+                                      }),
+                                      style: AppFonts.outfit(
+                                        color: const Color(0xFF8C7D73),
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ],
 
                     const SizedBox(height: 18),
 
@@ -1074,6 +1078,80 @@ class _PickupAddressState extends State<_PickupAddress> {
               ],
             ),
           ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Under Delivery Details: the Delivery PIN card (once a driver is assigned,
+/// until the order is delivered), the address card, and the driver card. The
+/// PIN and driver come from customer/trackOrder; until that answers (or if it
+/// fails) only the address card shows.
+class _DeliveryTracking extends StatefulWidget {
+  const _DeliveryTracking({
+    required this.orderId,
+    required this.isCancelled,
+    required this.addressCard,
+  });
+
+  final int? orderId;
+  final bool isCancelled;
+  final Widget addressCard;
+
+  @override
+  State<_DeliveryTracking> createState() => _DeliveryTrackingState();
+}
+
+class _DeliveryTrackingState extends State<_DeliveryTracking> {
+  OrderTracking? _tracking;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final id = widget.orderId;
+    if (id == null ||
+        widget.isCancelled ||
+        !Get.isRegistered<OrderRepository>()) {
+      return;
+    }
+    try {
+      final data = await Get.find<OrderRepository>().trackOrder(
+        orderId: id,
+        language: apiLanguageCode(),
+      );
+      if (!mounted) return;
+      setState(() => _tracking = OrderTracking.fromJson(data));
+    } on ApiException catch (_) {
+      // Keep the address card alone.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = _tracking;
+    // The PIN is for the door hand-over: needs a driver (or the trip under
+    // way) and is gone once the order is finished.
+    final showPin =
+        data != null &&
+        data.showsDeliveryPin &&
+        !data.isFinished &&
+        (data.hasDriver || data.stage >= 2);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showPin) ...[
+          TrackingSummary.pinCard(data.deliveryPin),
+          const SizedBox(height: 10),
+        ],
+        widget.addressCard,
+        if (data != null && data.hasDriver) ...[
+          const SizedBox(height: 10),
+          TrackingSummary.driverCard(context, data),
         ],
       ],
     );
