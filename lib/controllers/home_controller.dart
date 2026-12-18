@@ -12,7 +12,6 @@ import '../models/profile_repository.dart';
 import '../utils/api_language.dart';
 import '../utils/toast_helper.dart';
 import '../utils/currency.dart';
-import '../utils/seen_notifications.dart';
 import '../utils/item_notes.dart';
 
 class HomeController extends GetxController {

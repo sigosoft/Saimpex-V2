@@ -381,9 +381,12 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                                           .deliveryLabel
                                                           .value,
                                                       // A Latin address in Arabic was cut at both ends.
-                                                      textDirection: textDirectionOf(
-                                                        SelectLocationController.deliveryLabel.value,
-                                                      ),
+                                                      textDirection:
+                                                          textDirectionOf(
+                                                            SelectLocationController
+                                                                .deliveryLabel
+                                                                .value,
+                                                          ),
                                                       style: AppFonts.outfit(
                                                         color: const Color(
                                                           0xFF2C2520,
@@ -629,7 +632,8 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                           ),
                                           alignment: Alignment.bottomCenter,
                                           child: Text(
-                                            ((cat['name'] as String?) ?? (cat['key'] as String).tr),
+                                            ((cat['name'] as String?) ??
+                                                (cat['key'] as String).tr),
                                             style: AppFonts.outfit(
                                               color: isSelected
                                                   ? Colors.white
@@ -1119,16 +1123,16 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                           shape: BoxShape.circle,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'st_opens_at'.trParams({
-                        'time': openingTimeLabel(opensAt),
-                      }),
-                      style: AppFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(width: 4),
+                      Text(
+                        'st_opens_at'.trParams({
+                          'time': openingTimeLabel(opensAt),
+                        }),
+                        style: AppFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),

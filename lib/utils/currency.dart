@@ -21,6 +21,11 @@ String mruUnit() => mruAmount('')
     )
     .trim();
 
+/// "+100 MRU" / "-50 MRU" with the sign next to the number in every
+/// language (in Arabic a sign written before the whole text moved to the
+/// other side: "100+ أوقية").
+String signedMru(String sign, Object? amount) => mruAmount('$sign$amount');
+
 final _codeAfter = RegExp(
   r'^\s*([-+]?[\d.,]+)\s*MRU\s*$',
   caseSensitive: false,

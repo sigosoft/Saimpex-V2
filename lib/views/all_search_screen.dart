@@ -96,7 +96,7 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
         longitude: SelectLocationController.selectedLongitude,
         language: apiLanguageCode(),
       ),
-      byPhoto: true,
+      image: true,
     );
   }
 
@@ -283,9 +283,9 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _sections = const [];
-        if (byPhoto) _photoError = error.message;
+        if (image) _photoError = error.message;
       });
-      if (!byPhoto) {
+      if (!image) {
         showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
       }
     } finally {

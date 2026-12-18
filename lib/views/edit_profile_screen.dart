@@ -61,8 +61,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -124,12 +124,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
             ),
           ),
-          Positioned(
-            top: headerHeight - avatarHalf,
-            left: 0,
-            right: 0,
-            child: Center(child: _buildAvatar()),
-          ),
+          const SizedBox(width: 38),
         ],
       ),
     );

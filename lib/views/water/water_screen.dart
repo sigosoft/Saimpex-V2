@@ -273,7 +273,9 @@ class _WaterScreenState extends State<WaterScreen> {
                                   SelectLocationController.deliveryLabel.value,
                                   // A Latin address in Arabic was cut at both ends.
                                   textDirection: textDirectionOf(
-                                    SelectLocationController.deliveryLabel.value,
+                                    SelectLocationController
+                                        .deliveryLabel
+                                        .value,
                                   ),
                                   style: AppFonts.outfit(
                                     color: const Color(0xFF2C2520),
@@ -1081,16 +1083,16 @@ class _WaterScreenState extends State<WaterScreen> {
                           shape: BoxShape.circle,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'pw_opens_at'.trParams({
-                        'time': openingTimeLabel(opensAt),
-                      }),
-                      style: AppFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(width: 4),
+                      Text(
+                        'pw_opens_at'.trParams({
+                          'time': openingTimeLabel(opensAt),
+                        }),
+                        style: AppFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),

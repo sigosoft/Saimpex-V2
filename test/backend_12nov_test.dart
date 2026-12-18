@@ -65,7 +65,9 @@ void main() {
       isExpress: false,
       paymentType: '1',
       language: 'en',
-      scheduledFor: DateTime(2026, 11, 14, 10),
+      scheduledFor: OrderRepository.scheduledForValue(
+        DateTime(2026, 11, 14, 10),
+      ),
     );
     final body = sent.single.data as Map;
     expect(

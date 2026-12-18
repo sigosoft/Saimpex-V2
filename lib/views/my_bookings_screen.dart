@@ -1,4 +1,5 @@
 import '../widgets/motion.dart';
+import '../utils/store_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -61,6 +62,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
   List<Map<String, dynamic>> _bookings = const [];
   bool _loading = true;
 
+  /// Language the cards were built in. The tab stays alive, so after a
+  /// language change it kept the old texts ("ملغى", "200 أوقية" in French).
+  String _loadedLanguage = '';
+
   /// Why the last load failed; shown with Retry instead of "No bookings".
   String? _loadError;
   Worker? _tabWorker;
@@ -110,6 +115,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     try {
       final repository = Get.find<ServiceRepository>();
       final language = apiLanguageCode();
+      _loadedLanguage = language;
       final first = await repository.fetchBookings(language: language);
       final rows = [...first.bookings];
       var page = first.currentPage;

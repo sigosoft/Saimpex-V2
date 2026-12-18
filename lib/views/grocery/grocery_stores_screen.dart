@@ -18,6 +18,7 @@ import '../widgets/search_camera_button.dart';
 import '../../utils/app_fonts.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../utils/store_labels.dart';
+
 class GroceryStoresScreen extends StatefulWidget {
   const GroceryStoresScreen({super.key});
 
@@ -823,14 +824,16 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
                           shape: BoxShape.circle,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'st_opens_at'.trParams({'time': openingTimeLabel(opensAt)}),
-                      style: AppFonts.outfit(
-                        color: Color(0xFFFFFCF8),
-                        fontSize: 8,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(width: 4),
+                      Text(
+                        'st_opens_at'.trParams({
+                          'time': openingTimeLabel(opensAt),
+                        }),
+                        style: AppFonts.outfit(
+                          color: Color(0xFFFFFCF8),
+                          fontSize: 8,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),

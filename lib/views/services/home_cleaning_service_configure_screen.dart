@@ -102,45 +102,41 @@ class _HomeCleaningServiceConfigureScreenState
       },
   ];
 
-  static List<String> _textList(String key) {
-    final raw = _item[key];
-    if (raw is! List) return const [];
-    return [
-      for (final entry in raw)
-        if ('$entry'.trim().isNotEmpty) '$entry'.trim(),
-    ];
-  }
-
-  /// The provider's pest issues, with the bundled picture for known ones.
-  static List<Map<String, Object>> _issueRows() {
-    const pictures = {
-      'cockroach': 'lib/assets/images/Cockroach.png',
-      'ant': 'lib/assets/images/Ant.png',
-      'bed bug': 'lib/assets/images/BedBug.png',
-      'mosquito': 'lib/assets/images/Mosquito.png',
-      'rodent': 'lib/assets/images/Rodent.png',
-      'termite': 'lib/assets/images/Termite.png',
-      'disinfection': 'lib/assets/images/BlueShield.png',
-      'fl': 'lib/assets/images/Fly.png',
-    };
-    return [
-      for (final name in _textList('issues'))
-        {
-          'id': name,
-          'label': name,
-          'display': homeCleaningLabelText(name),
-          for (final entry in pictures.entries)
-            if (name.toLowerCase().startsWith(entry.key)) 'image': entry.value,
-        },
-    ];
-  }
-
-  static int get _supplyFee =>
-      num.tryParse('${_item['supply_fee'] ?? ''}')?.round() ?? 0;
-
-  /// The provider can bring the products: a fee or a product list is set.
-  static bool get _offersProducts =>
-      _supplyFee > 0 || _textList('product_supply').isNotEmpty;
+  static const _pestIssues = [
+    {
+      'id': 'cockroaches',
+      'label': 'Cockroaches',
+      'image': 'lib/assets/images/Cockroach.png',
+    },
+    {'id': 'ants', 'label': 'Ants', 'image': 'lib/assets/images/Ant.png'},
+    {
+      'id': 'bed_bugs',
+      'label': 'Bed Bugs',
+      'image': 'lib/assets/images/BedBug.png',
+    },
+    {
+      'id': 'mosquitoes',
+      'label': 'Mosquitoes',
+      'image': 'lib/assets/images/Mosquito.png',
+    },
+    {
+      'id': 'rodents',
+      'label': 'Rodents',
+      'image': 'lib/assets/images/Rodent.png',
+    },
+    {
+      'id': 'termites',
+      'label': 'Termites',
+      'image': 'lib/assets/images/Termite.png',
+    },
+    {
+      'id': 'disinfection',
+      'label': 'General Disinfection',
+      'image': 'lib/assets/images/BlueShield.png',
+    },
+    {'id': 'flies', 'label': 'Flies', 'image': 'lib/assets/images/Fly.png'},
+    {'id': 'other', 'label': 'Other'},
+  ];
 
   String get _title => widget.service['title'] ?? '';
 

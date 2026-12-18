@@ -3549,7 +3549,7 @@ class _CartScreenState extends State<CartScreen> {
     ];
     // Mauritania time (UTC), like the window, whatever zone the phone is in.
     DateTime slotStart(DateTime day, String slot) =>
-        DateTime.utc(day.year, day.month, day.day, _slotStartHours[slot]!);
+        DateTime.utc(day.year, day.month, day.day, slotStartHours[slot]!);
     bool slotOpen(DateTime day, String slot) {
       final start = slotStart(day, slot);
       return !start.isBefore(window.earliest) && !start.isAfter(window.latest);
@@ -3827,7 +3827,7 @@ class _CartScreenState extends State<CartScreen> {
                                             const SizedBox(width: 6),
                                             Flexible(
                                               child: Text(
-                                                _slotText(slot),
+                                                slotText(slot),
                                                 overflow: TextOverflow.ellipsis,
                                                 style: AppFonts.outfit(
                                                   color: const Color(
@@ -3868,7 +3868,7 @@ class _CartScreenState extends State<CartScreen> {
                             setState(() {
                               _scheduledFor = slotStart(selectedDate, slot);
                               scheduleText =
-                                  '$weekday, $month ${selectedDate.day} • ${_slotText(slot)}';
+                                  '$weekday, $month ${selectedDate.day} • ${slotText(slot)}';
                             });
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(

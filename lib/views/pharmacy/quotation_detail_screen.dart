@@ -113,17 +113,8 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   /// False when the server sent no expiry: no countdown and still payable.
   late bool _hasExpiry;
 
-  /// Step times from the prescription (sent, quote ready); they were fixed
-  /// sample dates ("22 Oct 2023").
-  String _sentAt = '';
-  String _quotedAt = '';
-
   /// The quote ran out: no Review & Pay (it was still offered at 00:00:00).
   bool get _expired => _hasExpiry && _remaining.inSeconds <= 0;
-
-  /// "12 Nov 2026, 10:30 AM" → two lines under a step.
-  static String _stepTime(Object? raw) =>
-      readableIsoTime(raw).replaceFirst(', ', ',\n');
 
   Future<void> _decideAlternative(int itemId, bool accept) async {
     final id = widget.prescriptionId;
@@ -224,10 +215,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         if (seconds is int) {
           _remaining = Duration(seconds: seconds < 0 ? 0 : seconds);
         }
-        _sentAt = _stepTime(data['created_at']);
-        _quotedAt = _stepTime(
-          data['payment_requested_at'] ?? data['quoted_at'],
-        );
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -1124,7 +1111,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         done: true,
         icon: Icons.check_rounded,
       ),
-      const _StatusStep(
+      _StatusStep(
         label: 'pw_step2_under_review',
         time: shown(_reviewAt),
         done: reviewed.contains(_status) || _reviewAt.isNotEmpty,

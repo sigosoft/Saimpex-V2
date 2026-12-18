@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../utils/store_labels.dart';
 import 'package:get/get.dart' show Trans;
 
 import '../core/network/api_constants.dart';
@@ -366,4 +367,15 @@ String startingRateLabel(String rate, String unit) {
     'm' || 'metre' || 'meter' => 'svc_price_per_m'.trParams({'amount': amount}),
     _ => '${mruAmount(amount)}/$u',
   };
+}
+
+/// What `customer/serviceHome` gives a service vertical's home screen.
+class ServiceHome {
+  const ServiceHome({required this.sliderImages, required this.types});
+
+  /// Full image URLs of Admin's active sliders for the vertical.
+  final List<String> sliderImages;
+
+  /// Active service types; [name] is in the requested language.
+  final List<({int id, String nameEn, String name})> types;
 }
