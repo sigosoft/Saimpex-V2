@@ -54,10 +54,11 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
       'label': 'All',
       'key': 'st_cat_all',
       'icon': 'lib/assets/images/All.png',
+      // Neutral when not selected: the selected tile alone is orange.
       'gradient': const LinearGradient(
-        colors: [Color(0xFFFE5102), Color(0xFFFFAE00)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
+        colors: [Color(0xFFF6F6F6), Color(0xFFE8E8E8)],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
       ),
     },
   ];
@@ -106,8 +107,10 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
               'name': category['name'],
               'id': category['id'],
               'icon': category['image'],
+              // Neutral like the Pharmacy tiles: only the selected tile is
+              // orange, and the photos don't clash with a coloured tile.
               'gradient': const LinearGradient(
-                colors: [Color.fromARGB(255, 180, 142, 105), Color(0xFFFFFFFF)],
+                colors: [Color(0xFFF6F6F6), Color(0xFFE8E8E8)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
@@ -592,101 +595,106 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                     });
                                     _loadStores();
                                   },
-                                  child: Stack(
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      // 1. Card Background (Starts 16px from top)
-                                      Positioned(
-                                        top: 16,
-                                        left: 0,
-                                        right: 0,
-                                        bottom: 0,
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            gradient: isSelected
-                                                ? const LinearGradient(
-                                                    colors: [
-                                                      Color(0xFFFE5102),
-                                                      Color(0xFFFFAE00),
-                                                    ],
-                                                    begin: Alignment.topLeft,
-                                                    end: Alignment.bottomRight,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      gradient: isSelected
+                                          ? const LinearGradient(
+                                              colors: [
+                                                Color(0xFFFE5102),
+                                                Color(0xFFFFAE00),
+                                              ],
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                            )
+                                          : (cat['gradient'] as Gradient?),
+                                      borderRadius: BorderRadius.circular(18),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.04,
+                                          ),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ],
+                                    ),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      6,
+                                      8,
+                                      6,
+                                      8,
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        // The same picture box on every tile,
+                                        // fully inside it (no overflow). The
+                                        // admin uploads photos, so they are
+                                        // cropped to a rounded square.
+                                        Expanded(
+                                          child: Center(
+                                            child: (cat['label'] == 'All')
+                                                ? Image.asset(
+                                                    cat['icon'] as String,
+                                                    width: 28,
+                                                    height: 28,
+                                                    color: isSelected
+                                                        ? Colors.white
+                                                        : const Color(
+                                                            0xFFFF5216,
+                                                          ),
                                                   )
-                                                : (cat['gradient']
-                                                      as Gradient?),
-                                            borderRadius: BorderRadius.circular(
-                                              20,
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.black.withValues(
-                                                  alpha: 0.04,
-                                                ),
-                                                blurRadius: 6,
-                                                offset: const Offset(0, 3),
-                                              ),
-                                            ],
+                                                : AspectRatio(
+                                                    aspectRatio: 1,
+                                                    child: ClipRRect(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            10,
+                                                          ),
+                                                      child: _storeImage(
+                                                        cat['icon']
+                                                                as String? ??
+                                                            '',
+                                                        fit: BoxFit.cover,
+                                                        errorBuilder:
+                                                            (
+                                                              _,
+                                                              _,
+                                                              _,
+                                                            ) => const Icon(
+                                                              Icons
+                                                                  .store_rounded,
+                                                              color: Color(
+                                                                0xFFFF5216,
+                                                              ),
+                                                              size: 24,
+                                                            ),
+                                                      ),
+                                                    ),
+                                                  ),
                                           ),
-                                          padding: const EdgeInsets.only(
-                                            bottom: 8,
-                                          ),
-                                          alignment: Alignment.bottomCenter,
+                                        ),
+                                        const SizedBox(height: 4),
+                                        // One line, scaled down to fit long
+                                        // names in every language.
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
                                           child: Text(
                                             ((cat['name'] as String?) ??
                                                 (cat['key'] as String).tr),
+                                            maxLines: 1,
+                                            textAlign: TextAlign.center,
                                             style: AppFonts.outfit(
                                               color: isSelected
                                                   ? Colors.white
                                                   : const Color(0xFF2C2520),
                                               fontSize: 10,
                                               fontWeight: FontWeight.bold,
+                                              height: 1.2,
                                             ),
                                           ),
                                         ),
-                                      ),
-                                      // 2. Overlapping Illustration Image
-                                      Positioned(
-                                        top: (cat['label'] == 'All')
-                                            ? 12
-                                            : (cat['label'] == 'Stationery'
-                                                  ? -2
-                                                  : 0),
-                                        left: (cat['label'] == 'All')
-                                            ? 0
-                                            : (cat['label'] == 'Stationery'
-                                                  ? 18
-                                                  : 24),
-                                        right: (cat['label'] == 'All')
-                                            ? 0
-                                            : (cat['label'] == 'Stationery'
-                                                  ? 18
-                                                  : 24),
-                                        bottom: (cat['label'] == 'All')
-                                            ? 22
-                                            : 22,
-                                        child: (cat['label'] == 'All')
-                                            ? Center(
-                                                child: Image.asset(
-                                                  cat['icon'] as String,
-                                                  width: 28,
-                                                  height: 28,
-                                                  color: isSelected
-                                                      ? Colors.white
-                                                      : const Color(0xFFFF5216),
-                                                ),
-                                              )
-                                            : _storeImage(
-                                                cat['icon'] as String? ?? '',
-                                                fit: BoxFit.contain,
-                                                errorBuilder: (_, _, _) =>
-                                                    const Icon(
-                                                      Icons.store_rounded,
-                                                      color: Color(0xFFFF5216),
-                                                      size: 24,
-                                                    ),
-                                              ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 );
                               },
