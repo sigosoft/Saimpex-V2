@@ -271,8 +271,9 @@ class _AccountScreenState extends State<AccountScreen> {
                           const SizedBox(height: 28),
                           _buildSocialRow(),
                           const SizedBox(height: 16),
+                          // Figma: version, then "Check for update" under it.
                           Center(
-                            child: Row(
+                            child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 // The installed version; it said a fixed

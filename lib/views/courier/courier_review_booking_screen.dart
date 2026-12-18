@@ -860,6 +860,9 @@ class _CourierReviewBookingScreenState
     );
   }
 
+  /// Figma's "Schedule for Later". It did nothing on tap; `courier/create`
+  /// takes no pickup time yet (backend issue), so it says "Coming soon" like
+  /// the app's other unfinished features.
   Widget _buildScheduleCard() {
     final scheduled = _scheduledFor;
     return GestureDetector(

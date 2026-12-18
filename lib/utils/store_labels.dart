@@ -1,6 +1,23 @@
+import 'dart:ui' show TextDirection;
+
 import 'package:get/get.dart';
 
 import 'api_language.dart';
+
+final _rtlChar = RegExp(r'[֐-ࣿיִ-﷿ﹰ-﻿]');
+final _ltrChar = RegExp(r'[A-Za-z0-9À-ɏ]');
+
+/// The direction of a text from its first strong letter: Arabic → right to
+/// left, Latin or a digit → left to right. Used for server texts (addresses)
+/// that may be in either script whatever the app language.
+TextDirection textDirectionOf(String text) {
+  for (final rune in text.runes) {
+    final char = String.fromCharCode(rune);
+    if (_rtlChar.hasMatch(char)) return TextDirection.rtl;
+    if (_ltrChar.hasMatch(char)) return TextDirection.ltr;
+  }
+  return TextDirection.ltr;
+}
 
 /// Store and product card labels (distance, time, offer, points) in the app's
 /// language; the numbers come from the API.
@@ -13,6 +30,23 @@ String offLabel(Object value) =>
 
 String pointsLabel(Object value) =>
     'core_points_available'.trParams({'value': '$value'});
+
+/// A store's minimum order from the API ("150", "150.00", 150) as the amount
+/// to show: "150", "99.5"; '' when there is none (missing, 0 or not a number).
+String minOrderValue(Object? raw) {
+  final n = double.tryParse('${raw ?? ''}'.trim());
+  if (n == null || n <= 0) return '';
+  return n == n.roundToDouble() ? n.toInt().toString() : n.toStringAsFixed(2);
+}
+
+/// "Minimum order: 150 MRU" (currency per app language); '' when none.
+String minOrderLabel(Object? raw) {
+  final amount = minOrderValue(raw);
+  if (amount.isEmpty) return '';
+  return 'orders_min_order'.trParams({
+    'amount': 'mru'.trParams({'amount': amount}),
+  });
+}
 
 final _minText = RegExp(
   r'^(\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?)\s*min$',

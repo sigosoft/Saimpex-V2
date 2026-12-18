@@ -155,6 +155,8 @@ class FoodRepository {
       'dist': dist,
       'discount': discount,
       'points': points,
+      // API §6.22: the store's minimum item subtotal (0 = none).
+      'min_order_value': minOrderValue(raw['min_order_value']),
       'latitude': raw['latitude']?.toString() ?? '',
       'longitude': raw['longitude']?.toString() ?? '',
       'delivery_radius_km': raw['delivery_radius_km'],
@@ -685,7 +687,7 @@ class FoodRepository {
       'points': points,
       'isClosed': isClosed,
       'isTemporarilyClosed': isTemporarilyClosed,
-      'opensAt': raw['opens_at']?.toString() ?? '10 AM',
+      'opensAt': raw['opens_at']?.toString() ?? '',
       'isFavourite': _asInt(raw['is_favorite']) == 1,
       'address': raw['address']?.toString() ?? '',
       'latitude': raw['latitude']?.toString() ?? '',
