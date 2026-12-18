@@ -772,6 +772,30 @@ class _CategoryScreenState extends State<CategoryScreen> {
     );
   }
 
+  /// The map's pins, each with the full restaurant card (cuisine, reviews,
+  /// delivery time, fee, open status) when the lists above have it; the pin
+  /// list itself only carries the basics.
+  List<Map<String, dynamic>> get _mapCards {
+    if (mapStores.isEmpty) return items;
+    final cards = <String, Map<String, dynamic>>{};
+    for (final card in [...under30Restaurants, ...items]) {
+      final id = '${card['restaurant_id'] ?? card['id'] ?? ''}';
+      if (id.isNotEmpty) cards[id] = card;
+    }
+    return [
+      for (final pin in mapStores)
+        () {
+          final card = cards['${pin['restaurant_id'] ?? pin['id'] ?? ''}'];
+          if (card == null) return pin;
+          final merged = {...pin, ...card};
+          for (final key in const ['latitude', 'longitude']) {
+            if ('${card[key] ?? ''}'.isEmpty) merged[key] = pin[key];
+          }
+          return merged;
+        }(),
+    ];
+  }
+
   Widget _buildTrendingSectionHeader({
     required bool showSeeAll,
     VoidCallback? onSeeAll,
@@ -808,7 +832,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
               // The home's map pins, else the restaurants listed here.
               onTap: () => Get.to(
                 () => StoreMapScreen(
-                  stores: mapStores.isNotEmpty ? mapStores : items,
+                  stores: _mapCards,
+                  openLabelKey: 'core_store_map_view_menu',
                   onOpen: (store) =>
                       Get.to(() => RestaurantDetailsScreen(restaurant: store)),
                 ),
