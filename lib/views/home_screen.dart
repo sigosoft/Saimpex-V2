@@ -2177,7 +2177,7 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
                 height: 140,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                fallbackIcon: Icons.image_outlined,
+                showFallback: false,
               ),
             ),
           );
@@ -2200,7 +2200,7 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
                           height: 140,
                           width: double.infinity,
                           fit: BoxFit.cover,
-                          fallbackIcon: Icons.image_outlined,
+                          showFallback: false,
                         )
                       : const SizedBox(height: 140),
                 ),
