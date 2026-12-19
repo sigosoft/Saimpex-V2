@@ -37,6 +37,7 @@ import 'water/water_supplier_details_screen.dart';
 import '../utils/app_fonts.dart';
 import '../utils/order_details_opener.dart';
 import '../utils/reorder.dart';
+import 'widgets/net_image.dart';
 import 'widgets/rating_offer_badges.dart';
 import '../utils/store_labels.dart';
 
@@ -1095,11 +1096,12 @@ class HomeScreen extends StatelessWidget {
               final image = (home.homePromos[index]['image'] ?? '').toString();
               return ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Image.network(
+                child: NetImage(
                   image,
+                  width: double.infinity,
                   height: 150,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  showFallback: false,
                 ),
               );
             },
@@ -1191,17 +1193,9 @@ class HomeScreen extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: (item['image'] ?? '').toString().startsWith('http')
-                      ? Image.network(
+                      ? NetImage(
                           (item['image'] ?? '').toString(),
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: const Color(0xFFF3EFEA),
-                                child: const Icon(
-                                  Icons.image_not_supported_outlined,
-                                  color: Colors.grey,
-                                ),
-                              ),
                         )
                       : (item['image'] ?? '').toString().isNotEmpty
                       ? Image.asset(
@@ -1664,22 +1658,12 @@ class HomeScreen extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16),
                   child: image.startsWith('http')
-                      ? Image.network(
+                      ? NetImage(
                           image,
                           width: 54,
                           height: 54,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                width: 54,
-                                height: 54,
-                                color: const Color(0xFFF3EFEA),
-                                child: const Icon(
-                                  Icons.image_not_supported_outlined,
-                                  color: Colors.grey,
-                                  size: 16,
-                                ),
-                              ),
+                          iconSize: 20,
                         )
                       : Container(
                           width: 54,
@@ -1896,17 +1880,9 @@ class HomeScreen extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: (item['image'] ?? '').toString().startsWith('http')
-                      ? Image.network(
+                      ? NetImage(
                           (item['image'] ?? '').toString(),
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: const Color(0xFFF3EFEA),
-                                child: const Icon(
-                                  Icons.image_not_supported_outlined,
-                                  color: Colors.grey,
-                                ),
-                              ),
                         )
                       : (item['image'] ?? '').toString().isNotEmpty
                       ? Image.asset(
@@ -2188,12 +2164,12 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: Image.network(
+              child: NetImage(
                 (slides.first['image'] ?? '').toString(),
                 height: 140,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const SizedBox(height: 140),
+                showFallback: false,
               ),
             ),
           );
@@ -2211,13 +2187,12 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
                   child: image.startsWith('http')
-                      ? Image.network(
+                      ? NetImage(
                           image,
                           height: 140,
                           width: double.infinity,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              const SizedBox(height: 140),
+                          showFallback: false,
                         )
                       : const SizedBox(height: 140),
                 ),
