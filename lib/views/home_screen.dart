@@ -10,6 +10,7 @@ import '../controllers/select_location_controller.dart';
 import '../core/network/api_constants.dart';
 import 'category_screen.dart';
 import 'under_30_min_screen.dart';
+import '../utils/open_vendor_card.dart';
 import 'water/water_screen.dart';
 import 'services/car_wash_screen.dart';
 import 'services/gas_screen.dart';
@@ -931,6 +932,9 @@ class HomeScreen extends StatelessWidget {
             supplier: {...store, 'vendorId': int.tryParse('${item['id']}')},
           ),
         );
+      case 'under_30_minutes':
+        // Mixed list: food, grocery, pharmacy and water stores.
+        openVendorCard(item);
       default:
         Get.to(() => RestaurantDetailsScreen(restaurant: item));
     }
@@ -956,7 +960,9 @@ class HomeScreen extends StatelessWidget {
               // under 30 min); the backend's 'food' target opened the whole
               // Food screen with every restaurant.
               : sectionKey == 'under_30_minutes'
-              ? () => Get.to(() => const Under30MinScreen())
+              ? () => Get.to(
+                  () => Under30MinScreen(title: 'core_category_under_30'.tr),
+                )
               : () => _openSeeAll(controller, seeAll),
           showTrendingIcon: sectionKey == 'trending',
         ),
