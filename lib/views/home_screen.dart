@@ -2182,31 +2182,57 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
             ),
           );
         }
-        return SizedBox(
-          height: 140,
-          child: PageView.builder(
-            controller: _pageController,
-            itemCount: slides.length,
-            onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (context, index) {
-              final image = (slides[index]['image'] ?? '').toString();
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: image.startsWith('http')
-                      ? NetImage(
-                          image,
-                          height: 140,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          showFallback: false,
-                        )
-                      : const SizedBox(height: 140),
-                ),
-              );
-            },
-          ),
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 140,
+              child: PageView.builder(
+                controller: _pageController,
+                itemCount: slides.length,
+                onPageChanged: (i) => setState(() => _index = i),
+                itemBuilder: (context, index) {
+                  final image = (slides[index]['image'] ?? '').toString();
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: image.startsWith('http')
+                          ? NetImage(
+                              image,
+                              height: 140,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              showFallback: false,
+                            )
+                          : const SizedBox(height: 140),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            // Page dots: the current one is a longer orange pill.
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < slides.length; i++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOut,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    width: i == _index ? 22 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: i == _index
+                          ? const Color(0xFFFF5216)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         );
       }
       return const SizedBox.shrink();
