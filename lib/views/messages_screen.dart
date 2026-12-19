@@ -7,6 +7,7 @@ import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/dio_client.dart';
 import '../core/storage/session_store.dart';
+import '../controllers/home_controller.dart';
 import '../models/chat_repository.dart';
 import '../navigation/bottom_nav_router.dart';
 import '../utils/api_language.dart';
@@ -17,6 +18,7 @@ import '../widgets/home_background_blend.dart';
 
 import '../utils/app_fonts.dart';
 import 'package:saimpex_v2/utils/mauritania_time.dart';
+
 class MessagesScreen extends StatefulWidget {
   final Map<String, dynamic>? restaurant;
   final bool showBottomNav;
@@ -44,6 +46,16 @@ class _MessagesScreenState extends State<MessagesScreen> {
         ? Get.find<DioClient>()
         : Get.put(DioClient(session), permanent: true);
     return Get.put(ChatRepository(dio), permanent: true);
+  }
+
+  /// The Chat tab's badge shows the same total as the conversations listed.
+  void _syncUnreadBadge() {
+    if (!Get.isRegistered<HomeController>()) return;
+    var total = 0;
+    for (final chat in _chats) {
+      total += (chat['unreadCount'] as int?) ?? 0;
+    }
+    Get.find<HomeController>().setChatUnread(total);
   }
 
   String _formatTimestamp(dynamic raw) {
@@ -90,6 +102,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
       );
       if (!mounted) return;
       setState(() => _chats.removeWhere((c) => c['id'] == chat['id']));
+      _syncUnreadBadge();
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
@@ -199,6 +212,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
         _chats = parsedChats;
         _isLoading = false;
       });
+      _syncUnreadBadge();
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoading = false);

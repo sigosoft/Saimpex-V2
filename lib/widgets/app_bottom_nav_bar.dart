@@ -154,6 +154,7 @@ class AppBottomNavBar extends StatelessWidget {
                       index: HomeController.navChat,
                       label: 'Chat',
                       asset: null,
+                      observeChatBadge: true,
                     ),
                     _navItem(
                       index: HomeController.navProfile,
@@ -211,6 +212,7 @@ class AppBottomNavBar extends StatelessWidget {
     required String label,
     required String? asset,
     bool observeCartBadge = false,
+    bool observeChatBadge = false,
   }) {
     final isSelected = index == selectedIndex;
     final name = _nameOf(label);
@@ -242,6 +244,13 @@ class AppBottomNavBar extends StatelessWidget {
                             ? Get.find<HomeController>()
                             : Get.put(HomeController());
                         return icon(controller.cartItemCount.value);
+                      })
+                    : observeChatBadge
+                    ? Obx(() {
+                        final controller = Get.isRegistered<HomeController>()
+                            ? Get.find<HomeController>()
+                            : Get.put(HomeController());
+                        return icon(controller.chatUnreadCount.value);
                       })
                     : icon(0),
               ),
@@ -377,7 +386,7 @@ class AppBottomNavBar extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  '$badgeCount',
+                  badgeCount > 99 ? '99+' : '$badgeCount',
                   style: AppFonts.outfit(
                     color: Colors.white,
                     fontSize: 9,
