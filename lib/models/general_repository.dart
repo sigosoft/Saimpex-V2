@@ -313,6 +313,9 @@ class GeneralRepository {
         'id':
             '${vendor['id'] ?? vendor['vendor_id'] ?? vendor['pharmacy_id'] ?? ''}',
         'title': name,
+        // 1 food, 2 grocery, 3 pharmacy, 4 water (homeHub cards carry it);
+        // the mixed Under 30 Minutes list opens each store on its own screen.
+        'vendorType': _asInt(vendor['vendor_type']),
         'subtitle': cuisine.isNotEmpty ? cuisine : category,
         'rating': vendor['rating']?.toString() ?? '',
         'time': localizedStoreText(vendor['delivery_time_text']),

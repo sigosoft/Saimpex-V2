@@ -1130,7 +1130,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
               ),
               if (under30Restaurants.isNotEmpty)
                 SeeAllButton(
-                  onTap: () => Get.to(() => const Under30MinScreen()),
+                  onTap: () =>
+                      Get.to(() => Under30MinScreen(items: under30Restaurants)),
                 ),
             ],
           ),

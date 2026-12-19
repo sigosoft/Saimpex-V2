@@ -5,17 +5,22 @@ import '../widgets/app_back_button.dart';
 import 'widgets/search_camera_button.dart';
 import '../widgets/filter_chip_style.dart';
 import 'coupons_screen.dart';
-import 'restaurant_details_screen.dart';
 import 'widgets/rating_offer_badges.dart';
 
 import '../utils/app_fonts.dart';
 import '../utils/store_labels.dart';
 import 'widgets/search_mic_button.dart';
+import '../utils/open_vendor_card.dart';
 
 class Under30MinScreen extends StatelessWidget {
   final String title;
 
-  const Under30MinScreen({super.key, this.title = 'Food'});
+  /// The stores to list. Home's Under 30 Minutes passes nothing and lists
+  /// every category (food, grocery, pharmacy, water); the Food screen passes
+  /// its restaurants so its See all stays restaurants only.
+  final List<Map<String, dynamic>>? items;
+
+  const Under30MinScreen({super.key, this.title = 'Food', this.items});
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +48,8 @@ class Under30MinScreen extends StatelessWidget {
 
     // Restaurants that deliver within 30 minutes, from homeHub's
     // under_30_minutes (loaded with Home).
-    final List<Map<String, dynamic>> items = controller.homeUnder30.toList();
+    final List<Map<String, dynamic>> items =
+        this.items ?? controller.homeUnder30.toList();
 
     return Container(
       decoration: const BoxDecoration(
@@ -243,11 +249,7 @@ class Under30MinScreen extends StatelessWidget {
                             item['isTemporarilyClosed'] == true ||
                             item['isTemporarilyClosed'] == 'true';
                         return GestureDetector(
-                          onTap: () {
-                            Get.to(
-                              () => RestaurantDetailsScreen(restaurant: item),
-                            );
-                          },
+                          onTap: () => openVendorCard(item),
                           child: Container(
                             margin: const EdgeInsets.only(bottom: 16),
                             height: 220,
