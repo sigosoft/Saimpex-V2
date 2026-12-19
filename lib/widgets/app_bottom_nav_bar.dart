@@ -280,11 +280,13 @@ class AppBottomNavBar extends StatelessWidget {
   }
 
   /// The slot under the dip: the Services name, level with the other names
-  /// (the disc above stands in for its icon).
+  /// (the disc above stands in for its icon). Same width as any other slot, so
+  /// the seven items are evenly spaced (a wider Services slot left a bigger gap
+  /// on both sides of it).
   Widget _servicesItem() {
     final isSelected = selectedIndex == HomeController.navServices;
-    return SizedBox(
-      width: _notchHalfWidth * 2 - 16,
+    return Expanded(
+      flex: _minSlotWidth.round(),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _handleTap(HomeController.navServices),
