@@ -9,6 +9,7 @@ import '../controllers/home_controller.dart';
 import '../controllers/select_location_controller.dart';
 import '../core/network/api_constants.dart';
 import 'category_screen.dart';
+import 'under_30_min_screen.dart';
 import 'water/water_screen.dart';
 import 'services/car_wash_screen.dart';
 import 'services/gas_screen.dart';
@@ -951,6 +952,11 @@ class HomeScreen extends StatelessWidget {
           title,
           items.isEmpty || seeAll.isEmpty
               ? null
+              // Under 30 Minutes' See all is its own list (only the stores
+              // under 30 min); the backend's 'food' target opened the whole
+              // Food screen with every restaurant.
+              : sectionKey == 'under_30_minutes'
+              ? () => Get.to(() => const Under30MinScreen())
               : () => _openSeeAll(controller, seeAll),
           showTrendingIcon: sectionKey == 'trending',
         ),
