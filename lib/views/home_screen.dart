@@ -2154,7 +2154,15 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
     final home = Get.find<HomeController>();
     return Obx(() {
       if (home.homeLoading.value && !home.homeLoaded.value) {
-        return const SizedBox.shrink();
+        // Home data still loading: a banner-shaped shimmer holds the space so
+        // the header and search bar do not jump when the banner arrives.
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: const ShimmerBox(height: 140, width: double.infinity),
+          ),
+        );
       }
       if (home.homeLoaded.value) {
         final slides = home.homeSliders;
@@ -2169,7 +2177,7 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
                 height: 140,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                showFallback: false,
+                fallbackIcon: Icons.image_outlined,
               ),
             ),
           );
@@ -2192,7 +2200,7 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
                           height: 140,
                           width: double.infinity,
                           fit: BoxFit.cover,
-                          showFallback: false,
+                          fallbackIcon: Icons.image_outlined,
                         )
                       : const SizedBox(height: 140),
                 ),
