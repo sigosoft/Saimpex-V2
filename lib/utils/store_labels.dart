@@ -25,6 +25,14 @@ String kmLabel(Object value) => 'core_unit_km'.trParams({'value': '$value'});
 
 String minLabel(Object value) => 'core_unit_min'.trParams({'value': '$value'});
 
+/// "11 h 27 min" (or "11 h" on the hour) in the app's language; the backend
+/// writes long delivery times in hours.
+String hoursLabel(Object hours, [Object? minutes]) {
+  final mins = int.tryParse('${minutes ?? 0}') ?? 0;
+  if (mins <= 0) return 'core_unit_hours'.trParams({'hours': '$hours'});
+  return 'core_unit_hours_min'.trParams({'hours': '$hours', 'mins': '$mins'});
+}
+
 String offLabel(Object value) =>
     'core_percent_off'.trParams({'value': '$value'});
 
@@ -52,14 +60,20 @@ final _minText = RegExp(
   r'^(\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?)\s*min$',
   caseSensitive: false,
 );
+final _hoursText = RegExp(
+  r'^(\d+)\s*h(?:\s+(\d+)\s*min)?$',
+  caseSensitive: false,
+);
 final _kmText = RegExp(r'^(\d+(?:\.\d+)?)\s*km$', caseSensitive: false);
 final _offText = RegExp(r'^(\d+(?:\.\d+)?)\s*%\s*off$', caseSensitive: false);
 
-/// The API's ready-made card texts ("14-19 min", "1.2 Km", "9% OFF") are
-/// English only; rebuilds the plain ones in the app's language and leaves
-/// any other text as it is.
+/// The API's ready-made card texts ("14-19 min", "11 h 27 min", "1.2 Km",
+/// "9% OFF") are English only; rebuilds the plain ones in the app's language
+/// and leaves any other text as it is.
 String localizedStoreText(Object? text) {
   final value = (text ?? '').toString().trim();
+  final hours = _hoursText.firstMatch(value);
+  if (hours != null) return hoursLabel(hours.group(1)!, hours.group(2));
   final min = _minText.firstMatch(value);
   if (min != null) return minLabel(min.group(1)!.replaceAll(' ', ''));
   final km = _kmText.firstMatch(value);
