@@ -1114,6 +1114,7 @@ class HomeScreen extends StatelessWidget {
                   height: 150,
                   fit: BoxFit.cover,
                   showFallback: false,
+                  showLoading: false,
                 ),
               );
             },
@@ -2166,15 +2167,9 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
     final home = Get.find<HomeController>();
     return Obx(() {
       if (home.homeLoading.value && !home.homeLoaded.value) {
-        // Home data still loading: a banner-shaped shimmer holds the space so
-        // the header and search bar do not jump when the banner arrives.
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: const ShimmerBox(height: 140, width: double.infinity),
-          ),
-        );
+        // Home data still loading: show nothing, but keep the banner's height
+        // so the header and search bar do not jump when the banner arrives.
+        return const SizedBox(height: 140);
       }
       if (home.homeLoaded.value) {
         final slides = home.homeSliders;
@@ -2190,6 +2185,7 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
                 width: double.infinity,
                 fit: BoxFit.cover,
                 showFallback: false,
+                showLoading: false,
               ),
             ),
           );
@@ -2216,6 +2212,7 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
                               width: double.infinity,
                               fit: BoxFit.cover,
                               showFallback: false,
+                              showLoading: false,
                             )
                           : const SizedBox(height: 140),
                     ),

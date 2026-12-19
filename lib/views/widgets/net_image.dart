@@ -15,6 +15,7 @@ class NetImage extends StatefulWidget {
     this.fallbackIcon = Icons.restaurant_rounded,
     this.iconSize,
     this.showFallback = true,
+    this.showLoading = true,
   });
 
   final String url;
@@ -29,6 +30,10 @@ class NetImage extends StatefulWidget {
   /// false: show nothing (an empty box) when it cannot be loaded, for banners
   /// that should simply disappear.
   final bool showFallback;
+
+  /// false: show nothing while it loads (no shimmer, no grey base), for banners
+  /// that should just appear when ready.
+  final bool showLoading;
 
   @override
   State<NetImage> createState() => _NetImageState();
@@ -78,21 +83,23 @@ class _NetImageState extends State<NetImage>
   Widget _box({Widget? child}) =>
       SizedBox(width: widget.width, height: widget.height, child: child);
 
-  Widget _loading() => _box(
-    child: AnimatedBuilder(
-      animation: _shimmer,
-      builder: (context, _) => DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment(-1.0 + 2.0 * _shimmer.value, -0.3),
-            end: Alignment(1.0 + 2.0 * _shimmer.value, 0.3),
-            colors: const [_base, _glow, _base],
+  Widget _loading() => !widget.showLoading
+      ? _box()
+      : _box(
+          child: AnimatedBuilder(
+            animation: _shimmer,
+            builder: (context, _) => DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment(-1.0 + 2.0 * _shimmer.value, -0.3),
+                  end: Alignment(1.0 + 2.0 * _shimmer.value, 0.3),
+                  colors: const [_base, _glow, _base],
+                ),
+              ),
+              child: const SizedBox.expand(),
+            ),
           ),
-        ),
-        child: const SizedBox.expand(),
-      ),
-    ),
-  );
+        );
 
   Widget _failed() {
     if (!widget.showFallback) return _box();
@@ -142,7 +149,9 @@ class _NetImageState extends State<NetImage>
             Positioned.fill(
               child: frame == null
                   ? _loading()
-                  : const ColoredBox(color: _base),
+                  : (widget.showLoading
+                        ? const ColoredBox(color: _base)
+                        : const SizedBox.shrink()),
             ),
             AnimatedOpacity(
               opacity: frame == null ? 0 : 1,
