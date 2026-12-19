@@ -162,3 +162,52 @@ class _NetImageState extends State<NetImage>
     );
   }
 }
+
+/// A plain shimmering box, for a spot whose content has not arrived yet (for
+/// example the Home banner while the Home data loads).
+class ShimmerBox extends StatefulWidget {
+  const ShimmerBox({super.key, this.width, this.height});
+
+  final double? width;
+  final double? height;
+
+  @override
+  State<ShimmerBox> createState() => _ShimmerBoxState();
+}
+
+class _ShimmerBoxState extends State<ShimmerBox>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: widget.width,
+    height: widget.height,
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment(-1.0 + 2.0 * _c.value, -0.3),
+            end: Alignment(1.0 + 2.0 * _c.value, 0.3),
+            colors: const [
+              Color(0xFFF3EFEA),
+              Color(0xFFFBF8F4),
+              Color(0xFFF3EFEA),
+            ],
+          ),
+        ),
+        child: const SizedBox.expand(),
+      ),
+    ),
+  );
+}
