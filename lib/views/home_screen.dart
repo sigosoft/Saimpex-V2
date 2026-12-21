@@ -933,7 +933,10 @@ class HomeScreen extends StatelessWidget {
           ),
         );
       case 'under_30_minutes':
-        // Mixed list: food, grocery, pharmacy and water stores.
+      case 'trending':
+        // Mixed lists: food and grocery (Trending), or all four (Under 30
+        // Minutes). A grocery card opened the restaurant screen, which has no
+        // items for it ("No items available").
         openVendorCard(item);
       default:
         Get.to(() => RestaurantDetailsScreen(restaurant: item));
