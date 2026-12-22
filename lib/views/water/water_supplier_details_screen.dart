@@ -965,194 +965,201 @@ class _WaterSupplierDetailsScreenState
               ],
             ),
 
-            // Details Area
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item['title'] as String,
-                    style: AppFonts.outfit(
-                      color: const Color(0xFF1A1A1A),
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+            // Details Area. Expanded + Spacer pin the button row to the card
+            // bottom, so ADD lines up across cards whatever the title length.
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item['title'] as String,
+                      style: AppFonts.outfit(
+                        color: const Color(0xFF1A1A1A),
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      // Two lines so the pack size, e.g. "(Pack of 12)", is not cut
+                      // off: without it 0.5 L at 110 MRU looks dearer than 1.5 L at 90.
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    // Two lines so the pack size, e.g. "(Pack of 12)", is not cut
-                    // off: without it 0.5 L at 110 MRU looks dearer than 1.5 L at 90.
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 3),
+                    const SizedBox(height: 3),
 
-                  // Rating & Reviews
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        color: Color(0xFFFFB800),
-                        size: 13,
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        item['rating'] as String,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFF1A1A1A),
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
+                    // Rating & Reviews
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.star_rounded,
+                          color: Color(0xFFFFB800),
+                          size: 13,
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        item['reviews'] as String,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFF7A6A60),
-                          fontSize: 9,
+                        const SizedBox(width: 3),
+                        Text(
+                          item['rating'] as String,
+                          style: AppFonts.outfit(
+                            color: const Color(0xFF1A1A1A),
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
+                        const SizedBox(width: 4),
+                        Text(
+                          item['reviews'] as String,
+                          style: AppFonts.outfit(
+                            color: const Color(0xFF7A6A60),
+                            fontSize: 9,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
 
-                  // Price Row
-                  Row(
-                    children: [
-                      Text(
-                        item['price'] as String,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFFFF5216),
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        item['originalPrice'] as String,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFFA59A94),
-                          fontSize: 10,
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Action Buttons (SUBSCRIBE & ADD); Subscribe only when
-                  // the supplier has a plan for this product (W-05).
-                  Row(
-                    children: [
-                      if (_planProductIds.contains(
-                        int.tryParse('${item['productId']}'),
-                      )) ...[
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              Get.to(
-                                () => WaterProductSubscriptionScreen(
-                                  product: Map<String, dynamic>.from(item),
-                                  supplier: Map<String, dynamic>.from(
-                                    widget.supplier,
-                                  ),
-                                ),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 5),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: const Color(0xFFFF5216),
-                                  width: 1.0,
-                                ),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  'pw_subscribe_caps'.tr,
-                                  style: AppFonts.outfit(
-                                    color: const Color(0xFFFF5216),
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
+                    // Price Row
+                    Row(
+                      children: [
+                        Text(
+                          item['price'] as String,
+                          style: AppFonts.outfit(
+                            color: const Color(0xFFFF5216),
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
                         const SizedBox(width: 6),
-                      ],
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: handleAdd,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            decoration: BoxDecoration(
-                              gradient: _supplierNotAccepting
-                                  ? null
-                                  : const LinearGradient(
-                                      colors: [
-                                        Color(0xFFFF5216),
-                                        Color(0xFFFFAE00),
-                                      ],
-                                      begin: Alignment.centerLeft,
-                                      end: Alignment.centerRight,
-                                    ),
-                              color: _supplierNotAccepting
-                                  ? const Color(0xFFA59A94)
-                                  : null,
-                              borderRadius: BorderRadius.circular(14),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(
-                                    0xFFFF5216,
-                                  ).withValues(alpha: 0.25),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child:
-                                _addingProductId != null &&
-                                    '$_addingProductId' ==
-                                        '${item['productId']}'
-                                ? const Center(
-                                    child: SizedBox(
-                                      width: 12,
-                                      height: 12,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 1.6,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  )
-                                : Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        Icons.shopping_cart_outlined,
-                                        color: Colors.white,
-                                        size: 11,
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        _supplierNotAccepting
-                                            ? 'pw_closed_caps'.tr
-                                            : 'pw_add_caps'.tr,
-                                        style: AppFonts.outfit(
-                                          color: Colors.white,
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                        Text(
+                          item['originalPrice'] as String,
+                          style: AppFonts.outfit(
+                            color: const Color(0xFFA59A94),
+                            fontSize: 10,
+                            decoration: TextDecoration.lineThrough,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const Spacer(),
+
+                    // Action Buttons (SUBSCRIBE & ADD); Subscribe only when
+                    // the supplier has a plan for this product (W-05).
+                    Row(
+                      children: [
+                        if (_planProductIds.contains(
+                          int.tryParse('${item['productId']}'),
+                        )) ...[
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                Get.to(
+                                  () => WaterProductSubscriptionScreen(
+                                    product: Map<String, dynamic>.from(item),
+                                    supplier: Map<String, dynamic>.from(
+                                      widget.supplier,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: const Color(0xFFFF5216),
+                                    width: 1.0,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    'pw_subscribe_caps'.tr,
+                                    style: AppFonts.outfit(
+                                      color: const Color(0xFFFF5216),
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: handleAdd,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              decoration: BoxDecoration(
+                                gradient: _supplierNotAccepting
+                                    ? null
+                                    : const LinearGradient(
+                                        colors: [
+                                          Color(0xFFFF5216),
+                                          Color(0xFFFFAE00),
+                                        ],
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                      ),
+                                color: _supplierNotAccepting
+                                    ? const Color(0xFFA59A94)
+                                    : null,
+                                borderRadius: BorderRadius.circular(14),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(
+                                      0xFFFF5216,
+                                    ).withValues(alpha: 0.25),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child:
+                                  _addingProductId != null &&
+                                      '$_addingProductId' ==
+                                          '${item['productId']}'
+                                  ? const Center(
+                                      child: SizedBox(
+                                        width: 12,
+                                        height: 12,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 1.6,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    )
+                                  : Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.shopping_cart_outlined,
+                                          color: Colors.white,
+                                          size: 11,
+                                        ),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          _supplierNotAccepting
+                                              ? 'pw_closed_caps'.tr
+                                              : 'pw_add_caps'.tr,
+                                          style: AppFonts.outfit(
+                                            color: Colors.white,
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
