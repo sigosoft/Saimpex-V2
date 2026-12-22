@@ -567,6 +567,10 @@ class _WaterSupplierDetailsScreenState
                             )
                           : GridView.builder(
                               shrinkWrap: true,
+                              // Without this the grid adds the status-bar
+                              // inset above the first row (big gap under
+                              // the "Products" heading).
+                              padding: EdgeInsets.zero,
                               physics: const NeverScrollableScrollPhysics(),
                               itemCount: _visibleProducts.length,
                               gridDelegate:
