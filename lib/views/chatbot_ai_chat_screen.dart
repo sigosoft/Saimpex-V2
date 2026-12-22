@@ -64,6 +64,28 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
     super.initState();
     _languageCode = widget.languageCode;
     _resetIdleTimer();
+    _resumeLatest();
+  }
+
+  /// Reopening the assistant continues the latest conversation (the server
+  /// keeps them), so the customer sees where they left off. "New chat" in
+  /// the history sheet still starts a fresh one. Silent when there is none
+  /// or the customer has no session.
+  Future<void> _resumeLatest() async {
+    if (!Get.isRegistered<ChatbotRepository>()) return;
+    try {
+      final rows = await Get.find<ChatbotRepository>().conversations(
+        _apiLanguage,
+      );
+      if (!mounted || rows.isEmpty) return;
+      // The customer already typed or picked something while this loaded.
+      if (_conversationId != null || _messages.isNotEmpty || _sending) return;
+      final id = int.tryParse('${rows.first['id']}');
+      if (id == null) return;
+      await _openConversation(id, silent: true);
+    } on ApiException {
+      // No history to show; the empty chat is fine.
+    }
   }
 
   Future<void> _agree() async {
@@ -408,7 +430,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
     await _openConversation(picked);
   }
 
-  Future<void> _openConversation(int id) async {
+  Future<void> _openConversation(int id, {bool silent = false}) async {
     setState(() => _sending = true);
     try {
       final rows = await Get.find<ChatbotRepository>().transcript(
@@ -431,7 +453,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
           ]);
       });
     } on ApiException catch (error) {
-      if (mounted) _showSnack(error.message);
+      if (mounted && !silent) _showSnack(error.message);
     } finally {
       if (mounted) setState(() => _sending = false);
       _scrollToBottom();
