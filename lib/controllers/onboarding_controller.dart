@@ -14,47 +14,18 @@ class OnboardingController extends GetxController {
   final selectedLanguage = AppLocale.label.obs;
   final splashSlides = <Map<String, dynamic>>[].obs;
 
-  /// Built-in slides; title and description hold translation keys.
-  static final List<OnboardingModel> localPages = [
-    OnboardingModel(
-      title: 'core_onboarding_title_1',
-      description: 'core_onboarding_desc_1',
-      imagePath: 'lib/assets/images/Onboard1.png',
-    ),
-    OnboardingModel(
-      title: 'core_onboarding_title_2',
-      description: 'core_onboarding_desc_2',
-      imagePath: 'lib/assets/images/Onboard2.png',
-    ),
-    OnboardingModel(
-      title: 'core_onboarding_title_3',
-      description: 'core_onboarding_desc_3',
-      // The design's page 3 picture had a "PREMIUM50" coupon and "Flat 20%
-      // OFF" printed on it, offers that don't exist (CA-04). The rider and
-      // parcel picture fits "track your order" until new artwork arrives;
-      // Admin's splash images replace it when they load.
-      imagePath: 'lib/assets/images/Onboard2.png',
-    ),
-  ];
+  /// True until the splash request has finished (slides or not).
+  final loading = true.obs;
 
-  static OnboardingModel _localPage(int index) {
-    final page = localPages[index];
-    return OnboardingModel(
-      title: page.title.tr,
-      description: page.description.tr,
-      imagePath: page.imagePath,
-    );
-  }
+  /// Set by the onboarding screen: with no slides from the server there is
+  /// nothing to show, so the app opens straight into the shell.
+  bool leaveIfEmpty = false;
 
-  int get pageCount =>
-      splashSlides.isEmpty ? localPages.length : splashSlides.length;
+  int get pageCount => splashSlides.length;
 
   bool get isLastPage => currentIndex.value == pageCount - 1;
 
   OnboardingModel pageAt(int index) {
-    if (splashSlides.isEmpty) {
-      return _localPage(index.clamp(0, localPages.length - 1));
-    }
     final slide = splashSlides[index.clamp(0, splashSlides.length - 1)];
     final content = _localizedContent(slide);
     final parts = content.split(RegExp(r'\r?\n\s*\r?\n'));
@@ -62,15 +33,10 @@ class OnboardingController extends GetxController {
     final description = parts.length > 1
         ? parts.sublist(1).join('\n\n').trim()
         : '';
-    final fallback = _localPage(index % localPages.length);
-    final image = slide['image']?.toString() ?? '';
-    if (title.isEmpty && description.isEmpty && image.isEmpty) {
-      return fallback;
-    }
     return OnboardingModel(
-      title: title.isEmpty ? fallback.title : title,
+      title: title,
       description: description,
-      imagePath: image.isEmpty ? fallback.imagePath : image,
+      imagePath: slide['image']?.toString() ?? '',
     );
   }
 
@@ -100,10 +66,25 @@ class OnboardingController extends GetxController {
       final slides = await Get.find<GeneralRepository>().fetchSplash(
         _languageCode(selectedLanguage.value),
       );
-      if (slides.isNotEmpty) splashSlides.assignAll(slides);
+      splashSlides.assignAll(
+        slides.where(
+          (slide) =>
+              _localizedContent(slide).isNotEmpty ||
+              (slide['image']?.toString() ?? '').isNotEmpty,
+        ),
+      );
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      loading.value = false;
+      if (splashSlides.isEmpty && leaveIfEmpty) openShell();
     }
+  }
+
+  /// Nothing to show: go in without marking the slides as seen, so the next
+  /// launch asks the server again.
+  void openShell() {
+    Get.offAll(() => const MainShellScreen(), transition: Transition.fadeIn);
   }
 
   void onPageChanged(int index) {
