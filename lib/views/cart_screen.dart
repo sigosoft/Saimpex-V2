@@ -735,6 +735,17 @@ class _CartScreenState extends State<CartScreen> {
         }
       }
       if (!mounted) return;
+      // Timed out: the server may have placed the order anyway (the customer
+      // gets the "Order Placed" notification but never the response).
+      if (error.isTimeout && selectedPaymentIndex != 1) {
+        if (await _openSuccessIfOrderPlaced(payable)) return;
+        if (!mounted) return;
+        showAppToast(
+          'orders_checkout_timeout'.tr,
+          backgroundColor: const Color(0xFFEF4444),
+        );
+        return;
+      }
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
       // Refused Pay After Delivery: refresh why, which may hide the option.
       if (selectedPaymentIndex == 3) _loadPayAfterDelivery();
@@ -742,6 +753,25 @@ class _CartScreenState extends State<CartScreen> {
     } finally {
       _placingOrder = false;
     }
+  }
+
+  /// After a checkout timeout: reload the cart. An empty cart means the order
+  /// went through, so clear what the cart screen holds and show the success
+  /// screen (without the order number, which the lost response carried).
+  Future<bool> _openSuccessIfOrderPlaced(int payable) async {
+    await _loadCart();
+    if (!mounted || !_cartLoaded || _apiItems.isNotEmpty) return false;
+    ItemNotes.clear();
+    _syncHomeCartBadgeCount(0);
+    Get.off(
+      () => OrderSuccessScreen(
+        orderId: null,
+        amount: mruMoney(payable),
+        catalog: _isCatalogCart,
+        selfPickup: !isDelivery,
+      ),
+    );
+    return true;
   }
 
   /// Checkout refused the order (422): the coupon may be used up, or a

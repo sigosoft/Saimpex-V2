@@ -86,6 +86,12 @@ class OrderRepository {
       () => _client.dio.post(
         version2 ? ApiConstants.checkoutV2 : ApiConstants.checkout,
         data: FormData.fromMap(fields),
+        options: Options(
+          // Placing an order can take longer than 30 s on a slow server; the
+          // order may still be placed when the app gives up waiting.
+          sendTimeout: const Duration(seconds: 90),
+          receiveTimeout: const Duration(seconds: 90),
+        ),
       ),
       language,
     );
@@ -151,6 +157,12 @@ class OrderRepository {
           if (scheduledFor != null)
             'scheduled_for': scheduledForValue(scheduledFor),
         }),
+        options: Options(
+          // Placing an order can take longer than 30 s on a slow server; the
+          // order may still be placed when the app gives up waiting.
+          sendTimeout: const Duration(seconds: 90),
+          receiveTimeout: const Duration(seconds: 90),
+        ),
       ),
       language,
     );
