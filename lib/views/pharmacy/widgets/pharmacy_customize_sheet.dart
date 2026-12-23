@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../utils/app_fonts.dart';
 import '../../../utils/currency.dart';
+import '../../widgets/search_mic_button.dart';
 void showPharmacyCustomizeSheet(
   BuildContext context, {
   required Map<String, dynamic> food,
@@ -293,18 +294,11 @@ void showPharmacyCustomizeSheet(
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  Container(
-                                    width: 28,
-                                    height: 28,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFFFF0EA),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.mic_none_rounded,
-                                      color: Color(0xFFFF5216),
-                                      size: 15,
-                                    ),
+                                  SearchMicButton(
+                                    controller: notesController,
+                                    append: true,
+                                    size: 28,
+                                    iconSize: 15,
                                   ),
                                 ],
                               ),

@@ -13,6 +13,7 @@ import '../chat_screen.dart';
 import 'water_product_subscription_screen.dart';
 import 'widgets/water_product_card.dart';
 import 'widgets/water_product_details_sheet.dart';
+import '../widgets/search_mic_button.dart';
 
 import '../../utils/app_fonts.dart';
 
@@ -345,20 +346,11 @@ class _WaterSupplierScreenState extends State<WaterSupplierScreen> {
                     ),
                   ),
                 ),
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFF0EA),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Image.asset(
-                      'lib/assets/images/Voice.png',
-                      width: 12,
-                      height: 12,
-                    ),
-                  ),
+                SearchMicButton(
+                  controller: searchController,
+                  onSearch: (_) => setState(() {}),
+                  size: 28,
+                  iconSize: 14,
                 ),
               ],
             ),
