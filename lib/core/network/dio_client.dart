@@ -7,6 +7,7 @@ import 'package:get/get.dart' show Trans;
 import '../storage/session_store.dart';
 import 'api_constants.dart';
 import 'api_message.dart';
+import 'request_loader.dart';
 
 class DioClient {
   DioClient(this.session) {
@@ -37,20 +38,33 @@ class DioClient {
           } else if (!isOpenAuth && token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
+          if (RequestLoader.shouldShow(
+            options,
+            isOwnApi: isOwnApi(options.uri),
+          )) {
+            RequestLoader.begin(options);
+          }
           logDioRequest(options);
           handler.next(options);
         },
         onResponse: (response, handler) {
+          RequestLoader.end(response.requestOptions);
           logDioResponse(response);
           handler.next(response);
         },
         onError: (error, handler) async {
           logDioError(error);
+          // A guest's first cart request is retried below with the spinner still
+          // up; the retry ends it. Every other failure ends it here.
+          if (!_needsGuestSession(error)) {
+            RequestLoader.end(error.requestOptions);
+          }
           // A guest's first cart request: start a guest session and retry once.
           if (_needsGuestSession(error)) {
             final retried = await _retryWithGuestSession(error.requestOptions);
             if (retried != null) return handler.resolve(retried);
           }
+          RequestLoader.end(error.requestOptions);
           // A guest token the server no longer knows (e.g. merged at login on another phone): drop it.
           if (error.response?.statusCode == 401 &&
               !_serverSaysLoginRequired(error) &&
