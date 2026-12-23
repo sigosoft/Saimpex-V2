@@ -526,6 +526,10 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
     }
   }
 
+  /// A portion's own photo only; no photo means the plain placeholder.
+  String? _variantImage(Map<String, dynamic> variant) =>
+      ApiConstants.mediaUrl(variant['image']?.toString());
+
   Widget _portionSection(String? image) {
     final variants = _variants;
     return Column(
@@ -558,7 +562,7 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                         label: _variantLabel(variants[i]),
                         price: _variantPriceLabel(variants[i]),
                         selected: _variantIndex == i,
-                        image: image,
+                        image: _variantImage(variants[i]),
                         onTap: () => _selectVariant(i),
                       ),
                     ),
@@ -579,7 +583,7 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                     label: _variantLabel(variants[i]),
                     price: _variantPriceLabel(variants[i]),
                     selected: _variantIndex == i,
-                    image: image,
+                    image: _variantImage(variants[i]),
                     onTap: () => _selectVariant(i),
                   ),
                 ),
