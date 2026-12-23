@@ -170,6 +170,8 @@ const ordersStrings = <String, Map<String, String>>{
         'Could not open the payment page. Tap Place Order to try again.',
     'orders_payment_failed_retry':
         'Payment failed. Tap Place Order to try again.',
+    'orders_checkout_timeout':
+        'The connection was slow, so we could not confirm your order. Check My Orders before ordering again.',
     'orders_payment_not_completed_retry':
         'Payment not completed. Tap Place Order to pay for this order.',
     'orders_addons': 'Add-ons: @addons',
@@ -400,6 +402,8 @@ const ordersStrings = <String, Map<String, String>>{
         'Impossible d\'ouvrir la page de paiement. Appuyez sur Commander pour réessayer.',
     'orders_payment_failed_retry':
         'Le paiement a échoué. Appuyez sur Commander pour réessayer.',
+    'orders_checkout_timeout':
+        'La connexion était lente, nous n\'avons pas pu confirmer votre commande. Vérifiez Mes commandes avant de commander à nouveau.',
     'orders_payment_not_completed_retry':
         'Paiement non finalisé. Appuyez sur Commander pour payer cette commande.',
     'orders_addons': 'Suppléments : @addons',
@@ -622,6 +626,8 @@ const ordersStrings = <String, Map<String, String>>{
         'تعذّر فتح صفحة الدفع. اضغط على «اطلب الآن» للمحاولة مرة أخرى.',
     'orders_payment_failed_retry':
         'فشل الدفع. اضغط على «اطلب الآن» للمحاولة مرة أخرى.',
+    'orders_checkout_timeout':
+        'كان الاتصال بطيئًا ولم نتمكن من تأكيد طلبك. تحقق من طلباتي قبل الطلب مرة أخرى.',
     'orders_payment_not_completed_retry':
         'لم يكتمل الدفع. اضغط على «اطلب الآن» لدفع ثمن هذا الطلب.',
     'orders_addons': 'الإضافات: @addons',
