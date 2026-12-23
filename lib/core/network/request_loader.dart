@@ -64,9 +64,9 @@ class RequestLoader {
 
   static void _show() {
     if (_active == 0 || _entry != null) return;
-    final context = Get.overlayContext;
-    if (context == null) return;
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    // The app navigator's own overlay: above every route, and not part of any
+    // one of them, so it can't pop or cover a route by accident.
+    final overlay = Get.key.currentState?.overlay;
     if (overlay == null) return;
     _entry = OverlayEntry(
       builder: (_) => PopScope(
