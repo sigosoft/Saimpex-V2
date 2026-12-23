@@ -6,21 +6,55 @@ import 'package:flutter/material.dart';
 /// field in it ended up hidden behind the keys (Asana: pharmacy product sheet,
 /// 22 Dec). The sheet gets the keyboard's height as bottom padding, so it
 /// shrinks and its own scroll view keeps the focused field in view.
-class KeyboardAwareSheet extends StatelessWidget {
+class KeyboardAwareSheet extends StatefulWidget {
   final Widget child;
 
   const KeyboardAwareSheet({super.key, required this.child});
 
   @override
+  State<KeyboardAwareSheet> createState() => _KeyboardAwareSheetState();
+}
+
+class _KeyboardAwareSheetState extends State<KeyboardAwareSheet> {
+  static const _slide = Duration(milliseconds: 150);
+  double _lastInset = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    // The sheet is still sliding up and shrinking when the field takes focus,
+    // so Flutter's own scroll-into-view runs too early for a tall sheet (the
+    // food sheet's notes stayed hidden under its photo). Run it again once the
+    // slide is over.
+    if (inset > _lastInset) {
+      Future<void>.delayed(_slide + const Duration(milliseconds: 80), _reveal);
+    }
+    _lastInset = inset;
+  }
+
+  void _reveal() {
+    if (!mounted) return;
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused == null || !focused.mounted) return;
+    Scrollable.ensureVisible(
+      focused,
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOut,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AnimatedPadding(
-      duration: const Duration(milliseconds: 150),
+      duration: _slide,
       curve: Curves.easeOut,
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: MediaQuery.removeViewInsets(
         context: context,
         removeBottom: true,
-        child: child,
+        child: widget.child,
       ),
     );
   }
