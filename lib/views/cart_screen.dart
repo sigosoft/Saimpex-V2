@@ -755,23 +755,49 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
-  /// After a checkout timeout: reload the cart. An empty cart means the order
-  /// went through, so clear what the cart screen holds and show the success
-  /// screen (without the order number, which the lost response carried).
+  /// True when the server cart has no items left, i.e. the order took them.
+  /// A failed request says "not sure" (false), never "empty".
+  Future<bool> _serverCartIsEmpty() async {
+    if (!Get.isRegistered<CartRepository>()) return false;
+    final carts = Get.find<CartRepository>();
+    final language = apiLanguageCode();
+    try {
+      final cart = _isCatalogCart
+          ? await carts.fetchCatalogList(language)
+          : await carts.fetchList(language);
+      return cart.items.isEmpty;
+    } on ApiException catch (error) {
+      // "Cart not found": the order took the whole cart.
+      return error.statusCode == 404;
+    }
+  }
+
+  /// After a checkout timeout the server may still be placing the order (the
+  /// customer gets the "Order Placed" notification but never the response).
+  /// Wait up to ~20 s for the server cart to empty; if it does the order went
+  /// through, so clear what the cart screen holds and show the success screen
+  /// (without the order number, which the lost response carried).
   Future<bool> _openSuccessIfOrderPlaced(int payable) async {
-    await _loadCart();
-    if (!mounted || !_cartLoaded || _apiItems.isNotEmpty) return false;
-    ItemNotes.clear();
-    _syncHomeCartBadgeCount(0);
-    Get.off(
-      () => OrderSuccessScreen(
-        orderId: null,
-        amount: mruMoney(payable),
-        catalog: _isCatalogCart,
-        selfPickup: !isDelivery,
-      ),
-    );
-    return true;
+    for (var attempt = 0; attempt < 8; attempt++) {
+      if (attempt > 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 2500));
+      }
+      if (!mounted) return false;
+      if (await _serverCartIsEmpty()) {
+        ItemNotes.clear();
+        _syncHomeCartBadgeCount(0);
+        Get.off(
+          () => OrderSuccessScreen(
+            orderId: null,
+            amount: mruMoney(payable),
+            catalog: _isCatalogCart,
+            selfPickup: !isDelivery,
+          ),
+        );
+        return true;
+      }
+    }
+    return false;
   }
 
   /// Checkout refused the order (422): the coupon may be used up, or a
