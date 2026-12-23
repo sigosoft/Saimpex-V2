@@ -262,7 +262,14 @@ class _WalletScreenState extends State<WalletScreen> {
           },
         );
       },
-    ).whenComplete(controller.dispose);
+    ).whenComplete(
+      // whenComplete runs as the sheet starts closing, while its TextField is
+      // still on screen for the exit animation; dispose once that is over.
+      () => Future<void>.delayed(
+        const Duration(milliseconds: 400),
+        controller.dispose,
+      ),
+    );
   }
 
   @override

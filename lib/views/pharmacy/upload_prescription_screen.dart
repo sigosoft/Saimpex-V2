@@ -892,7 +892,14 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
           },
         );
       },
-    ).whenComplete(searchController.dispose);
+    ).whenComplete(
+      // whenComplete runs as the sheet starts closing, while its TextField is
+      // still on screen for the exit animation; dispose once that is over.
+      () => Future<void>.delayed(
+        const Duration(milliseconds: 400),
+        searchController.dispose,
+      ),
+    );
   }
 
   Widget _buildPharmacyPickerCard({
