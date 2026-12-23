@@ -1,4 +1,6 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../utils/app_fonts.dart';
@@ -37,7 +39,7 @@ void showPharmacyCustomizeSheet(
   final String qtyText1 = portion.isEmpty ? '1 Pack' : portion;
   final String qtyPrice1 = '${food['price'] ?? mruAmount(0)}';
 
-  showModalBottomSheet(
+  showKeyboardAwareSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -208,6 +210,9 @@ void showPharmacyCustomizeSheet(
                               child: TextField(
                                 controller: quantityController,
                                 keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
                                 style: AppFonts.outfit(
                                   fontSize: 12,
                                   color: const Color(0xFF2C2520),

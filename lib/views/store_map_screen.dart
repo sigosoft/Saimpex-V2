@@ -1,3 +1,4 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -286,7 +287,7 @@ class _StoreMapScreenState extends State<StoreMapScreen> {
 
   void _openFilterSheet() {
     FocusScope.of(context).unfocus();
-    showModalBottomSheet<void>(
+    showKeyboardAwareSheet<void>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(

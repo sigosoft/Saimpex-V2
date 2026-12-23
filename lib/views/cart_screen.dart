@@ -1,3 +1,4 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -483,7 +484,7 @@ class _CartScreenState extends State<CartScreen> {
       );
       return;
     }
-    final attached = await showModalBottomSheet<bool>(
+    final attached = await showKeyboardAwareSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -3638,7 +3639,7 @@ class _CartScreenState extends State<CartScreen> {
       'Late night',
     ];
 
-    showModalBottomSheet(
+    showKeyboardAwareSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
