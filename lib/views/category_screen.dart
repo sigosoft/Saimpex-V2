@@ -1,3 +1,4 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -1490,7 +1491,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   Future<void> _showFilterBottomSheet(BuildContext context) async {
-    final result = await showModalBottomSheet<Map<String, String>>(
+    final result = await showKeyboardAwareSheet<Map<String, String>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

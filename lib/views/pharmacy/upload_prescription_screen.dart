@@ -1,3 +1,4 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'dart:io';
 import '../../widgets/app_back_button.dart';
 import '../widgets/country_code_picker.dart';
@@ -707,7 +708,7 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
     final searchController = TextEditingController();
     var query = '';
 
-    showModalBottomSheet(
+    showKeyboardAwareSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

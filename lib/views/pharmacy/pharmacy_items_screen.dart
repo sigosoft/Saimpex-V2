@@ -1,3 +1,4 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:async';
@@ -205,7 +206,7 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
   }
 
   Future<void> _attachPrescription(int pharmacyId) async {
-    await showModalBottomSheet<bool>(
+    await showKeyboardAwareSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

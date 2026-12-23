@@ -1,3 +1,4 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/home_controller.dart';
@@ -667,7 +668,7 @@ class Under30MinScreen extends StatelessWidget {
   }
 
   void _showFilterBottomSheet(BuildContext context) {
-    showModalBottomSheet(
+    showKeyboardAwareSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

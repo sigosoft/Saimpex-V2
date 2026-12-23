@@ -1,3 +1,4 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -35,7 +36,7 @@ Future<void> showFoodItemCustomizeSheet({
   })
   onAddToCart,
 }) {
-  return showModalBottomSheet(
+  return showKeyboardAwareSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
