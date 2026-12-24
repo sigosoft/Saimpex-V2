@@ -109,6 +109,22 @@ class OrderTracking {
   /// The PIN card shows only for an order that needs one and has one.
   bool get showsDeliveryPin => deliveryPinRequired && deliveryPin.isNotEmpty;
 
+  /// Batch trip: what the app says while the driver makes another delivery
+  /// first, in the app language. Empty for a normal order, before pickup, and
+  /// when no stop comes before this one (the server then sends no message).
+  /// Never says anything about the other customers.
+  String get batchMessage {
+    final raw = _data['batch_delivery'];
+    if (raw is! Map) return '';
+    if ((int.tryParse('${raw['stops_before_you'] ?? 0}') ?? 0) <= 0) return '';
+    String text(String lang) {
+      final value = '${raw['message_$lang'] ?? ''}'.trim();
+      return value == 'null' ? '' : value;
+    }
+    final localized = text(apiLanguageCode());
+    return localized.isNotEmpty ? localized : text('en');
+  }
+
   Map<String, dynamic> _map(String key) {
     final value = _data[key];
     return value is Map ? Map<String, dynamic>.from(value) : const {};

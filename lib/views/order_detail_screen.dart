@@ -1166,7 +1166,7 @@ class _DeliveryTrackingState extends State<_DeliveryTracking> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showPin) ...[
-          TrackingSummary.pinCard(data.deliveryPin),
+          TrackingSummary.pinCard(data.deliveryPin, orderCode: data.orderCode),
           const SizedBox(height: 10),
         ],
         widget.addressCard,

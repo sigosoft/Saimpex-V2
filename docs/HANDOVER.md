@@ -1085,3 +1085,9 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
   - "today" for gas, water subscription and the laundry estimate.
 - **Helper:** `lib/utils/mauritania_time.dart` (`toMauritaniaTime`, `parseMauritaniaTime`, `mauritaniaNow`, `mauritaniaToday`). Its `mauritaniaNow` has the same fields as the one in `service_booking_submit.dart`; a file importing both must use only one.
 - **Checks:** `flutter analyze --no-pub` shows the same 5 issues as `main`. `test/mauritania_time_test.dart` has 3 tests, all passing. Not yet checked on a phone.
+
+### Batch trip: message and PIN order number (24 Dec) (`feature/batch-trip-pin-message`)
+- **Tracking:** `GET customer/trackOrder` now has `batch_delivery` (null for a normal order and before pickup). When `stops_before_you` is above 0 the tracking panel shows the message for the app language under the status (English if that language is missing); with 0 stops, or null, nothing shows. It refreshes with every tracking refresh. Nothing about other customers is shown.
+- **PIN card:** the title is now "PIN for ORD-001890" (FR "Code pour …", AR "رمز الطلب …") with the hint "Give the driver the PIN of the order you are receiving." It replaces the old "Give this code to the driver at the door." line; an order with no number keeps the old card. Used in the tracking panel (food, pharmacy, water, courier) and under Delivery Details in the order screen.
+- **Checks:** `flutter analyze --no-pub` is clean on the changed files; `test/batch_trip_test.dart` (message in en/fr/ar, 0 stops, missing language, PIN card text in en/fr/ar) passes. Not yet checked on a phone or with a real batch trip on dev.
+
