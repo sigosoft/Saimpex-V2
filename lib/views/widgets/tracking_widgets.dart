@@ -94,6 +94,34 @@ class TrackingSummary extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
+        // Batch trip: the driver delivers another order first.
+        if (data.batchMessage.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  Icons.info_outline_rounded,
+                  color: Color(0xFFFF5216),
+                  size: 15,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  data.batchMessage,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF7A6A60),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
         if (tag.isNotEmpty) ...[
           const SizedBox(height: 6),
           Text(
@@ -112,7 +140,7 @@ class TrackingSummary extends StatelessWidget {
         // placed while Admin had the PIN off have none: no card at all.
         if (data.showsDeliveryPin && !data.isFinished) ...[
           const SizedBox(height: 16),
-          pinCard(data.deliveryPin),
+          pinCard(data.deliveryPin, orderCode: code),
         ],
         const SizedBox(height: 20),
         // A self-pickup order has no driver: show where to collect it.
@@ -382,7 +410,12 @@ class TrackingSummary extends StatelessWidget {
   }
 
   /// Also used by the order details screen.
-  static Widget pinCard(String pin) {
+  ///
+  /// [orderCode] (e.g. ORD-001890) is shown in the title and the hint tells the
+  /// customer to give the driver the PIN of the order they are receiving: with
+  /// several orders in one trip each order has its own PIN.
+  static Widget pinCard(String pin, {String orderCode = ''}) {
+    final code = orderCode.trim().replaceFirst(RegExp(r'^#'), '');
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -400,7 +433,9 @@ class TrackingSummary extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'core_tracking_pin_title'.tr,
+                  code.isEmpty
+                      ? 'core_tracking_pin_title'.tr
+                      : 'core_tracking_pin_for'.trParams({'code': code}),
                   style: AppFonts.outfit(
                     color: const Color(0xFF2C2520),
                     fontSize: 13,
@@ -409,7 +444,9 @@ class TrackingSummary extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'core_tracking_pin_hint'.tr,
+                  code.isEmpty
+                      ? 'core_tracking_pin_hint'.tr
+                      : 'core_tracking_pin_receiving'.tr,
                   style: AppFonts.outfit(
                     color: const Color(0xFF8C7D73),
                     fontSize: 11,

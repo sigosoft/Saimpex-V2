@@ -532,6 +532,9 @@ const coreStrings = <String, Map<String, String>>{
     'core_tracking_on_the_way': 'On the way',
     'core_tracking_order': 'Order @code',
     'core_tracking_pin_hint': 'Give this code to the driver at the door.',
+    'core_tracking_pin_for': 'PIN for @code',
+    'core_tracking_pin_receiving':
+        'Give the driver the PIN of the order you are receiving.',
     'core_tracking_pin_title': 'Delivery PIN',
     'core_tracking_picked_up': 'Picked up',
     'core_tracking_pickup_from': 'Pick up from',
@@ -1107,6 +1110,9 @@ const coreStrings = <String, Map<String, String>>{
     'core_tracking_on_the_way': 'En route',
     'core_tracking_order': 'Commande @code',
     'core_tracking_pin_hint': 'Donnez ce code au livreur à la porte.',
+    'core_tracking_pin_for': 'Code pour @code',
+    'core_tracking_pin_receiving':
+        'Donnez au livreur le code de la commande que vous recevez.',
     'core_tracking_pin_title': 'Code de livraison',
     'core_tracking_picked_up': 'Retirée',
     'core_tracking_pickup_from': 'À retirer chez',
@@ -1645,6 +1651,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_tracking_on_the_way': 'في الطريق',
     'core_tracking_order': 'الطلب \u2066@code\u2069',
     'core_tracking_pin_hint': 'أعطِ هذا الرمز للسائق عند الباب.',
+    'core_tracking_pin_for': 'رمز الطلب \u2066@code\u2069',
+    'core_tracking_pin_receiving': 'أعطِ السائق رمز الطلب الذي تستلمه.',
     'core_tracking_pin_title': 'رمز التسليم',
     'core_tracking_picked_up': 'تم الاستلام',
     'core_tracking_pickup_from': 'الاستلام من',
