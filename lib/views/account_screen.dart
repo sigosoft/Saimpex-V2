@@ -16,6 +16,7 @@ import '../utils/api_language.dart';
 import '../utils/toast_helper.dart';
 import '../widgets/profile_image_view.dart';
 import 'my_favourites_screen.dart';
+import 'my_orders_screen.dart';
 import 'rewards_referral_screen.dart';
 import 'saved_addresses_screen.dart';
 import 'my_subscriptions_screen.dart';
@@ -741,7 +742,9 @@ class _AccountScreenState extends State<AccountScreen> {
         return GestureDetector(
           onTap: () {
             if (action['label'] == 'Orders') {
-              BottomNavRouter.go(HomeController.navOrders);
+              // Opened on top of Profile (not by switching the bottom tab), so
+              // Back from the list, and from an order, comes back to Profile.
+              Get.to(() => const MyOrdersScreen());
             } else if (action['label'] == 'My Favourite') {
               Get.to(() => const MyFavouritesScreen());
             } else if (action['label'] == 'Reward & Referral') {
