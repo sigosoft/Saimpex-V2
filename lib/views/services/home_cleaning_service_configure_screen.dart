@@ -142,8 +142,7 @@ class _HomeCleaningServiceConfigureScreenState
   bool get _isPestControl =>
       _texts('issues').isNotEmpty ||
       _title.toLowerCase().contains('pest') ||
-      _title.toLowerCase().contains('disinfection') ||
-      _pestIssues.isNotEmpty;
+      _title.toLowerCase().contains('disinfection');
 
   /// The service's own price, charged when no space or add-on is chosen.
   int get _basePrice {
@@ -680,7 +679,7 @@ class _HomeCleaningServiceConfigureScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  room['display'] as String,
+                  homeCleaningLabelText(room['label'] as String),
                   style: AppFonts.outfit(
                     color: const Color(0xFF1B2B4A),
                     fontSize: 14.5,
@@ -852,7 +851,7 @@ class _HomeCleaningServiceConfigureScreenState
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      item['display'] as String,
+                      homeCleaningLabelText(item['label'] as String),
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -893,7 +892,7 @@ class _HomeCleaningServiceConfigureScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  room['display'] as String,
+                  homeCleaningLabelText(room['label'] as String),
                   style: AppFonts.outfit(
                     color: const Color(0xFF1B2B4A),
                     fontSize: 14.5,
@@ -1269,7 +1268,7 @@ class _HomeCleaningServiceConfigureScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item['display'] as String,
+                  homeCleaningLabelText(item['label'] as String),
                   style: AppFonts.outfit(
                     color: const Color(0xFF1A1A1A),
                     fontSize: 14,
