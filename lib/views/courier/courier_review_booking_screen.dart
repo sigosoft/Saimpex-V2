@@ -350,7 +350,9 @@ class _CourierReviewBookingScreenState
       initialTime: TimeOfDay.fromDateTime(current),
     );
     if (time == null || !mounted) return;
-    final picked = DateTime(
+    // Mauritania time, like the window: a phone in another zone compared its
+    // own 10:00 with the window's and refused or allowed the wrong times.
+    final picked = DateTime.utc(
       date.year,
       date.month,
       date.day,
