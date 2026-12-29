@@ -1,3 +1,4 @@
+import '../../utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -221,13 +222,12 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
 
   /// The provider's price before tax; the cart's own estimate until the
   /// server answers.
-  int get _subtotal => (_quoted('subtotal') ?? widget.basePrice).round();
-  int? get _tax => _quoted('tax')?.round();
-  int get _toPay => (_quoted('total') ?? _subtotal).round();
+  num get _subtotal => _quoted('subtotal') ?? widget.basePrice;
+  num? get _tax => _quoted('tax');
+  num get _toPay => _quoted('total') ?? _subtotal;
 
   /// "…" until the server has priced the booking.
-  String _mruOrPending(int? amount) =>
-      amount == null ? '…' : 'mru'.trParams({'amount': '$amount'});
+  String _mruOrPending(num? amount) => amount == null ? '…' : mruMoney(amount);
 
   String get _slotDisplay {
     final d = _slotDate;
@@ -974,7 +974,7 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          _payRow('svc_total'.tr, 'mru'.trParams({'amount': '$_subtotal'})),
+          _payRow('svc_total'.tr, mruMoney(_subtotal)),
           const SizedBox(height: 10),
           _payRow('svc_tax'.tr, _mruOrPending(_tax)),
           if (_quoteError != null) ...[
@@ -1003,7 +1003,7 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
               ),
               const Spacer(),
               Text(
-                'mru'.trParams({'amount': '$_toPay'}),
+                mruMoney(_toPay),
                 style: AppFonts.outfit(
                   color: Colors.white,
                   fontSize: 20,
@@ -1075,7 +1075,7 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'mru'.trParams({'amount': '$_toPay'}),
+                      mruMoney(_toPay),
                       style: AppFonts.outfit(
                         color: const Color(0xFFFF5216),
                         fontSize: 18,
@@ -1139,7 +1139,7 @@ class _LaundryCartScreenState extends State<LaundryCartScreen> {
               child: Text(
                 _booking
                     ? 'svc_booking_in_progress'.tr
-                    : 'svc_pay_amount'.trParams({'amount': '$_toPay'}),
+                    : 'svc_pay_amount'.trParams({'amount': moneyText(_toPay)}),
                 style: AppFonts.outfit(
                   color: Colors.white,
                   fontSize: 15.5,

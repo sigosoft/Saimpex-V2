@@ -1,3 +1,4 @@
+import '../../utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -89,7 +90,7 @@ class _WaterOrderDetailsScreenState extends State<WaterOrderDetailsScreen> {
   static String _money(dynamic value, {bool negative = false}) {
     final number = double.tryParse('${value ?? ''}');
     if (number == null) return 'mru'.trParams({'amount': '—'});
-    final amount = '${number.round()}';
+    final amount = moneyText(number);
     return 'mru'.trParams({
       'amount': negative && number > 0 ? '-$amount' : amount,
     });
@@ -868,10 +869,7 @@ class _WaterOrderDetailsScreenState extends State<WaterOrderDetailsScreen> {
       children: [
         Text(
           label,
-          style: AppFonts.outfit(
-            color: const Color(0xFFD4CDC5),
-            fontSize: 12,
-          ),
+          style: AppFonts.outfit(color: const Color(0xFFD4CDC5), fontSize: 12),
         ),
         Text(
           value,
