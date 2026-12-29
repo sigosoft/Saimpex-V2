@@ -20,6 +20,7 @@ import '../widgets/auto_slide_network_images.dart';
 import '../../utils/app_fonts.dart';
 import '../../utils/item_notes.dart';
 import '../widgets/search_mic_button.dart';
+import '../../utils/currency.dart';
 
 class GroceryDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> store;
@@ -590,10 +591,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
     } catch (_) {}
   }
 
-  int parsePrice(String priceStr) {
-    final clean = priceStr.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(clean) ?? 0;
-  }
+  num parsePrice(String priceStr) => parseMoney(priceStr);
 
   List<Map<String, dynamic>> subcategories = [];
 

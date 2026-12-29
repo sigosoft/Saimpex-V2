@@ -16,6 +16,7 @@ import 'widgets/water_product_details_sheet.dart';
 import '../widgets/search_mic_button.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/currency.dart';
 
 class WaterSupplierScreen extends StatefulWidget {
   final Map<String, dynamic> supplier;
@@ -122,10 +123,7 @@ class _WaterSupplierScreenState extends State<WaterSupplierScreen> {
     }
   }
 
-  int parsePrice(String priceStr) {
-    final clean = priceStr.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(clean) ?? 0;
-  }
+  num parsePrice(String priceStr) => parseMoney(priceStr);
 
   @override
   void dispose() {

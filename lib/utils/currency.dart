@@ -13,6 +13,15 @@ String moneyText(num value) => value == value.roundToDouble()
 /// [mruAmount] of [value] with its decimals kept ("207.05 MRU").
 String mruMoney(num value) => mruAmount(moneyText(value));
 
+final _number = RegExp(r'\d+(?:\.\d+)?');
+
+/// The number in a price text ("374.50 MRU" gives 374.5), or [orElse] when
+/// there is none. Keeping only the digits read "374.50" as 37450.
+num parseMoney(String? text, {num orElse = 0}) {
+  final match = _number.firstMatch((text ?? '').replaceAll(',', ''));
+  return match == null ? orElse : num.parse(match.group(0)!);
+}
+
 /// The currency name alone in the app language ("MRU" / "أوقية").
 String mruUnit() => mruAmount('')
     .replaceAll(

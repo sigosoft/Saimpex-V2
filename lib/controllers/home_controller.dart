@@ -115,12 +115,11 @@ class HomeController extends GetxController {
     String? itemImage,
     int quantity = 1,
   }) {
-    int parsedPrice = 50;
+    num parsedPrice = 50;
     if (basePrice is num) {
-      parsedPrice = basePrice.toInt();
+      parsedPrice = basePrice;
     } else if (basePrice is String) {
-      parsedPrice =
-          int.tryParse(basePrice.replaceAll(RegExp(r'[^0-9]'), '')) ?? 50;
+      parsedPrice = parseMoney(basePrice, orElse: 50);
     }
 
     final count = quantity < 1 ? 1 : quantity;
