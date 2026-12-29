@@ -1137,3 +1137,14 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 
 - Booking details of a car wash at home, workplace or another address show Booking Confirmed > On the Way (8) > Arrived (6) > Washing (3) > Completed (9) instead of Vehicle Received / Ready for Pickup. A skipped step counts as done once a later one is reached. The wash station is unchanged.
 - Needs backend branch `feature/car-wash-at-home` (new steps and the pushes "Washer is on the way", "Washer has arrived"). Tests: `test/car_wash_visit_steps_test.dart`.
+
+### Stores hard to find or blank, category and location filters (CAT-02, 29 Dec) (`fix/stores-hard-to-find`)
+
+- **Blank menu:** a restaurant with dishes but no categories of its own (dev: CRÊPE SHOP, Test Restaurant) opened empty, and dishes filed under none of its categories were never shown (Majlis: 5 of 19). "All" now also takes the whole menu (`restaurant/items/search` without a category).
+- **Cut lists:** store lists, food search and store menus asked for the first 20 (pharmacies 10); they now ask for the server's maximum. Épicerie Dar Naim has 23 products and showed 20.
+- **Wrong location used as the filter:** backing out of the map picker kept the last spot looked at while the old address stayed on screen, and after Continue home could put the previous address back because it loaded before the new one was saved. Open the picker with `pickDeliveryLocation()`, never `Get.to(SelectLocationScreen)`: it restores the location when nothing is chosen.
+- **Old stores after an address change:** local stores, express, laundry, car wash and home cleaning reload now. A list that loads itself can listen to `SelectLocationController.locationRevision`.
+- **Categories:** a slow answer for the previous category can't replace the current one. The selected category is kept by id; if it isn't sold near the new address, the list goes back to "All".
+- **Also:** the food Store Map shows the search results while searching, and an empty pharmacy list says so instead of staying blank.
+- **Backend (praveensigo/saimpex-backend-new#427):** a store was dropped for a customer at its exact coordinates (dev: Pharmacie Nour); food, grocery and local store categories list only what a store delivering to the address sells; `expressHome` sends the coordinates the express store map needs.
+- **Not a bug:** Testing Restaurant (86) and Testing Grocery (87) have no products on dev, so their pages are empty. Stores outside their delivery radius stay hidden, on purpose.
