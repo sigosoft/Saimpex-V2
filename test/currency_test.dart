@@ -66,4 +66,15 @@ void main() {
     expect(parseMoney(null), 0);
     expect(parseMoney('', orElse: 50), 50);
   });
+
+  test('a discount is a deduction, and no discount gives no line', () {
+    Get.locale = const Locale('en');
+    expect(discountText(5), '-5 MRU');
+    expect(discountText('12.50'), '-12.50 MRU');
+    for (final none in [0, '0.00', '', null]) {
+      expect(discountText(none), isNull);
+    }
+    Get.locale = const Locale('ar');
+    expect(discountText(5), signedMru('-', 5));
+  });
 }
