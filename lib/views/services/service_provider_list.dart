@@ -39,7 +39,7 @@ class _ServiceProviderListState extends State<ServiceProviderList> {
     // The providers are those near the delivery address: a new address left
     // the old list on screen until the page was opened again (CAT-02).
     _locationWorker = ever<int>(SelectLocationController.locationRevision, (_) {
-      if (mounted) setState(() => _providers = _load());
+      if (mounted) _reload();
     });
   }
 
@@ -48,6 +48,12 @@ class _ServiceProviderListState extends State<ServiceProviderList> {
     _locationWorker.dispose();
     super.dispose();
   }
+
+  // setState must not return the Future: that throws in debug builds, which
+  // also kept Retry from doing anything there.
+  void _reload() => setState(() {
+    _providers = _load();
+  });
 
   Future<List<Map<String, String>>> _load() {
     if (!Get.isRegistered<ServiceRepository>()) {
@@ -117,7 +123,7 @@ class _ServiceProviderListState extends State<ServiceProviderList> {
             ),
             if (retry)
               TextButton(
-                onPressed: () => setState(() => _providers = _load()),
+                onPressed: _reload,
                 child: Text(
                   'retry'.tr,
                   style: AppFonts.outfit(

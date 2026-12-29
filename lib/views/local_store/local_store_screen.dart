@@ -717,58 +717,65 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
 
                           const SizedBox(height: 24),
 
-                          // 6. "Local Stores Nearby" Header
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'st_local_stores_nearby'.tr,
-                                  style: AppFonts.outfit(
-                                    color: const Color(0xFF2C2520),
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                SeeAllButton(
-                                  onTap: () {
-                                    final target = _browseAllKey.currentContext;
-                                    if (target == null) return;
-                                    Scrollable.ensureVisible(
-                                      target,
-                                      duration: const Duration(
-                                        milliseconds: 350,
-                                      ),
-                                      curve: Curves.easeOut,
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          // Local Stores Nearby Horizontal List
-                          SizedBox(
-                            height: 240,
-                            child: ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
+                          // Hidden with no store to show: its empty space pushed
+                          // the "no local stores" message off the screen.
+                          if (_shownNearby.isNotEmpty) ...[
+                            // 6. "Local Stores Nearby" Header
+                            Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                               ),
-                              itemCount: _shownNearby.length,
-                              itemBuilder: (context, index) {
-                                final store = _shownNearby[index];
-                                return _buildHorizontalStoreCard(store);
-                              },
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'st_local_stores_nearby'.tr,
+                                    style: AppFonts.outfit(
+                                      color: const Color(0xFF2C2520),
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SeeAllButton(
+                                    onTap: () {
+                                      final target =
+                                          _browseAllKey.currentContext;
+                                      if (target == null) return;
+                                      Scrollable.ensureVisible(
+                                        target,
+                                        duration: const Duration(
+                                          milliseconds: 350,
+                                        ),
+                                        curve: Curves.easeOut,
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
 
-                          const SizedBox(height: 24),
+                            const SizedBox(height: 12),
 
+                            // Local Stores Nearby Horizontal List
+                            SizedBox(
+                              height: 240,
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                physics: const BouncingScrollPhysics(),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                itemCount: _shownNearby.length,
+                                itemBuilder: (context, index) {
+                                  final store = _shownNearby[index];
+                                  return _buildHorizontalStoreCard(store);
+                                },
+                              ),
+                            ),
+
+                            const SizedBox(height: 24),
+                          ],
                           // 7. "Browse All Stores" Header
                           Padding(
                             key: _browseAllKey,
