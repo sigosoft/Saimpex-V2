@@ -177,7 +177,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_coupons_apply': 'Apply',
     'core_coupons_copied': 'Coupon code "@code" copied!',
     'core_coupons_off': 'OFF',
-    'core_coupons_sheet_empty': 'No coupons available right now',
+    'core_coupons_sheet_empty':
+        'No coupons to show for this store. If you have a code, enter it in the coupon box.',
     'core_coupons_sheet_title': 'Coupons',
     'core_coupons_title': 'Coupons',
     'core_favourites_empty': 'No favourites yet',
@@ -737,7 +738,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_coupons_apply': 'Appliquer',
     'core_coupons_copied': 'Code promo « @code » copié !',
     'core_coupons_off': 'DE RÉDUCTION',
-    'core_coupons_sheet_empty': 'Aucun coupon disponible pour le moment',
+    'core_coupons_sheet_empty':
+        'Aucun coupon à afficher pour ce magasin. Si vous avez un code, saisissez-le dans le champ coupon.',
     'core_coupons_sheet_title': 'Coupons',
     'core_coupons_title': 'Coupons',
     'core_favourites_empty': 'Aucun favori pour le moment',
@@ -1300,7 +1302,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_coupons_apply': 'تطبيق',
     'core_coupons_copied': 'تم نسخ رمز القسيمة "\u2066@code\u2069"!',
     'core_coupons_off': 'خصم',
-    'core_coupons_sheet_empty': 'لا توجد قسائم متاحة حاليًا',
+    'core_coupons_sheet_empty':
+        'لا توجد قسائم لعرضها لهذا المتجر. إذا كان لديك رمز، أدخله في خانة القسيمة.',
     'core_coupons_sheet_title': 'القسائم',
     'core_coupons_title': 'القسائم',
     'core_favourites_empty': 'لا توجد مفضلات بعد',

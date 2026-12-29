@@ -100,6 +100,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   String _reviewAt = '';
   String _quotedAt = '';
   String _pharmacyName = '';
+  int? _pharmacyId;
   String _fileUrl = '';
   String _amountText = '';
   num _quoteAmount = 0;
@@ -206,6 +207,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         _pendingAlternatives =
             int.tryParse('${data['pending_alternatives'] ?? 0}') ?? 0;
         if (pharmacy.isNotEmpty) _pharmacyName = pharmacy;
+        _pharmacyId = int.tryParse('${data['pharmacy_id']}');
         _fileUrl = '${data['mapped_file_url'] ?? ''}'.trim();
         if (quoteNumber != null) {
           _quoteAmount = quoteNumber;
@@ -247,6 +249,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
           pharmacyName: _pharmacyName,
           quoteAmount: _quoteAmount,
           prescriptionId: id,
+          pharmacyId: _pharmacyId,
         ),
       );
       if (choice == null || !mounted) return;

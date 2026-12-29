@@ -6,19 +6,21 @@ import '../../models/order_repository.dart';
 import '../../utils/api_language.dart';
 
 import '../../utils/app_fonts.dart';
-/// Lists the coupons the customer can use with their current cart
-/// (customer/coupons) and returns the code they pick.
-Future<String?> showCouponsSheet(BuildContext context) {
+/// Lists the coupons the customer can use at [vendorId], the store being
+/// ordered from (customer/coupons), and returns the code they pick.
+Future<String?> showCouponsSheet(BuildContext context, {int? vendorId}) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => const _CouponsSheet(),
+    builder: (_) => _CouponsSheet(vendorId: vendorId),
   );
 }
 
 class _CouponsSheet extends StatefulWidget {
-  const _CouponsSheet();
+  const _CouponsSheet({this.vendorId});
+
+  final int? vendorId;
 
   @override
   State<_CouponsSheet> createState() => _CouponsSheetState();
@@ -39,6 +41,7 @@ class _CouponsSheetState extends State<_CouponsSheet> {
     try {
       final coupons = await Get.find<OrderRepository>().coupons(
         apiLanguageCode(),
+        vendorId: widget.vendorId,
       );
       if (!mounted) return;
       setState(() {
