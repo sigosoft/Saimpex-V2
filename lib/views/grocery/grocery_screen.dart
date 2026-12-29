@@ -117,26 +117,25 @@ class _GroceryScreenState extends State<GroceryScreen> {
 
       if (!mounted) return;
       final hadCategory = _activeCategoryId != null;
-      if (fetched.isNotEmpty) {
-        setState(() {
-          final hasAll = fetched.any((c) => c['isAll'] == true || c['id'] == 0);
-          if (!hasAll) {
-            subcategories = [
-              {'id': 0, 'label': 'All', 'isAll': true},
-              ...fetched,
-            ];
-          } else {
-            subcategories = fetched;
-          }
-          selectedSubcategoryIndex = selectedCategoryIndex(
-            subcategories,
-            _activeCategoryId,
-          );
-          if (selectedSubcategoryIndex == 0) _activeCategoryId = null;
-        });
-        // The picked category isn't sold near the new address: back to "All".
-        if (hadCategory && _activeCategoryId == null) _reloadGroceryHome();
-      }
+      // Also when empty: only "All" is left, not the old address's categories.
+      setState(() {
+        final hasAll = fetched.any((c) => c['isAll'] == true || c['id'] == 0);
+        if (!hasAll) {
+          subcategories = [
+            {'id': 0, 'label': 'All', 'isAll': true},
+            ...fetched,
+          ];
+        } else {
+          subcategories = fetched;
+        }
+        selectedSubcategoryIndex = selectedCategoryIndex(
+          subcategories,
+          _activeCategoryId,
+        );
+        if (selectedSubcategoryIndex == 0) _activeCategoryId = null;
+      });
+      // The picked category isn't sold near the new address: back to "All".
+      if (hadCategory && _activeCategoryId == null) _reloadGroceryHome();
     } catch (_) {
       // Keeps the categories already shown.
     }
