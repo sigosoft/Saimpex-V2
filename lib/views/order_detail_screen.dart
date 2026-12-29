@@ -16,6 +16,7 @@ import '../widgets/cancel_order_bottom_sheet.dart';
 import '../widgets/cancel_reason_note.dart';
 import '../utils/order_status_label.dart';
 import 'widgets/scheduled_for_banner.dart';
+import 'widgets/order_modified_notice.dart';
 import 'widgets/tracking_widgets.dart';
 
 import '../utils/app_fonts.dart';
@@ -132,6 +133,7 @@ class OrderDetailScreen extends StatelessWidget {
                   children: [
                     const SizedBox(height: 8),
                     ScheduledForBanner(detail: detail),
+                    OrderModifiedNotice(detail: detail),
 
                     // 2. Order Status Stepper Card
                     Container(
