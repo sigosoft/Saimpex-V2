@@ -1152,3 +1152,15 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - **Checks:** `flutter analyze --no-pub` is clean and all tests pass (new: `test/store_location_filters_test.dart`, `test/service_provider_list_test.dart`). The raised limits were called on dev. **On a phone (dev):** Test Restaurant, CRÊPE SHOP and Majlis show their whole menu; "manthi" (Majlis, hidden before) was added to the cart and removed; fast category taps; backing out of the map; Nouakchott to Nouadhibou and back on Local Stores, Home and Express. Laundry, car wash and home cleaning reloading is covered by the test only.
 - **Backend checked on dev after the deploy (29 Dec):** Pharmacie Nour shows at its own coordinates; no food, grocery or local store category opens an empty list in Nouakchott or Nouadhibou, and a place with no stores gives none; `expressHome` sends coordinates for every vendor. #427 is in the backend's `main`.
 - **Not checked:** French and Arabic, iOS, and on a phone: the Express store map pins and the address on the laundry, car wash and home cleaning pages.
+
+### Zero-stock items could still be ordered (LOCAL-01, 29 Dec) (`fix/zero-stock-ordering`)
+
+Local stores and groceries share one store page, so both are fixed.
+
+- **Sold-out item:** the card and the item page show a grey SOLD OUT button that only says "Out of stock". Before, the card kept its orange button and opened the size sheet, and the item page still said ADD TO CART.
+- **Sizes:** the sheet opens on the first size in stock, a sold-out size can't be picked, and an item that sold out since the page loaded doesn't open the sheet.
+- **Marked out of stock:** a size the vendor marked out of stock (`available_status` 2) keeps its stock number, so it looked available. The app reads the mark when the server sends it.
+- **Quantity:** stops at the lower of the item's maximum and the stock left. Before, only the maximum counted.
+- **Backend (praveensigo/saimpex-backend-new#430):** the add-to-cart calls refuse a product with no stock or marked out of stock, and a first add above the stock left; the sizes carry `available_status`. No migration. Checkout already refused these.
+- **Checks:** `flutter analyze --no-pub` is clean and all tests pass (new: `test/zero_stock_test.dart`). On dev before the deploy, a guest cart took 10 of a grocery item with 9 in stock.
+- **Still to check:** the page on a phone, and the new refusals on dev once #430 is deployed.
