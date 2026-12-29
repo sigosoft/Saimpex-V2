@@ -1,3 +1,4 @@
+import '../../utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../widgets/cancel_reason_note.dart';
@@ -969,6 +970,14 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
             const SizedBox(height: 10),
           ],
           _payRow('pw_item_total'.tr, orderMoneyText(_payment['item_total'])),
+          if (discountText(_payment['discount']) case final discount?) ...[
+            const SizedBox(height: 10),
+            _payRow(
+              'pw_discount'.tr,
+              discount,
+              valueColor: const Color(0xFFFF5216),
+            ),
+          ],
           // Only when points were used ("Redeemed points – MRU" showed
           // with none, W-09).
           if ((double.tryParse('${_payment['redeemed_points'] ?? ''}') ?? 0) >

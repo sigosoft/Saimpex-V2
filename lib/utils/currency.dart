@@ -52,3 +52,10 @@ String localizeMru(String text) {
   if (after != null) return mruAmount(after.group(1));
   return text.replaceAll(_code, mruUnit());
 }
+
+/// An order's discount as a deduction ("-5 MRU"), or null when there is none,
+/// so the Discount line only shows when it explains the total.
+String? discountText(dynamic value) {
+  final amount = num.tryParse('${value ?? ''}') ?? 0;
+  return amount > 0 ? signedMru('-', moneyText(amount)) : null;
+}

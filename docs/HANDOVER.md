@@ -1097,6 +1097,11 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - **Checked on a phone (dev):** Nettoyage Pro Arafat Deep clean (2 bedrooms + 1 kitchen + 1 bathroom = 800 MRU), Maison Propre Deep Clean (4000, shows the products line) and Disinfection (3500, opens, reaches the cart with a slot). `flutter analyze --no-pub` is clean on the file.
 - **Not checked:** a service that has add-ons (none on dev right now), French/Arabic, iOS, paying for the booking.
 
+### Discount line in order payment details (29 Dec) (`fix/order-discount-line`)
+
+- An order with a coupon or an Admin goodwill discount showed a lower total with nothing explaining it. Food, grocery and both pharmacy order screens now show a Discount line when it is above 0 (water and courier already did).
+- Food and grocery read `discount` from `catalog/orderDetail`, new in the backend (API_CHANGELOG 29 Dec); until it is deployed the line stays hidden.
+
 ### Edited orders: "Order updated" notice and history (FIN-06, 29 Dec) (`feature/order-modified-marker`)
 - **Backend (PR praveensigo/saimpex-backend-new#411):** `orderDetails`, `trackOrder` and `catalog/orderDetail` return `is_modified` and `modifications[]` (`at`, `at_iso`, `remark`). Needs `php artisan migrate` (`order_status_logs.is_edit`). Edits made before the migration are not marked, and the old totals are not stored, so there are no before/after amounts.
 - **App:** `OrderModifiedNotice` (`lib/views/widgets/order_modified_notice.dart`) shows an amber "Order updated" card with the latest edit time and a "View changes" list (newest first). It sits under the pre-order banner on the food/grocery/water order screen and the pharmacy order screen. Missing keys mean nothing is shown, so it is safe before the backend is deployed. The server's default English summary is shown translated. Strings are in `orders.dart` (en/fr/ar).

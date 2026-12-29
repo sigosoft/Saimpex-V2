@@ -448,6 +448,17 @@ class OrderDetailScreen extends StatelessWidget {
                             'orders_item_total'.tr,
                             _amount('sub_total', ''),
                           ),
+                          // Coupon or goodwill discount; without it the lines
+                          // did not add up to the total.
+                          if (discountText(detail['discount'])
+                              case final discount?) ...[
+                            const SizedBox(height: 8),
+                            _buildPaymentRow(
+                              'st_discount'.tr,
+                              discount,
+                              isOrange: true,
+                            ),
+                          ],
                           if (!isSelfPickup) ...[
                             const SizedBox(height: 8),
                             _buildPaymentRow(

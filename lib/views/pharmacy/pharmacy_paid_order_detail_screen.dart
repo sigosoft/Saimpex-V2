@@ -922,6 +922,14 @@ class _PharmacyPaidOrderDetailBody extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _payRow('pw_item_total'.tr, orderMoneyText(_payment['item_total'])),
+          if (discountText(_payment['discount']) case final discount?) ...[
+            const SizedBox(height: 10),
+            _payRow(
+              'pw_discount'.tr,
+              discount,
+              valueColor: const Color(0xFFFF5216),
+            ),
+          ],
           const SizedBox(height: 10),
           _payRow(
             'cart_delivery_fee'.tr,
