@@ -113,14 +113,11 @@ class SelectLocationController extends GetxController {
     }
     _commitDeliveryAddress();
 
-    if (Get.isRegistered<HomeController>()) {
-      Get.find<HomeController>().loadHome();
-    }
-
     final token = Get.isRegistered<SessionStore>()
         ? Get.find<SessionStore>().token
         : null;
     if (token == null || token.isEmpty) {
+      locationChanged();
       if (isInitialSetup || Get.key.currentState?.canPop() != true) {
         Get.offAll(() => const MainShellScreen());
       } else {
@@ -156,6 +153,7 @@ class SelectLocationController extends GetxController {
         );
       }
       if (_isDisposed) return;
+      locationChanged();
       // Leave first: with a snackbar open, Get.back() only closes the
       // snackbar and the picker stayed on screen.
       if (isInitialSetup || Get.key.currentState?.canPop() != true) {
@@ -169,6 +167,38 @@ class SelectLocationController extends GetxController {
     } finally {
       if (!_isDisposed) isUpdatingLocation.value = false;
     }
+  }
+
+  /// Counts the changes of the delivery location, for lists that load their
+  /// own data and have to load it again.
+  static final locationRevision = 0.obs;
+
+  /// Call once the new delivery location is saved: reloads home and the lists
+  /// listening to [locationRevision].
+  static void locationChanged() {
+    locationRevision.value++;
+    if (Get.isRegistered<HomeController>()) {
+      unawaited(Get.find<HomeController>().loadHome());
+    }
+  }
+
+  /// Opens the map picker with [open]; true when a location was chosen.
+  ///
+  /// Moving the map already moves the shared coordinates, so leaving without
+  /// Continue filtered every store list by the last spot looked at while the
+  /// old address stayed on screen (CAT-02). The location is put back here.
+  static Future<bool> pick(Future<dynamic>? Function() open) async {
+    final before = snapshot();
+    final opened = open();
+    // A second tap while the picker is opening: GetX opens nothing.
+    if (opened == null) return false;
+    if (await opened == true) return true;
+    if (Get.isRegistered<SelectLocationController>()) {
+      // The page is still closing: a late map or address answer is dropped.
+      Get.find<SelectLocationController>()._isDisposed = true;
+    }
+    restore(before);
+    return false;
   }
 
   /// True when a saved address is within about 50 m of the chosen spot (or
@@ -245,7 +275,7 @@ class SelectLocationController extends GetxController {
   }
 
   void onCameraIdle() {
-    if (currentCameraPosition == null) return;
+    if (_isDisposed || currentCameraPosition == null) return;
     final latitude = currentCameraPosition!.target.latitude;
     final longitude = currentCameraPosition!.target.longitude;
     selectedLatitude = latitude;
@@ -290,6 +320,7 @@ class SelectLocationController extends GetxController {
     double latitude,
     double longitude,
   ) async {
+    if (_isDisposed) return;
     final request = ++_addressRequest;
     _noAddressFound = false;
     selectedLatitude = latitude;
@@ -544,7 +575,7 @@ class SelectLocationController extends GetxController {
       final placeId = result['place_id']?.toString() ?? '';
       if (placeId.isNotEmpty) {
         final coordinates = await _placeCoordinates(placeId);
-        if (_pickedLabel != label) return;
+        if (_isDisposed || _pickedLabel != label) return;
         if (coordinates == null) {
           showAppToast('core_location_select_failed'.tr);
           return;
@@ -565,7 +596,7 @@ class SelectLocationController extends GetxController {
       unawaited(_saveDeliveryAddress());
 
       await _animateMapTo(latLng, 16);
-      if (_pickedLabel != label) return;
+      if (_isDisposed || _pickedLabel != label) return;
       _rememberDeliveryLabel(label);
     } finally {
       if (_pickDepth > 0) _pickDepth--;

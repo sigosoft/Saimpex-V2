@@ -124,7 +124,7 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
   }
 
   Future<void> _pickAddress() async {
-    await Get.to(() => const SelectLocationScreen());
+    await pickDeliveryLocation();
     if (mounted) setState(() {});
   }
 

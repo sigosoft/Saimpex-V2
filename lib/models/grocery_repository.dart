@@ -189,8 +189,9 @@ class GroceryRepository {
     String? offers,
     String? priceRange,
     String? tags,
-    int limit = 20,
-    int fastLimit = 20,
+    // The server's maximums, so no nearby store is cut from the list.
+    int limit = 50,
+    int fastLimit = 30,
     String city = '',
   }) async {
     final payload = <String, dynamic>{
@@ -593,7 +594,7 @@ class GroceryRepository {
     String keyword = '',
     Map<String, String> filters = const {},
     int? categoryId,
-    int limit = 20,
+    int limit = 100,
   }) async {
     String field(String key) => filters[key]?.trim() ?? '';
     final envelope = await _send(

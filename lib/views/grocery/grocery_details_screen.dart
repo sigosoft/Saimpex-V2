@@ -279,9 +279,14 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
     _loadGroceryItems();
   }
 
+  int _itemsRequest = 0;
+
   /// Items for the selected category, subcategory and search text.
   Future<void> _loadGroceryItems() async {
     if (!mounted) return;
+    // Latest request wins, so a slow answer for the previous category can't
+    // replace the current one.
+    final request = ++_itemsRequest;
     setState(() => _isLoadingItems = true);
     try {
       final items = await _getGroceryRepo().fetchGroceryItems(
@@ -289,7 +294,9 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
         categoryId: _selectedCategoryId(),
         subCategoryId: _activeSubCategoryId,
         keyword: searchController.text,
-        limit: 20,
+        // The server's maximum: a store with more than 20 products showed
+        // only the first 20 (CAT-02).
+        limit: 100,
         sortBy: _itemFilters.sortBy,
         priceRange: _itemFilters.priceRange,
         rating: _itemFilters.rating,
@@ -297,13 +304,13 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
         language: currentApiLanguage(),
       );
 
-      if (!mounted) return;
+      if (!mounted || request != _itemsRequest) return;
       setState(() {
         menuItems = _applyLocalFilters(items);
         _isLoadingItems = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _itemsRequest) return;
       setState(() {
         menuItems = [];
         _isLoadingItems = false;

@@ -7,6 +7,7 @@ import '../../models/service_repository.dart';
 import '../../utils/api_language.dart';
 
 import '../../utils/app_fonts.dart';
+
 /// Loads a service vertical's providers near the selected location and
 /// builds one card per provider, with loading, empty and error states.
 class ServiceProviderList extends StatefulWidget {
@@ -29,11 +30,23 @@ class ServiceProviderList extends StatefulWidget {
 
 class _ServiceProviderListState extends State<ServiceProviderList> {
   late Future<List<Map<String, String>>> _providers;
+  late final Worker _locationWorker;
 
   @override
   void initState() {
     super.initState();
     _providers = _load();
+    // The providers are those near the delivery address: a new address left
+    // the old list on screen until the page was opened again (CAT-02).
+    _locationWorker = ever<int>(SelectLocationController.locationRevision, (_) {
+      if (mounted) setState(() => _providers = _load());
+    });
+  }
+
+  @override
+  void dispose() {
+    _locationWorker.dispose();
+    super.dispose();
   }
 
   Future<List<Map<String, String>>> _load() {

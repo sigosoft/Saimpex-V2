@@ -421,7 +421,6 @@ class HomeController extends GetxController {
         language: apiLanguageCode(),
       );
       if (request != _homeRequest) return;
-      _applyHomeLocation(home);
       walletBalance.value = home['walletBalance']?.toString() ?? '';
       walletCurrency.value = home['walletCurrency']?.toString() ?? '';
       unreadNotifications.value = home['unreadNotifications'] as int? ?? 0;
@@ -472,24 +471,6 @@ class HomeController extends GetxController {
     } finally {
       if (request == _homeRequest) homeLoading.value = false;
     }
-  }
-
-  void _applyHomeLocation(Map<String, dynamic> home) {
-    final address = home['locationAddress']?.toString().trim() ?? '';
-    final city = home['locationCity']?.toString().trim() ?? '';
-    final latitude = home['locationLatitude'] as double?;
-    final longitude = home['locationLongitude'] as double?;
-    final label = address.isNotEmpty
-        ? address
-        : city.isNotEmpty
-        ? city
-        : '';
-    if (label.isEmpty && latitude == null && longitude == null) return;
-    SelectLocationController.applyFetchedLocation(
-      address: label,
-      latitude: latitude,
-      longitude: longitude,
-    );
   }
 
   List<Map<String, dynamic>> _maps(dynamic raw) {

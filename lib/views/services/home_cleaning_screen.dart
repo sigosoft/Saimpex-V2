@@ -115,7 +115,7 @@ class HomeCleaningScreen extends StatelessWidget {
 
   Widget _buildLocationCard() {
     return GestureDetector(
-      onTap: () => Get.to(() => const SelectLocationScreen()),
+      onTap: pickDeliveryLocation,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(

@@ -26,7 +26,7 @@ class PharmacyRepository {
     required double latitude,
     required double longitude,
     required String language,
-    int limit = 10,
+    int limit = 30,
   }) async {
     final data = await _postHome(
       latitude: latitude,

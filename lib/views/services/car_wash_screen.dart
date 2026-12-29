@@ -119,7 +119,7 @@ class CarWashScreen extends StatelessWidget {
 
   Widget _buildLocationCard() {
     return GestureDetector(
-      onTap: () => Get.to(() => const SelectLocationScreen()),
+      onTap: pickDeliveryLocation,
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),

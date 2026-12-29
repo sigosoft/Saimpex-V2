@@ -48,6 +48,10 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
   int? _categoryId;
   bool _storesLoading = true;
 
+  // Latest request wins: a slow answer for the previous category or filter
+  // must not replace the current one.
+  int _storesRequest = 0;
+
   GroceryRepository _getGroceryRepo() {
     if (Get.isRegistered<GroceryRepository>()) {
       return Get.find<GroceryRepository>();
@@ -87,6 +91,7 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
 
   /// Stores for the current search text, category and quick filters.
   Future<void> _loadStores() async {
+    final request = ++_storesRequest;
     setState(() => _storesLoading = true);
     try {
       final result = await _getGroceryRepo().searchGroceryStores(
@@ -98,14 +103,14 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
         categoryId: _categoryId,
       );
 
-      if (!mounted) return;
+      if (!mounted || request != _storesRequest) return;
       setState(() {
         groceryStores = result.stores;
         if (result.filters.isNotEmpty) _quickFilters = result.filters;
         _storesLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _storesRequest) return;
       setState(() {
         groceryStores = [];
         _storesLoading = false;
