@@ -1,3 +1,4 @@
+import '../../utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -13,6 +14,7 @@ import 'courier_track_order_screen.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../widgets/call_driver_button.dart';
+
 /// A courier or express order's status, route, driver and payment, from
 /// customer/orderDetails.
 class CourierOrderDetailScreen extends StatefulWidget {
@@ -134,7 +136,7 @@ class _CourierOrderDetailScreenState extends State<CourierOrderDetailScreen> {
   static String _money(dynamic value, {bool negative = false}) {
     final number = double.tryParse('${value ?? ''}');
     if (number == null) return 'mru'.trParams({'amount': '—'});
-    final text = 'mru'.trParams({'amount': '${number.round()}'});
+    final text = mruMoney(number);
     return negative && number > 0 ? '-$text' : text;
   }
 

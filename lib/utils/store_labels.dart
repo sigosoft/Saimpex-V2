@@ -1,3 +1,4 @@
+import 'currency.dart';
 import 'dart:ui' show TextDirection;
 
 import 'package:get/get.dart';
@@ -375,13 +376,7 @@ String deliveryFeeLabel(Map raw) {
   if (raw['free_delivery'] == true) return 'core_free_delivery'.tr;
   final fee = num.tryParse('${raw['delivery_fee'] ?? ''}');
   if (fee != null) {
-    return fee <= 0
-        ? 'core_free_delivery'.tr
-        : 'mru'.trParams({
-            'amount': fee == fee.roundToDouble()
-                ? '${fee.toInt()}'
-                : fee.toStringAsFixed(1),
-          });
+    return fee <= 0 ? 'core_free_delivery'.tr : mruMoney(fee);
   }
   final percent = num.tryParse('${raw['delivery_fee_percent'] ?? ''}');
   if (percent != null && percent > 0) {

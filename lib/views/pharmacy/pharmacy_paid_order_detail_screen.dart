@@ -1,3 +1,4 @@
+import '../../utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../widgets/cancel_reason_note.dart';
@@ -120,7 +121,7 @@ class _PharmacyPaidOrderDetailBody extends StatelessWidget {
           title: '${i + 1}. $name',
           unit:
               '${item['quantity'] ?? 1} × ${orderMoneyText(item['unit_price'])}',
-          totalAmount: total == null ? '—' : '${total.round()}',
+          totalAmount: total == null ? '—' : moneyText(total),
         ),
       );
     }

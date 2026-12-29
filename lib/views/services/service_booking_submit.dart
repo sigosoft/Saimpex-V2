@@ -1,3 +1,4 @@
+import '../../utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -301,7 +302,10 @@ Future<bool> _confirmServerPrice(
     return false;
   }
   final total = double.tryParse('${quote['total'] ?? ''}');
-  if (total == null || total.round() == shownTotal.round()) return true;
+  // Compared to the cent: 374.50 and 375 are different totals (FIN-07).
+  if (total == null || (total * 100).round() == (shownTotal * 100).round()) {
+    return true;
+  }
   final lines = [
     for (final line in (quote['lines'] as List? ?? const []))
       if (line is Map) Map<String, dynamic>.from(line),
@@ -319,8 +323,7 @@ class _ServerPriceDialog extends StatelessWidget {
   final List<Map<String, dynamic>> lines;
   final double total;
 
-  static String _mru(num value) =>
-      'mru'.trParams({'amount': '${value.round()}'});
+  static String _mru(num value) => mruMoney(value);
 
   @override
   Widget build(BuildContext context) {

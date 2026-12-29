@@ -944,11 +944,9 @@ class GroceryRepository {
       'name': product['name']?.toString().trim() ?? '',
       'image': ApiConstants.mediaUrl(product['image']?.toString()) ?? '',
       'quantity': quantity,
-      'unitText': mruAmount(selling.round()),
-      'lineText': mruAmount((selling * quantity).round()),
-      'originalText': discount > 0 && price > discount
-          ? mruAmount(price.round())
-          : '',
+      'unitText': mruMoney(selling),
+      'lineText': mruMoney(selling * quantity),
+      'originalText': discount > 0 && price > discount ? mruMoney(price) : '',
     };
   }
 

@@ -442,7 +442,7 @@ class WaterRepository {
           ? _localized(item, 'vendor_name', fallback: '')
           : _localized(item, 'pharmacy_name', fallback: ''),
       'rating': _ratingText(item['rating']),
-      'price': selling > 0 ? mruAmount(selling.round()) : mruAmount('—'),
+      'price': selling > 0 ? mruMoney(selling) : mruAmount('—'),
       'image': ApiConstants.mediaUrl(item['image']?.toString()) ?? '',
     };
   }
@@ -488,8 +488,8 @@ class WaterRepository {
       'reviews': 'pw_reviews_plain'.trParams({
         'count': '${_asInt(item['rating_count'])}',
       }),
-      'price': selling > 0 ? mruAmount(selling.round()) : mruAmount('—'),
-      'originalPrice': original > selling ? mruAmount(original.round()) : '',
+      'price': selling > 0 ? mruMoney(selling) : mruAmount('—'),
+      'originalPrice': original > selling ? mruMoney(original) : '',
       'discount': offer > 0 ? offLabel(offer) : '',
       'description': _localized(item, 'description', fallback: ''),
     };
@@ -508,7 +508,7 @@ class WaterRepository {
       'id': _asInt(item['id'] ?? item['plan_id']),
       'title': _localized(item, 'name', fallback: 'Plan'),
       'price': _amount(item['price']) > 0
-          ? mruAmount(_amount(item['price']).round())
+          ? mruMoney(_amount(item['price']))
           : mruAmount('—'),
       'priceValue': _amount(item['price']),
       'productId': _asInt(item['product_id']),
