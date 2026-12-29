@@ -1132,3 +1132,8 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - **Fix:** payable amounts now use `moneyText` / `mruMoney` (whole amounts have no decimals, others show two). Covers the cart summary (sub-total, fee, tax, coupon, points, total, Pay button, split wallet text, minimum order), the car wash, home cleaning and laundry carts, gas, the pharmacy prescription checkout, the pharmacy, water and courier order details, my bookings, grocery and water product prices and the store delivery fee. The coupon check and the booking price-change check compare to the cent.
 - **Not changed:** price-range sliders and filters (whole numbers on purpose), and the admin order-edit screen that is briefly empty while loading (that is in the admin panel, not this app).
 - **Checks:** `flutter analyze --no-pub` on `lib` is clean; `test/currency_test.dart` has new tests for 374.50 and 41.50 in English and Arabic. Phone check: see the PR.
+
+### 29 Dec 2026: Car wash at the customer's place
+
+- Booking details of a car wash at home, workplace or another address show Booking Confirmed > On the Way (8) > Arrived (6) > Washing (3) > Completed (9) instead of Vehicle Received / Ready for Pickup. A skipped step counts as done once a later one is reached. The wash station is unchanged.
+- Needs backend branch `feature/car-wash-at-home` (new steps and the pushes "Washer is on the way", "Washer has arrived"). Tests: `test/car_wash_visit_steps_test.dart`.

@@ -34,7 +34,8 @@ class ServiceBookingDetail {
   String get vertical => _text('vertical');
 
   // Order status codes: 1 new, 2 accepted, 3 in progress, 4 ready,
-  // 8 on the way, 9 completed/delivered, 10 cancelled.
+  // 8 on the way, 6 arrived (car wash at the customer's place),
+  // 9 completed/delivered, 10 cancelled.
   int get status => int.tryParse(_text('status')) ?? 0;
   String get statusLabel => _text('status_label');
   bool get isCancelled => status == 10;
@@ -128,6 +129,25 @@ class ServiceBookingDetail {
     return _timeline.any(
       (entry) => int.tryParse('${entry['status']}') == status,
     );
+  }
+
+  /// Car wash at the customer's home, workplace or another address: the
+  /// washer travels there.
+  bool get isCarWashVisit {
+    if (vertical != 'car_wash' && _text('order_type') != '8') return false;
+    final place = _text('place') == 'null' ? '' : _text('place');
+    if (place.isNotEmpty) {
+      return const {'home', 'workplace', 'other'}.contains(place);
+    }
+    return location == 'At Home/Workplace';
+  }
+
+  /// A step of [isCarWashVisit]: on the way (8), arrived (6), washing (3).
+  /// The provider can skip one, so a later step also marks it done.
+  bool visitStepDone(int status) {
+    const order = [1, 8, 6, 3, 4, 9];
+    if (isCancelled) return reached(status);
+    return order.skip(order.indexOf(status)).any(reached);
   }
 }
 
