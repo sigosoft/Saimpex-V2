@@ -229,6 +229,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
       'statusLabel': switch (status) {
         9 => 'orders_status_completed'.tr,
         10 => 'core_status_10'.tr,
+        // Car wash at the customer's place.
+        8 when text(row['vertical']) == 'car_wash' =>
+          'svc_status_on_the_way'.tr,
+        6 when text(row['vertical']) == 'car_wash' => 'svc_status_arrived'.tr,
         _ => text(row['status_label']),
       },
       'datetime': slot,
