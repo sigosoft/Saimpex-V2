@@ -1355,6 +1355,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
             },
             child: Container(
               height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 color: const Color(0xFFFF5216),
                 borderRadius: BorderRadius.circular(23),
@@ -1369,12 +1370,17 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                     size: 15,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    'pw_chat_with_pharmacy'.tr,
-                    style: AppFonts.outfit(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'pw_chat_with_pharmacy'.tr,
+                        style: AppFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                 ],
