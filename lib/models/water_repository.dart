@@ -10,6 +10,17 @@ import '../utils/store_labels.dart';
 import '../utils/order_status_label.dart';
 import '../utils/currency.dart';
 
+/// Whether a water/plans row still has its product. A plan keeps the
+/// product_id of a deleted product, and the names then come back null: it
+/// can't be subscribed to (WAT-03).
+bool waterPlanHasProduct(Map<String, dynamic> plan) =>
+    (int.tryParse('${plan['product_id'] ?? ''}') ?? 0) > 0 &&
+    [
+      'en',
+      'fr',
+      'ar',
+    ].any((code) => '${plan['product_name_$code'] ?? ''}'.trim().isNotEmpty);
+
 /// Water vertical: home sections, search, plans and subscriptions.
 class WaterRepository {
   WaterRepository(this._client);
@@ -30,7 +41,10 @@ class WaterRepository {
     required double latitude,
     required double longitude,
     required String language,
-    int limit = 10,
+    // Products come nearest supplier first and are then cut to the limit:
+    // with 10, the two nearest suppliers filled the list and products of
+    // the others never showed (WAT-03).
+    int limit = 100,
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
@@ -73,7 +87,7 @@ class WaterRepository {
     required String language,
     String keyword = '',
     int? categoryId,
-    int limit = 20,
+    int limit = 100,
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
@@ -113,27 +127,23 @@ class WaterRepository {
       ),
       language,
     );
-    return _list(envelope.data).map(_plan).toList();
+    return _list(envelope.data).where(waterPlanHasProduct).map(_plan).toList();
   }
-
-  final Map<int, Set<int>> _planProductIds = {};
 
   /// Products of [waterVendorId] that have an active subscription plan, so
   /// Subscribe shows only where a plan exists (W-05: it opened a form that
-  /// could never be submitted). Cached per supplier for the app session;
-  /// empty when the plans can't be loaded.
+  /// could never be submitted). Read again on each screen, so a new plan shows
+  /// without restarting the app; empty when the plans can't be loaded.
   Future<Set<int>> planProductIds({
     required int waterVendorId,
     required String language,
   }) async {
-    final cached = _planProductIds[waterVendorId];
-    if (cached != null) return cached;
     try {
       final plans = await fetchPlans(
         waterVendorId: waterVendorId,
         language: language,
       );
-      return _planProductIds[waterVendorId] = {
+      return {
         for (final plan in plans)
           if ((plan['productId'] as int? ?? 0) > 0) plan['productId'] as int,
       };

@@ -1102,6 +1102,12 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - **App:** `OrderModifiedNotice` (`lib/views/widgets/order_modified_notice.dart`) shows an amber "Order updated" card with the latest edit time and a "View changes" list (newest first). It sits under the pre-order banner on the food/grocery/water order screen and the pharmacy order screen. Missing keys mean nothing is shown, so it is safe before the backend is deployed. The server's default English summary is shown translated. Strings are in `orders.dart` (en/fr/ar).
 - **Checks:** `flutter analyze --no-pub` is clean on the changed files; `test/order_modified_notice_test.dart` (7 tests: parsing, hidden for an unedited order, marker and history, French, Arabic) passes. **Not checked on a phone:** needs #411 merged, deployed and migrated on dev, then an order edited in the admin panel.
 
+### Water suppliers and products that did not show (WAT-03, 29 Dec) (`fix/water-suppliers-products-visible`)
+- **Products missing:** the app asked `waterHome` for 10 products. They come nearest supplier first, so the two nearest suppliers filled the list and Test Water (43), Source Tevragh Zeina (68) and Aqua Ksar (69) had none, also in See All. It now asks for 100 (home, search and category).
+- **"Appeared after reopening":** changing the address from the water page did not reload its lists; it does now. Plans were also remembered until the app restarted; they are read again on each screen.
+- **Plan with no product:** a plan whose product was deleted ("Weekly Once", supplier 68) is ignored, so it can't be subscribed to and doesn't put a supplier in Find Supplier by itself. The backend side is a separate PR in the backend repo.
+- **Not changed:** a supplier outside its delivery radius stays hidden, on purpose.
+
 ### Price texts are read with their decimals (follow-up to FIN-07, 29 Dec) (`fix/price-text-decimals`)
 - **Bug from #236:** grocery and water price texts now carry decimals, but the screens read them back by keeping only the digits, so "374.50 MRU" became 37450 as the cart's placeholder price until the server cart loaded. Nothing was charged wrongly; the order total comes from the server.
 - **Fix:** one `parseMoney` in `lib/utils/currency.dart`, used by the grocery, pharmacy, restaurant and water screens, the cart and `HomeController.setCartItem`. Tested in `test/currency_test.dart` (EN/FR/AR). Not seen on a phone: no dev product has a decimal price.
