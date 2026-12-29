@@ -31,11 +31,15 @@ class PrescriptionCheckoutScreen extends StatefulWidget {
   /// With it the screen asks the server for the delivery fee, tax and total.
   final int? prescriptionId;
 
+  /// The pharmacy's store id, to list its coupons.
+  final int? pharmacyId;
+
   const PrescriptionCheckoutScreen({
     super.key,
     required this.pharmacyName,
     required this.quoteAmount,
     this.prescriptionId,
+    this.pharmacyId,
   });
 
   @override
@@ -536,7 +540,10 @@ class _PrescriptionCheckoutScreenState
         const Spacer(),
         GestureDetector(
           onTap: () async {
-            final code = await showCouponsSheet(context);
+            final code = await showCouponsSheet(
+              context,
+              vendorId: widget.pharmacyId,
+            );
             if (code == null || !mounted) return;
             setState(() => _couponController.text = code);
             _loadPreview();

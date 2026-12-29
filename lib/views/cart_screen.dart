@@ -310,7 +310,10 @@ class _CartScreenState extends State<CartScreen> {
         _isCatalogCart = catalogCart;
         _apiVendorName = shown.vendorName;
         _apiItems = items;
-        _vendorId = shown.vendorId ?? cart.vendorId;
+        // A food cart never takes the store of an older general cart.
+        _vendorId = catalogCart
+            ? shown.vendorId
+            : shown.vendorId ?? cart.vendorId;
         _cartId = shown.cartId ?? cart.cartId;
         quantity = count;
       });
@@ -2531,7 +2534,10 @@ class _CartScreenState extends State<CartScreen> {
                             ),
                             GestureDetector(
                               onTap: () async {
-                                final code = await showCouponsSheet(context);
+                                final code = await showCouponsSheet(
+                                  context,
+                                  vendorId: _vendorId,
+                                );
                                 if (code == null || !mounted) return;
                                 _couponController.text = code;
                                 _applyCoupon(itemTotal);

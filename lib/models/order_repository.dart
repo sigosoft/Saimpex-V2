@@ -514,9 +514,19 @@ class OrderRepository {
     return asJsonMap(envelope.data) ?? <String, dynamic>{};
   }
 
-  Future<List<Map<String, dynamic>>> coupons(String language) async {
+  /// Coupons the customer can use now at [vendorId]. Without it the server
+  /// uses the store of the current cart.
+  Future<List<Map<String, dynamic>>> coupons(
+    String language, {
+    int? vendorId,
+  }) async {
     final envelope = await _send(
-      () => _client.dio.get(ApiConstants.coupons),
+      () => _client.dio.get(
+        ApiConstants.coupons,
+        queryParameters: {
+          if (vendorId != null && vendorId > 0) 'vendor_id': vendorId,
+        },
+      ),
       language,
     );
     final data = envelope.data;
@@ -545,7 +555,9 @@ class OrderRepository {
       coupons.add({
         'code': code,
         'title': name.isEmpty ? code : name,
-        'subtitle': validUpto.isEmpty ? '' : 'Valid until $validUpto',
+        'subtitle': validUpto.isEmpty
+            ? ''
+            : 'core_valid_until'.trParams({'date': validUpto}),
         'discount': value > 0 ? discount : '',
         'discountValue': value > 0 ? shown : '',
         'isPercent': isPercent,

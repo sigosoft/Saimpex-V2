@@ -1111,6 +1111,12 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - **App:** `OrderModifiedNotice` (`lib/views/widgets/order_modified_notice.dart`) shows an amber "Order updated" card with the latest edit time and a "View changes" list (newest first). It sits under the pre-order banner on the food/grocery/water order screen and the pharmacy order screen. Missing keys mean nothing is shown, so it is safe before the backend is deployed. The server's default English summary is shown translated. Strings are in `orders.dart` (en/fr/ar).
 - **Checks:** `flutter analyze --no-pub` is clean on the changed files; `test/order_modified_notice_test.dart` (7 tests: parsing, hidden for an unedited order, marker and history, French, Arabic) passes. **Not checked on a phone:** needs #411 merged, deployed and migrated on dev, then an order edited in the admin panel.
 
+### Coupon list shows the store's coupons (COUPON-02, 29 Dec) (`fix/coupon-list-store`)
+- **Bug:** "View Coupons" said no coupon was available on a restaurant cart although typing the code worked. `GET coupons` found the store from the general cart only, never from the food (catalog) cart, and a prescription checkout has no cart at all.
+- **App:** the cart and the prescription checkout send `vendor_id` to `GET coupons`. The empty text says a code can still be typed, and "Valid until" is translated (en/fr/ar).
+- **Backend:** needs the COUPON-02 PR in praveensigo/saimpex-backend-new (§6.16) deployed; an older server ignores `vendor_id`.
+- **Not built:** private codes (usable but not listed). There is no such field; it needs Praveen's decision.
+
 ### Water suppliers and products that did not show (WAT-03, 29 Dec) (`fix/water-suppliers-products-visible`)
 - **Products missing:** the app asked `waterHome` for 10 products. They come nearest supplier first, so the two nearest suppliers filled the list and Test Water (43), Source Tevragh Zeina (68) and Aqua Ksar (69) had none, also in See All. It now asks for 100 (home, search and category).
 - **"Appeared after reopening":** changing the address from the water page did not reload its lists; it does now. Plans were also remembered until the app restarted; they are read again on each screen.
