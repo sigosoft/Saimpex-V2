@@ -160,14 +160,17 @@ class HomeCleaningScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    SelectLocationController.selectedTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppFonts.outfit(
-                      color: const Color(0xFF2C2520),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                  // Follows the address when it is changed here.
+                  Obx(
+                    () => Text(
+                      SelectLocationController.selectedTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.outfit(
+                        color: const Color(0xFF2C2520),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
