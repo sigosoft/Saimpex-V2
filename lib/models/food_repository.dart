@@ -432,8 +432,9 @@ class FoodRepository {
     String? nonVeg,
     String? priceRange,
     String? tags,
-    int limit = 20,
-    int under30Limit = 20,
+    // The server's maximums, so no nearby restaurant is cut from the list.
+    int limit = 50,
+    int under30Limit = 30,
     String city = '',
   }) async {
     final payload = <String, dynamic>{
@@ -493,7 +494,7 @@ class FoodRepository {
           'latitude': latitude.toString(),
           'longitude': longitude.toString(),
           'keyword': keyword.trim(),
-          'limit': '20',
+          'limit': '100',
           'page': '1',
           'veg': field('veg'),
           'offers': field('offers'),
@@ -777,7 +778,8 @@ class FoodRepository {
           'veg': veg,
           'offers': offers,
           'rating': rating,
-          'limit': '20',
+          // The server's maximum, so a long menu isn't cut.
+          'limit': '100',
         },
         options: Options(contentType: Headers.jsonContentType),
       ),

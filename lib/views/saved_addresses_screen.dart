@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../controllers/home_controller.dart';
 import '../controllers/select_location_controller.dart';
 import '../core/network/api_exception.dart';
 import '../models/profile_repository.dart';
@@ -166,9 +165,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
         latitude: latitude,
         longitude: longitude,
       );
-      if (Get.isRegistered<HomeController>()) {
-        Get.find<HomeController>().loadHome();
-      }
+      SelectLocationController.locationChanged();
       showAppToast(
         'core_addresses_delivering_to'.trParams({
           'label': address['label'] == null
@@ -188,26 +185,24 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
   Future<void> _openPicker({Map<String, dynamic>? editing}) async {
     // The picker opens on the shared selected point; aim it at the address
     // being edited, and put it back if the customer leaves without saving.
-    final previous = (
-      SelectLocationController.selectedLatitude,
-      SelectLocationController.selectedLongitude,
-    );
+    final previous = SelectLocationController.snapshot();
     final latitude = _coord(editing?['latitude']);
     final longitude = _coord(editing?['longitude']);
     if (latitude != null && longitude != null) {
       SelectLocationController.selectedLatitude = latitude;
       SelectLocationController.selectedLongitude = longitude;
     }
-    final saved = await Get.to(
-      () => SelectLocationScreen(
-        saveToAddressBook: true,
-        editAddressId: editing == null ? null : _id(editing),
-        initialLabel: editing == null ? null : '${editing['label'] ?? ''}',
+    final saved = await SelectLocationController.pick(
+      () => Get.to(
+        () => SelectLocationScreen(
+          saveToAddressBook: true,
+          editAddressId: editing == null ? null : _id(editing),
+          initialLabel: editing == null ? null : '${editing['label'] ?? ''}',
+        ),
       ),
     );
-    if (saved != true) {
-      SelectLocationController.selectedLatitude = previous.$1;
-      SelectLocationController.selectedLongitude = previous.$2;
+    if (!saved) {
+      SelectLocationController.restore(previous);
       return;
     }
     if (mounted) _load();

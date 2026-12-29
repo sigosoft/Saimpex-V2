@@ -18,6 +18,7 @@ import '../widgets/search_camera_button.dart';
 import '../select_location_screen.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/category_selection.dart';
 import '../widgets/search_mic_button.dart';
 
 class GroceryScreen extends StatefulWidget {
@@ -49,6 +50,10 @@ class _GroceryScreenState extends State<GroceryScreen> {
 
   bool _groceryLoading = true;
   int? _activeCategoryId;
+
+  // Latest request wins: a slow answer for the previous category or address
+  // must not replace the current one.
+  int _homeRequest = 0;
 
   GroceryRepository _getGroceryRepo() {
     if (Get.isRegistered<GroceryRepository>()) {
@@ -111,25 +116,42 @@ class _GroceryScreenState extends State<GroceryScreen> {
       );
 
       if (!mounted) return;
-      if (fetched.isNotEmpty) {
-        setState(() {
-          final hasAll = fetched.any((c) => c['isAll'] == true || c['id'] == 0);
-          if (!hasAll) {
-            subcategories = [
-              {'id': 0, 'label': 'All', 'isAll': true},
-              ...fetched,
-            ];
-          } else {
-            subcategories = fetched;
-          }
-        });
-      }
+      final hadCategory = _activeCategoryId != null;
+      // Also when empty: only "All" is left, not the old address's categories.
+      setState(() {
+        final hasAll = fetched.any((c) => c['isAll'] == true || c['id'] == 0);
+        if (!hasAll) {
+          subcategories = [
+            {'id': 0, 'label': 'All', 'isAll': true},
+            ...fetched,
+          ];
+        } else {
+          subcategories = fetched;
+        }
+        selectedSubcategoryIndex = selectedCategoryIndex(
+          subcategories,
+          _activeCategoryId,
+        );
+        if (selectedSubcategoryIndex == 0) _activeCategoryId = null;
+      });
+      // The picked category isn't sold near the new address: back to "All".
+      if (hadCategory && _activeCategoryId == null) _reloadGroceryHome();
     } catch (_) {
       // Keeps the categories already shown.
     }
   }
 
+  /// Stores for the category and search text on screen.
+  void _reloadGroceryHome() {
+    final keyword = _searchController.text.trim();
+    _loadGroceryHome(
+      categoryId: _activeCategoryId,
+      keyword: keyword.isNotEmpty ? keyword : null,
+    );
+  }
+
   Future<void> _loadGroceryHome({int? categoryId, String? keyword}) async {
+    final request = ++_homeRequest;
     setState(() => _groceryLoading = true);
     try {
       final repo = _getGroceryRepo();
@@ -145,7 +167,7 @@ class _GroceryScreenState extends State<GroceryScreen> {
         keyword: keyword,
       );
 
-      if (!mounted) return;
+      if (!mounted || request != _homeRequest) return;
 
       setState(() {
         topStores = result.topStores;
@@ -165,11 +187,15 @@ class _GroceryScreenState extends State<GroceryScreen> {
           } else {
             subcategories = result.categories;
           }
+          selectedSubcategoryIndex = selectedCategoryIndex(
+            subcategories,
+            _activeCategoryId,
+          );
         }
         _groceryLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _homeRequest) return;
       setState(() {
         topStores = [];
         recentOrders = [];
@@ -358,10 +384,9 @@ class _GroceryScreenState extends State<GroceryScreen> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () async {
-                final result = await Get.to(() => const SelectLocationScreen());
-                if (result == true || mounted) {
+                if (await pickDeliveryLocation() && mounted) {
                   _loadGroceryCategories();
-                  _loadGroceryHome();
+                  _reloadGroceryHome();
                 }
               },
               child: Row(

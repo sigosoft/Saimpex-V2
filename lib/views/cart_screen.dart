@@ -581,8 +581,7 @@ class _CartScreenState extends State<CartScreen> {
   // Edit on the delivery address: pick another one, then re-price the cart
   // (fee and delivery check depend on the address).
   Future<void> _changeAddress() async {
-    final result = await Get.to(() => const SelectLocationScreen());
-    if (result == true && mounted) {
+    if (await pickDeliveryLocation() && mounted) {
       await _loadCheckoutSummary();
       await _checkDelivery();
     }
@@ -1814,7 +1813,9 @@ class _CartScreenState extends State<CartScreen> {
                                         const SizedBox(height: 8),
                                         Text(
                                           'mru'.trParams({
-                                            'amount': moneyText(basePrice * quantity),
+                                            'amount': moneyText(
+                                              basePrice * quantity,
+                                            ),
                                           }),
                                           style: AppFonts.outfit(
                                             color: const Color(0xFFFF5216),

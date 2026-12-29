@@ -19,6 +19,7 @@ import '../../widgets/see_all_button.dart';
 import '../widgets/search_camera_button.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/category_selection.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../utils/wallet_chip.dart';
 import '../../utils/store_labels.dart';
@@ -85,6 +86,11 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
 
   List<Map<String, dynamic>> get _shownNearby => _matching(nearbyStores);
   bool _storesLoading = true;
+  int? _selectedCategoryId;
+
+  // Latest request wins: a slow answer for the previous category or address
+  // must not replace the current one.
+  int _storesRequest = 0;
 
   /// Replaces the fixed tiles with the server's categories (R2-BUG-030).
   Future<void> _loadCategories() async {
@@ -97,7 +103,8 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
             longitude: SelectLocationController.selectedLongitude,
             language: apiLanguageCode(),
           );
-      if (!mounted || fetched.isEmpty) return;
+      if (!mounted) return;
+      final hadCategory = _selectedCategoryId != null;
       setState(() {
         categories = [
           categories.first,
@@ -116,7 +123,14 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
               ),
             },
         ];
+        _selectedCategoryIndex = selectedCategoryIndex(
+          categories,
+          _selectedCategoryId,
+        );
+        if (_selectedCategoryIndex == 0) _selectedCategoryId = null;
       });
+      // The picked category isn't sold near the new address: back to "All".
+      if (hadCategory && _selectedCategoryId == null) _loadStores();
     } on ApiException {
       // Keeps just "All"; the stores below still load.
     }
@@ -129,14 +143,15 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
       return;
     }
     setState(() => _storesLoading = true);
-    final requested = _selectedCategoryIndex;
+    final request = ++_storesRequest;
+    final categoryId = _selectedCategoryId;
     try {
       final repo = Get.find<GroceryRepository>(tag: tag);
       final latitude = SelectLocationController.selectedLatitude;
       final longitude = SelectLocationController.selectedLongitude;
       final language = apiLanguageCode();
       List<Map<String, dynamic>> stores;
-      if (requested == 0) {
+      if (categoryId == null) {
         stores = await repo.fetchLocalStores(
           latitude: latitude,
           longitude: longitude,
@@ -144,20 +159,15 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
         );
       } else {
         // A category tile: the server filters the stores (R2-BUG-030).
-        final id = requested < categories.length
-            ? categories[requested]['id'] as int?
-            : null;
-        stores = id == null
-            ? <Map<String, dynamic>>[]
-            : await repo.fetchLocalStoresByCategory(
-                categoryId: id,
-                latitude: latitude,
-                longitude: longitude,
-                language: language,
-              );
+        stores = await repo.fetchLocalStoresByCategory(
+          categoryId: categoryId,
+          latitude: latitude,
+          longitude: longitude,
+          language: language,
+        );
       }
       // The customer tapped another tile meanwhile: drop this answer.
-      if (!mounted || requested != _selectedCategoryIndex) return;
+      if (!mounted || request != _storesRequest) return;
       setState(() {
         allStores = stores
             .map((store) => {...store, 'subtitle': store['category']})
@@ -165,10 +175,12 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
         nearbyStores = allStores.take(5).toList();
       });
     } on ApiException catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _storesRequest) return;
+      // Not the stores of another category or address.
+      setState(() => allStores = nearbyStores = const []);
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     } finally {
-      if (mounted && requested == _selectedCategoryIndex) {
+      if (mounted && request == _storesRequest) {
         setState(() => _storesLoading = false);
       }
     }
@@ -343,10 +355,11 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                 Expanded(
                                   child: GestureDetector(
                                     onTap: () async {
-                                      await Get.to(
-                                        () => const SelectLocationScreen(),
-                                      );
-                                      if (mounted) setState(() {});
+                                      if (await pickDeliveryLocation() &&
+                                          mounted) {
+                                        _loadCategories();
+                                        _loadStores();
+                                      }
                                     },
                                     child: Row(
                                       children: [
@@ -592,6 +605,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                     if (_selectedCategoryIndex == index) return;
                                     setState(() {
                                       _selectedCategoryIndex = index;
+                                      _selectedCategoryId = cat['id'] as int?;
                                     });
                                     _loadStores();
                                   },
@@ -703,58 +717,65 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
 
                           const SizedBox(height: 24),
 
-                          // 6. "Local Stores Nearby" Header
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'st_local_stores_nearby'.tr,
-                                  style: AppFonts.outfit(
-                                    color: const Color(0xFF2C2520),
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                SeeAllButton(
-                                  onTap: () {
-                                    final target = _browseAllKey.currentContext;
-                                    if (target == null) return;
-                                    Scrollable.ensureVisible(
-                                      target,
-                                      duration: const Duration(
-                                        milliseconds: 350,
-                                      ),
-                                      curve: Curves.easeOut,
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          // Local Stores Nearby Horizontal List
-                          SizedBox(
-                            height: 240,
-                            child: ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
+                          // Hidden with no store to show: its empty space pushed
+                          // the "no local stores" message off the screen.
+                          if (_shownNearby.isNotEmpty) ...[
+                            // 6. "Local Stores Nearby" Header
+                            Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                               ),
-                              itemCount: _shownNearby.length,
-                              itemBuilder: (context, index) {
-                                final store = _shownNearby[index];
-                                return _buildHorizontalStoreCard(store);
-                              },
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'st_local_stores_nearby'.tr,
+                                    style: AppFonts.outfit(
+                                      color: const Color(0xFF2C2520),
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SeeAllButton(
+                                    onTap: () {
+                                      final target =
+                                          _browseAllKey.currentContext;
+                                      if (target == null) return;
+                                      Scrollable.ensureVisible(
+                                        target,
+                                        duration: const Duration(
+                                          milliseconds: 350,
+                                        ),
+                                        curve: Curves.easeOut,
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
 
-                          const SizedBox(height: 24),
+                            const SizedBox(height: 12),
 
+                            // Local Stores Nearby Horizontal List
+                            SizedBox(
+                              height: 240,
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                physics: const BouncingScrollPhysics(),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                itemCount: _shownNearby.length,
+                                itemBuilder: (context, index) {
+                                  final store = _shownNearby[index];
+                                  return _buildHorizontalStoreCard(store);
+                                },
+                              ),
+                            ),
+
+                            const SizedBox(height: 24),
+                          ],
                           // 7. "Browse All Stores" Header
                           Padding(
                             key: _browseAllKey,

@@ -118,7 +118,7 @@ class LaundryServicesScreen extends StatelessWidget {
 
   Widget _buildLocationCard() {
     return GestureDetector(
-      onTap: () => Get.to(() => const SelectLocationScreen()),
+      onTap: pickDeliveryLocation,
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
@@ -174,14 +174,17 @@ class LaundryServicesScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 3),
-                        Text(
-                          SelectLocationController.selectedTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppFonts.outfit(
-                            color: const Color(0xFF2C2520),
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                        // Follows the address when it is changed here.
+                        Obx(
+                          () => Text(
+                            SelectLocationController.selectedTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppFonts.outfit(
+                              color: const Color(0xFF2C2520),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],

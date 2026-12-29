@@ -11,6 +11,12 @@ import '../utils/app_fonts.dart';
 /// deleted and re-created in build(), so any rebuild (the keyboard opening)
 /// left a controller with no map: a picked place changed the label but the
 /// map and pin never moved.
+/// Lets the customer choose the delivery location on the map; true when a new
+/// one was chosen. Leaving without choosing keeps the old one.
+Future<bool> pickDeliveryLocation() => SelectLocationController.pick(
+  () => Get.to(() => const SelectLocationScreen()),
+);
+
 class SelectLocationScreen extends StatefulWidget {
   final bool isInitialSetup;
   final bool saveToAddressBook;

@@ -233,10 +233,8 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
         language: currentApiLanguage(),
       );
       if (!mounted) return;
-      if (categories.isEmpty) {
-        setState(() => _categoriesLoading = false);
-        return;
-      }
+      // A restaurant can have dishes and no categories of its own; stopping
+      // here showed it with an empty menu (CAT-02).
       setState(() {
         _categoriesLoading = false;
         _loadFailed = false;
@@ -303,12 +301,12 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
       final repo = _getFoodRepo();
       final lang = currentApiLanguage();
 
+      final isAll =
+          subcategories.isNotEmpty &&
+          subcategories[activeSubcategoryIndex]['isAll'] == true;
       final List<List<Map<String, dynamic>>> results;
       if (_isSearching) {
         // Search and filters: one server search per category, or across the menu for "All"
-        final isAll =
-            subcategories.isNotEmpty &&
-            subcategories[activeSubcategoryIndex]['isAll'] == true;
         final scopes = isAll ? <int?>[null] : categoryIds.map<int?>((id) => id);
         results = await Future.wait(
           scopes.map(
@@ -330,9 +328,9 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
         );
       } else {
         // One request per category; a failing category shouldn't hide the rest
-        results = await Future.wait(
-          categoryIds.map(
-            (id) => repo
+        results = await Future.wait([
+          for (final id in categoryIds)
+            repo
                 .fetchRestaurantItems(
                   restaurantId: restaurantId,
                   categoryId: id,
@@ -342,8 +340,20 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                   failed++;
                   return <Map<String, dynamic>>[];
                 }),
-          ),
-        );
+          // "All" also takes the whole menu, last: dishes filed under none of
+          // the restaurant's own categories were never shown (CAT-02). The
+          // rows above win, they carry the add-ons and stock.
+          if (isAll)
+            repo
+                .searchRestaurantItems(
+                  restaurantId: restaurantId,
+                  language: lang,
+                )
+                .catchError((_) {
+                  failed++;
+                  return <Map<String, dynamic>>[];
+                }),
+        ]);
       }
 
       final seen = <String>{};

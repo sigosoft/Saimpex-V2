@@ -280,12 +280,7 @@ class HomeScreen extends StatelessWidget {
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () async {
-                final result = await Get.to(() => const SelectLocationScreen());
-                if (result == true && Get.isRegistered<HomeController>()) {
-                  Get.find<HomeController>().loadHome();
-                }
-              },
+              onTap: pickDeliveryLocation,
               child: Row(
                 children: [
                   Image.asset(

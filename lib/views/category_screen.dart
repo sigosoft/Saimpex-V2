@@ -61,6 +61,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
   String trendingTitle = '';
   int? _activeCategoryId;
 
+  // Latest request wins: a slow answer for the previous category or search
+  // must not replace the current one.
+  int _restaurantsRequest = 0;
+
   /// Quick filters for the restaurant search (veg, offers, rating), keyed by API param.
   final Map<String, String> _searchFilters = {};
 
@@ -113,6 +117,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }) async {
     if (!Get.isRegistered<FoodRepository>()) return;
     if (!mounted) return;
+    final request = ++_restaurantsRequest;
     setState(() => _restaurantsLoading = true);
 
     // A keyword or quick filter goes through the search API; otherwise the home feed loads
@@ -128,15 +133,20 @@ class _CategoryScreenState extends State<CategoryScreen> {
           filters: filters,
           categoryId: categoryId,
         );
-        if (!mounted) return;
+        if (!mounted || request != _restaurantsRequest) return;
         setState(() {
           _restaurantsLoading = false;
           items = _shape(found.restaurants);
+          // Store Map shows the results too, not the home's pins.
+          mapStores = const [];
         });
       } on ApiException catch (error) {
-        if (!mounted) return;
+        if (!mounted || request != _restaurantsRequest) return;
         setState(() => _restaurantsLoading = false);
         showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+      } catch (_) {
+        if (!mounted || request != _restaurantsRequest) return;
+        setState(() => _restaurantsLoading = false);
       }
       return;
     }
@@ -149,7 +159,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
         categoryId: categoryId,
       );
 
-      if (!mounted) return;
+      if (!mounted || request != _restaurantsRequest) return;
       setState(() {
         _restaurantsLoading = false;
         items = _shape(
@@ -162,11 +172,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
         }
       });
     } on ApiException catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _restaurantsRequest) return;
       setState(() => _restaurantsLoading = false);
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _restaurantsRequest) return;
       setState(() => _restaurantsLoading = false);
     }
   }

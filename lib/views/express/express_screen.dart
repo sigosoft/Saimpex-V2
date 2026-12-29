@@ -224,7 +224,9 @@ class _ExpressScreenState extends State<ExpressScreen> {
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => Get.to(() => const SelectLocationScreen()),
+              onTap: () async {
+                if (await pickDeliveryLocation() && mounted) _loadStores();
+              },
               child: Row(
                 children: [
                   Image.asset(

@@ -7,6 +7,7 @@ import 'pharmacy_items_screen.dart';
 import 'widgets/pharmacy_background.dart';
 
 import '../../utils/app_fonts.dart';
+
 class PharmacyStoresScreen extends StatelessWidget {
   const PharmacyStoresScreen({
     super.key,
@@ -32,24 +33,40 @@ class PharmacyStoresScreen extends StatelessWidget {
             SizedBox(height: topInset + 10),
             _PharmacyTitleBar(title: title),
             Expanded(
-              child: ListView.separated(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(16, 16, 16, bottomInset + 20),
-                itemCount: stores.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final store = stores[index];
-                  return _PharmacyStoreTile(
-                    store: store,
-                    onTap: () => Get.to(
-                      () => PharmacyItemsScreen(
-                        store: store,
-                        initialCategoryId: categoryId,
+              child: stores.isEmpty
+                  ? Center(
+                      child: Text(
+                        'pw_no_pharmacies_found'.tr,
+                        style: AppFonts.outfit(
+                          color: const Color(0xFFA59A94),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
+                    )
+                  : ListView.separated(
+                      physics: const BouncingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        16,
+                        16,
+                        bottomInset + 20,
+                      ),
+                      itemCount: stores.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final store = stores[index];
+                        return _PharmacyStoreTile(
+                          store: store,
+                          onTap: () => Get.to(
+                            () => PharmacyItemsScreen(
+                              store: store,
+                              initialCategoryId: categoryId,
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             ),
           ],
         ),

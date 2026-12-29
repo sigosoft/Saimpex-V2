@@ -89,15 +89,7 @@ class _WaterScreenState extends State<WaterScreen> {
   /// Loads the suppliers of the new address; the old address's lists stayed
   /// until the screen was opened again (WAT-03).
   Future<void> _changeLocation() async {
-    final latitude = SelectLocationController.selectedLatitude;
-    final longitude = SelectLocationController.selectedLongitude;
-    await Get.to(() => const SelectLocationScreen());
-    if (!mounted ||
-        (latitude == SelectLocationController.selectedLatitude &&
-            longitude == SelectLocationController.selectedLongitude)) {
-      return;
-    }
-    await _loadHome();
+    if (await pickDeliveryLocation() && mounted) await _loadHome();
   }
 
   /// Searches suppliers and products (waterSearchV2) and lists them,

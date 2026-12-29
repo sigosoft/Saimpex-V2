@@ -303,12 +303,7 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () async {
-                  final result = await Get.to(
-                    () => const SelectLocationScreen(),
-                  );
-                  if (result == true || mounted) {
-                    _loadSliders();
-                  }
+                  if (await pickDeliveryLocation() && mounted) _loadSliders();
                 },
                 child: Row(
                   children: [
