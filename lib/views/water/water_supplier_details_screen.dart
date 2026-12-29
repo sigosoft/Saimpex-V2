@@ -20,6 +20,7 @@ import '../widgets/auto_slide_network_images.dart';
 
 import '../../utils/app_fonts.dart';
 import '../widgets/search_mic_button.dart';
+import '../../utils/currency.dart';
 
 class WaterSupplierDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> supplier;
@@ -49,10 +50,7 @@ class _WaterSupplierDetailsScreenState
   bool showCartBar = false;
   Map<String, dynamic>? lastAddedItem;
 
-  int parsePrice(String priceStr) {
-    final clean = priceStr.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(clean) ?? 0;
-  }
+  num parsePrice(String priceStr) => parseMoney(priceStr);
 
   /// search bar height (48) + small padding
   static const double _stickyExtent = 56;

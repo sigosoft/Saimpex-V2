@@ -23,6 +23,7 @@ import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
 import '../widgets/search_mic_button.dart';
+import '../../utils/currency.dart';
 
 class PharmacyItemsScreen extends StatefulWidget {
   final Map<String, dynamic> store;
@@ -332,10 +333,7 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
     }
   }
 
-  int parsePrice(String priceStr) {
-    final clean = priceStr.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(clean) ?? 0;
-  }
+  num parsePrice(String priceStr) => parseMoney(priceStr);
 
   Widget _buildSubcategoriesRow() {
     return Container(

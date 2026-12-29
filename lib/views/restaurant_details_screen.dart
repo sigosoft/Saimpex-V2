@@ -23,6 +23,7 @@ import 'chat_screen.dart';
 import 'cart_screen.dart';
 
 import '../utils/app_fonts.dart';
+import '../utils/currency.dart';
 
 class RestaurantDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> restaurant;
@@ -851,11 +852,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
     );
   }
 
-  int _parsePrice(String? priceStr) {
-    if (priceStr == null) return 0;
-    final digits = priceStr.replaceAll(RegExp(r'[^\d]'), '');
-    return int.tryParse(digits) ?? 0;
-  }
+  num _parsePrice(String? priceStr) => parseMoney(priceStr);
 
   /// "All" is always present; API categories are appended once loaded.
   List<Map<String, dynamic>> subcategories = [

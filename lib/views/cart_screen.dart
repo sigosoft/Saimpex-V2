@@ -36,7 +36,7 @@ class CartScreen extends StatefulWidget {
   final String? storeName;
   final String? itemName;
   final String? itemPortion;
-  final int? basePrice;
+  final num? basePrice;
   final String? itemImage;
   final bool showBottomNav;
   final bool isFoodOrGrocery;
@@ -1057,21 +1057,19 @@ class _CartScreenState extends State<CartScreen> {
     return "";
   }
 
-  int get basePrice {
+  num get basePrice {
     if (_cartLoaded) {
       if (_apiItems.isEmpty) return 0;
       final price = _apiItems.first['unitPrice'];
-      if (price is num) return price.round();
+      if (price is num) return price;
       return 0;
     }
     if (widget.basePrice != null) return widget.basePrice!;
     if (Get.isRegistered<HomeController>()) {
       final saved = Get.find<HomeController>().lastCartItem;
       final priceVal = saved?['basePrice'];
-      if (priceVal is num) return priceVal.toInt();
-      if (priceVal is String) {
-        return int.tryParse(priceVal.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-      }
+      if (priceVal is num) return priceVal;
+      if (priceVal is String) return parseMoney(priceVal);
     }
     return 0;
   }
@@ -1813,7 +1811,7 @@ class _CartScreenState extends State<CartScreen> {
                                         const SizedBox(height: 8),
                                         Text(
                                           'mru'.trParams({
-                                            'amount': '${basePrice * quantity}',
+                                            'amount': moneyText(basePrice * quantity),
                                           }),
                                           style: AppFonts.outfit(
                                             color: const Color(0xFFFF5216),

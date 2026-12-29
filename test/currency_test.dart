@@ -53,4 +53,17 @@ void main() {
       '${String.fromCharCode(0x2066)}374.50${String.fromCharCode(0x2069)} أوقية',
     );
   });
+
+  // #236 kept decimals in price texts; reading only the digits gave 37450.
+  test('parseMoney reads a price text back with its decimals', () {
+    for (final code in ['en', 'fr', 'ar']) {
+      Get.locale = Locale(code);
+      expect(parseMoney(mruMoney(374.5)), 374.5);
+      expect(parseMoney(mruMoney(310)), 310);
+    }
+    expect(parseMoney('1,250.50 MRU'), 1250.5);
+    expect(parseMoney('—'), 0);
+    expect(parseMoney(null), 0);
+    expect(parseMoney('', orElse: 50), 50);
+  });
 }
