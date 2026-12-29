@@ -359,6 +359,8 @@ class CartRepository {
         'quantity': quantity < 1 ? 1 : quantity,
         'unitPrice': unit,
         'lineTotal': total,
+        // Ran out after it was added: checkout refuses the cart until it goes.
+        'outOfStock': '${map['is_out_of_stock']}' == 'true',
         'maxQuantity':
             _positiveInt(map['quantity_allowed']) ?? _positiveInt(map['stock']),
         'image':

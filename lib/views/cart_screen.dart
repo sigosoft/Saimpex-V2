@@ -1449,6 +1449,17 @@ class _CartScreenState extends State<CartScreen> {
                         ),
                       ),
                     ],
+                    if (item['outOfStock'] == true) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'st_out_of_stock'.tr,
+                        style: AppFonts.outfit(
+                          color: const Color(0xFFEF4444),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     Text(
                       mruMoney(total),
