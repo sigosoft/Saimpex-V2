@@ -14,6 +14,7 @@ import 'pharmacy_track_order_screen.dart';
 import 'widgets/pharmacy_background.dart';
 import 'widgets/pharmacy_order_detail_loader.dart';
 import '../widgets/scheduled_for_banner.dart';
+import '../widgets/order_modified_notice.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../widgets/order_invoice_button.dart';
@@ -247,6 +248,7 @@ class _PharmacyItemOrderDetailBody extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     if (detail != null) ScheduledForBanner(detail: detail!),
+                    if (detail != null) OrderModifiedNotice(detail: detail!),
                     _buildOrderStatusCard(),
                     CancelReasonNote(reason: order?.cancelReason ?? ''),
                     if (!isDelivery ||
