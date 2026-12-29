@@ -268,6 +268,7 @@ class _PharmacyQuotationReadyCardState
                         },
                         child: Container(
                           height: 42,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFF5216),
                             borderRadius: BorderRadius.circular(30),
@@ -282,12 +283,17 @@ class _PharmacyQuotationReadyCardState
                                 size: 15,
                               ),
                               const SizedBox(width: 6),
-                              Text(
-                                'pw_chat_with_pharmacy'.tr,
-                                style: AppFonts.outfit(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'pw_chat_with_pharmacy'.tr,
+                                    style: AppFonts.outfit(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],

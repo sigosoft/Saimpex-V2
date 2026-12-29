@@ -1097,6 +1097,10 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - **Checked on a phone (dev):** Nettoyage Pro Arafat Deep clean (2 bedrooms + 1 kitchen + 1 bathroom = 800 MRU), Maison Propre Deep Clean (4000, shows the products line) and Disinfection (3500, opens, reaches the cart with a slot). `flutter analyze --no-pub` is clean on the file.
 - **Not checked:** a service that has add-ons (none on dev right now), French/Arabic, iOS, paying for the booking.
 
+### "Chat with pharmacy" button in French (29 Dec) (`fix/pharmacy-chat-button-overflow`)
+
+- "Discuter avec la pharmacie" was wider than its button. The text now shrinks to fit, on the My Orders quote card, the quotation page and the pharmacy page.
+
 ### Discount line in order payment details (29 Dec) (`fix/order-discount-line`)
 
 - An order with a coupon or an Admin goodwill discount showed a lower total with nothing explaining it. Food, grocery and both pharmacy order screens now show a Discount line when it is above 0 (water and courier already did).

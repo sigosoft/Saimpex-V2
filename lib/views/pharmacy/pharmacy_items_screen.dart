@@ -830,6 +830,7 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
                                             },
                                             child: Container(
                                               height: 38,
+                                              padding: const EdgeInsets.symmetric(horizontal: 10),
                                               decoration: BoxDecoration(
                                                 gradient: const LinearGradient(
                                                   colors: [
@@ -852,13 +853,19 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
                                                     width: 16,
                                                   ),
                                                   const SizedBox(width: 6),
-                                                  Text(
-                                                    'pw_chat_with_pharmacy'.tr,
-                                                    style: AppFonts.outfit(
-                                                      color: Colors.white,
-                                                      fontSize: 12,
-                                                      fontWeight:
-                                                          FontWeight.bold,
+                                                  Flexible(
+                                                    child: FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      child: Text(
+                                                        'pw_chat_with_pharmacy'
+                                                            .tr,
+                                                        style: AppFonts.outfit(
+                                                          color: Colors.white,
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
                                                     ),
                                                   ),
                                                 ],
