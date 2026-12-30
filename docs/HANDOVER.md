@@ -1111,6 +1111,12 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - **App:** `OrderModifiedNotice` (`lib/views/widgets/order_modified_notice.dart`) shows an amber "Order updated" card with the latest edit time and a "View changes" list (newest first). It sits under the pre-order banner on the food/grocery/water order screen and the pharmacy order screen. Missing keys mean nothing is shown, so it is safe before the backend is deployed. The server's default English summary is shown translated. Strings are in `orders.dart` (en/fr/ar).
 - **Checks:** `flutter analyze --no-pub` is clean on the changed files; `test/order_modified_notice_test.dart` (7 tests: parsing, hidden for an unedited order, marker and history, French, Arabic) passes. **Not checked on a phone:** needs #411 merged, deployed and migrated on dev, then an order edited in the admin panel.
 
+### Red error screen after closing pages with a mic or photo (29 Dec) (`fix/mic-button-dispose`)
+- **Cause:** `MicButton` and `NetImage` created their animation on first use. When it was never used, `dispose()` created it, which throws ("Looking up a deactivated widget's ancestor is unsafe") and leaves the closing page half removed. Later frames then fail with `_elements.contains(element)`.
+- **Fix:** the mic creates it in `initState`; `NetImage` only disposes it if it was created. Test: `test/dispose_unused_animation_test.dart`.
+- **Rule:** don't use `late final x = AnimationController(...)` unless every path uses it before `dispose()`.
+- **Logs:** debug builds send Flutter errors to DevTools, not logcat. Run with `--dart-define=flutter.inspector.structuredErrors=false` to see them in logcat.
+
 ### Coupon list shows the store's coupons (COUPON-02, 29 Dec) (`fix/coupon-list-store`)
 - **Bug:** "View Coupons" said no coupon was available on a restaurant cart although typing the code worked. `GET coupons` found the store from the general cart only, never from the food (catalog) cart, and a prescription checkout has no cart at all.
 - **App:** the cart and the prescription checkout send `vendor_id` to `GET coupons`. The empty text says a code can still be typed, and "Valid until" is translated (en/fr/ar).

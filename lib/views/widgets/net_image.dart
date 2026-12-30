@@ -45,10 +45,15 @@ class _NetImageState extends State<NetImage>
   static const Color _base = Color(0xFFF3EFEA);
   static const Color _glow = Color(0xFFFBF8F4);
 
-  late final AnimationController _shimmer = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  )..repeat();
+  // Only photos that show the loading shimmer need it. Kept nullable so that
+  // dispose() never creates it: that throws and leaves the closing page half
+  // removed.
+  AnimationController? _shimmerController;
+  AnimationController get _shimmer =>
+      _shimmerController ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 1200),
+      )..repeat();
 
   int _attempt = 0;
   bool _retryScheduled = false;
@@ -64,7 +69,7 @@ class _NetImageState extends State<NetImage>
 
   @override
   void dispose() {
-    _shimmer.dispose();
+    _shimmerController?.dispose();
     super.dispose();
   }
 
