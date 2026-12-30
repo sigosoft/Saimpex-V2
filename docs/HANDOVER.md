@@ -1183,3 +1183,13 @@ Local stores and groceries share one store page, so both are fixed.
 - **Checked 30 Dec:** the backend tests `CatalogRedeemPointsTest` and `CustomerTaxAfterDiscountTest` pass (10 tests, run locally). On dev the cart returns the points fields; on a phone, a Pizzeria Atlantique cart (the only restaurant found with rewards on) with a customer who has 0 points shows no points option and the right total.
 - **Discount checked on a phone against dev, 30 Dec:** 100 points at Pizzeria Atlantique = 50 MRU off (350 - 50 + 17.50 delivery = 317.50). Cash order ORD-001965 kept the discount and its "Redeemed points" line, the balance went 100 → 0 while it was open, and back to 100 when it was cancelled.
 - **Still to check:** points taken for good (and new ones earned) on a delivered order, an order points cover fully, a failed online payment tried again; French, Arabic and iOS.
+
+### Tier benefits do something (LOY-07, 30 Dec) (`feature/tier-benefits`)
+
+- **Was:** the benefits under the tier bar (Rewards & Referral) were labels only; tapping "Offers" did nothing. Icons were matched on the English text, so French and Arabic always got the % icon, and four benefits (Gold) were cut off in one row.
+- **Now:** **Offers** opens Food with its Offers filter on, **Pay After Delivery** opens Pay Later, **Free Delivery** says how it works. Two benefits to a row. The wording is recognised in EN / FR / AR (`lib/utils/tier_benefits.dart`) and shown in the app's language.
+- **Backend:** no change. Free delivery is already taken off in every store checkout (prescriptions too), and Pay After Delivery is allowed from the tier.
+- **Open question for Praveen:** what "Priority" (Gold, Platinum) gives. No rule in the scope and nothing on the server uses it, so it stays a plain label.
+- **Dev data:** the Bronze benefit is saved in French ("Offres") as its English text; correct it in Admin.
+- **Checked on a phone against dev, 30 Dec (Bronze):** the button reads "Offers", opens Food with the Offers filter on and only discounted restaurants, and Back returns to Rewards.
+- **Still to check:** Gold's benefits with a real Gold customer; French and Arabic on a phone (covered by `test/tier_benefits_test.dart`); iOS.

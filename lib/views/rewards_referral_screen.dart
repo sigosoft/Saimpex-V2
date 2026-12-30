@@ -10,6 +10,7 @@ import '../utils/toast_helper.dart';
 import '../widgets/app_back_button.dart';
 import 'cart_screen.dart';
 import 'redeem_detail_sheet.dart';
+import 'widgets/tier_benefits_row.dart';
 
 import '../utils/app_fonts.dart';
 /// Points balance, tier, redeemable baskets, weekly missions, referral and
@@ -493,14 +494,7 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
           _buildTierProgress(),
           if (perks.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Row(
-              children: [
-                for (var i = 0; i < perks.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(child: _buildBenefitChip(perks[i])),
-                ],
-              ],
-            ),
+            TierBenefitsRow(benefits: perks),
           ],
         ],
       ),
@@ -584,52 +578,6 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
           }),
         ),
       ],
-    );
-  }
-
-  Widget _buildBenefitChip(String label) {
-    final asset = switch (label) {
-      'Free Delivery' => 'lib/assets/images/delivery_icon.png',
-      'Priority' => 'lib/assets/images/priority_icon.png',
-      _ => null,
-    };
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade800,
-        borderRadius: BorderRadius.circular(40),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.22),
-          width: 1,
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (asset != null)
-            Image.asset(asset, width: 24, height: 24, fit: BoxFit.contain)
-          else
-            const Icon(
-              Icons.percent_rounded,
-              color: Color(0xFFFF5216),
-              size: 24,
-            ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: AppFonts.outfit(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

@@ -27,10 +27,14 @@ class CategoryScreen extends StatefulWidget {
   final String categoryName;
   final bool showUnder30Minutes;
 
+  /// Opens the food list with its Offers filter already on (tier benefit).
+  final bool offersOnly;
+
   const CategoryScreen({
     super.key,
     required this.categoryName,
     this.showUnder30Minutes = true,
+    this.offersOnly = false,
   });
 
   @override
@@ -104,8 +108,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
     if (_isFoodCategory) {
       subcategories = const [];
       _foodCategoriesLoading = true;
+      if (widget.offersOnly) _searchFilters['offers'] = '1';
       _loadFoodCategories();
-      _loadRestaurantHome();
+      _loadRestaurantHome(filters: Map<String, String>.from(_searchFilters));
     }
   }
 
