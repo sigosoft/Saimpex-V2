@@ -19,6 +19,7 @@ import '../widgets/auto_slide_network_images.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../utils/item_notes.dart';
+import '../../utils/variant_stock.dart';
 import '../widgets/search_mic_button.dart';
 import '../../utils/currency.dart';
 
@@ -1650,7 +1651,9 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
     final inStock = variant['inStock'] == true;
 
     return GestureDetector(
-      onTap: () => onSelect(index),
+      onTap: inStock
+          ? () => onSelect(index)
+          : () => ToastHelper.showError('st_size_out_of_stock'.tr),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         decoration: BoxDecoration(
@@ -1726,6 +1729,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
     Map<String, dynamic> food,
     bool isNotAccepting,
   ) {
+    final soldOut = food['inStock'] == false;
     return GestureDetector(
       onTap: () => _showFoodDetailsBottomSheet(context, food, isNotAccepting),
       child: Container(
@@ -1863,6 +1867,8 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                 ),
                               );
                             }
+                          : soldOut
+                          ? () => ToastHelper.showError('st_out_of_stock'.tr)
                           : () {
                               _showCustomizeBottomSheet(
                                 context,
@@ -1875,7 +1881,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                         height: 32,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          gradient: isNotAccepting
+                          gradient: isNotAccepting || soldOut
                               ? null
                               : const LinearGradient(
                                   colors: [
@@ -1885,7 +1891,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
                                 ),
-                          color: isNotAccepting
+                          color: isNotAccepting || soldOut
                               ? const Color(0xFFA59A94)
                               : null,
                           borderRadius: BorderRadius.circular(16),
@@ -1902,7 +1908,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                             Text(
                               isNotAccepting
                                   ? 'st_unavailable_caps'.tr
-                                  : (food['inStock'] == false
+                                  : (soldOut
                                         ? 'st_sold_out_caps'.tr
                                         : 'st_add_caps'.tr),
                               style: AppFonts.outfit(
@@ -1931,6 +1937,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
     bool isNotAccepting,
   ) {
     bool isLiked = false;
+    final soldOut = food['inStock'] == false;
 
     showModalBottomSheet(
       context: context,
@@ -2099,6 +2106,10 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                                 ),
                                               );
                                             }
+                                          : soldOut
+                                          ? () => ToastHelper.showError(
+                                              'st_out_of_stock'.tr,
+                                            )
                                           : () {
                                               _showCustomizeBottomSheet(
                                                 context,
@@ -2109,7 +2120,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                       child: Container(
                                         height: 46,
                                         decoration: BoxDecoration(
-                                          gradient: isNotAccepting
+                                          gradient: isNotAccepting || soldOut
                                               ? null
                                               : const LinearGradient(
                                                   colors: [
@@ -2119,13 +2130,13 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                                   begin: Alignment.centerLeft,
                                                   end: Alignment.centerRight,
                                                 ),
-                                          color: isNotAccepting
+                                          color: isNotAccepting || soldOut
                                               ? const Color(0xFFA59A94)
                                               : null,
                                           borderRadius: BorderRadius.circular(
                                             23,
                                           ),
-                                          boxShadow: isNotAccepting
+                                          boxShadow: isNotAccepting || soldOut
                                               ? null
                                               : [
                                                   BoxShadow(
@@ -2150,6 +2161,8 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                             Text(
                                               isNotAccepting
                                                   ? 'st_unavailable_caps'.tr
+                                                  : soldOut
+                                                  ? 'st_sold_out_caps'.tr
                                                   : 'st_add_to_cart_caps'.tr,
                                               style: AppFonts.outfit(
                                                 color: Colors.white,
@@ -2300,24 +2313,19 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
       return;
     }
 
-    int selectedQuantityIndex = 0;
+    // Open on a size that can be ordered. The menu row can be older than these
+    // sizes, so an item that sold out since stops here.
+    int selectedQuantityIndex = firstInStockVariant(variants);
+    if (selectedQuantityIndex < 0) {
+      setState(() => food['inStock'] = false);
+      ToastHelper.showError('st_out_of_stock'.tr);
+      return;
+    }
     int quantity = 1;
     // True while the add request runs: spinner on the button, no second tap.
     bool adding = false;
     final TextEditingController notesController = TextEditingController();
     final quantityController = TextEditingController();
-
-    // The most the server accepts for one size (quantity_allowed, else stock).
-    int? maxFor(Map<String, dynamic> variant) {
-      final raw = variant['raw'];
-      int? positive(dynamic value) {
-        final number = value is int ? value : int.tryParse('$value');
-        return number != null && number >= 1 ? number : null;
-      }
-
-      return positive(raw is Map ? raw['quantity_allowed'] : null) ??
-          positive(variant['stock']);
-    }
 
     final title = (food['title'] ?? '').toString();
 
@@ -2345,7 +2353,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
             void selectVariant(int value) {
               setModalState(() {
                 selectedQuantityIndex = value;
-                final max = maxFor(variants[value]);
+                final max = maxVariantQuantity(variants[value]);
                 if (max != null && quantity > max) {
                   quantity = max;
                   if (quantityController.text.isNotEmpty) {
@@ -2473,7 +2481,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                       // above the limit it stops at the limit.
                                       final parsed = int.tryParse(value.trim());
                                       if (parsed == null || parsed < 1) return;
-                                      final max = maxFor(
+                                      final max = maxVariantQuantity(
                                         variants[selectedQuantityIndex],
                                       );
                                       final next = max != null && parsed > max
@@ -2655,7 +2663,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                     const SizedBox(width: 12),
                                     GestureDetector(
                                       onTap: () {
-                                        final max = maxFor(
+                                        final max = maxVariantQuantity(
                                           variants[selectedQuantityIndex],
                                         );
                                         if (max != null && quantity >= max) {

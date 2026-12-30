@@ -7,6 +7,7 @@ import '../core/network/dio_client.dart';
 import '../utils/store_labels.dart';
 import '../utils/order_status_label.dart';
 import '../utils/currency.dart';
+import '../utils/variant_stock.dart';
 
 class GroceryHomeResult {
   final List<Map<String, dynamic>> sliders;
@@ -1080,7 +1081,7 @@ class GroceryRepository {
         'sellingPrice': selling,
         'originalPrice': price > selling ? _moneyText(price) : '',
         'stock': stock,
-        'inStock': stock > 0,
+        'inStock': variantInStock(m),
         'raw': m,
       });
     }
