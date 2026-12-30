@@ -1179,5 +1179,6 @@ Local stores and groceries share one store page, so both are fixed.
 
 - **Was:** restaurants give points, but the restaurant cart never offered "Use points": the food checkout on the server had no redemption.
 - **Now:** the cart shows "Use X points = Y MRU off" when the store has rewards on and the customer has enough points there. X is what this cart can take, in whole units; the server decides the amount. Order details show a "Redeemed points" line.
-- **Backend:** branch `fix/catalog-redeem-points` (`use_points` on `catalog/checkoutSummary` and `catalog/checkout`, a migration, points freed on every cancel). Until it is deployed the option stays hidden.
-- **Still to check:** on a phone against dev once the backend is deployed; French, Arabic and iOS.
+- **Backend:** praveensigo/saimpex-backend-new#432, on dev since 30 Dec (`use_points` on `catalog/checkoutSummary` and `catalog/checkout`, a migration, points freed on every cancel).
+- **Checked 30 Dec:** the backend tests `CatalogRedeemPointsTest` and `CustomerTaxAfterDiscountTest` pass (10 tests, run locally). On dev the cart returns the points fields; on a phone, a Pizzeria Atlantique cart (the only restaurant found with rewards on) with a customer who has 0 points shows no points option and the right total.
+- **Still to check:** the discount itself on a phone, with a customer who has points at that restaurant: the option, the total, an order placed and cancelled (points back), an order points cover fully, a failed online payment tried again. The test account has 0 points; they are added when an order there is delivered. Also French, Arabic and iOS.
