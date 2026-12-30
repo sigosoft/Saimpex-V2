@@ -347,6 +347,7 @@ class _CartScreenState extends State<CartScreen> {
           location: location,
           language: apiLanguageCode(),
           couponCode: coupon,
+          usePoints: usePoints,
         );
     try {
       _applySummary(await load(_appliedCoupon));
@@ -434,11 +435,13 @@ class _CartScreenState extends State<CartScreen> {
         _needsPrescription = false;
         _hasPrescription = false;
         _prescriptionId = null;
-        // The food cart summary has no store points.
-        _rewardEnabled = false;
-        _pointsAvailable = 0;
-        _pointsAmount = 0;
-        _pointsDiscount = 0;
+        // Store points this cart can take, in whole units (LOY-01). A server
+        // without them sends nothing and the option stays hidden.
+        _rewardEnabled = flag(data['is_reward_enabled']);
+        _pointsAvailable = (money(data['redeem_points_usable']) ?? 0).round();
+        _pointsAmount = money(data['redeem_points_amount']) ?? 0;
+        _pointsDiscount = money(data['points_discount']) ?? 0;
+        if (!_rewardEnabled || _pointsAvailable <= 0) usePoints = false;
         return;
       }
       _summaryItemTotal = money(data['item_total'] ?? data['sub_total']);
@@ -701,6 +704,7 @@ class _CartScreenState extends State<CartScreen> {
           useWallet: splitWithWallet,
           scheduledFor: _scheduledFor,
           couponCode: _appliedCoupon,
+          usePoints: usePoints && _pointsDiscount > 0,
         );
       }
       return orders.checkout(

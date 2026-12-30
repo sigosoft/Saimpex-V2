@@ -459,6 +459,16 @@ class OrderDetailScreen extends StatelessWidget {
                               isOrange: true,
                             ),
                           ],
+                          // Store points used on the order (LOY-01).
+                          if (discountText(detail['points_discount'])
+                              case final points?) ...[
+                            const SizedBox(height: 8),
+                            _buildPaymentRow(
+                              'cart_redeemed_points'.tr,
+                              points,
+                              isOrange: true,
+                            ),
+                          ],
                           if (!isSelfPickup) ...[
                             const SizedBox(height: 8),
                             _buildPaymentRow(
