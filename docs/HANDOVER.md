@@ -1171,7 +1171,9 @@ Local stores and groceries share one store page, so both are fixed.
 - **Backend (praveensigo/saimpex-backend-new#430):** the add-to-cart calls refuse a product with no stock or marked out of stock, and a first add above the stock left; the sizes carry `available_status`. No migration. Checkout already refused these.
 - **Checks:** `flutter analyze --no-pub` is clean and all tests pass (new: `test/zero_stock_test.dart`). On dev before the deploy, a guest cart took 10 of a grocery item with 9 in stock.
 - **On a phone (dev, 30 Dec):** in Super Market, juice shows SOLD OUT on the card and the item page and doesn't open the sheet; Lait rio 0.5l opens on the size in stock and its sold-out size can't be picked; Dragon Fruit (9 left, maximum 10) stops at 9 in the sheet and in the cart. Local store items in stock still open normally.
-- **Still to check:** the new refusals on dev once #430 is deployed, with a local store item at stock 0 and one marked out of stock (dev has neither); the "Out of stock" label in the cart; French, Arabic and iOS.
+- **On dev after the deploy (30 Dec, guest cart, straight to the server):** a local store item at stock 0 and one marked out of stock with 20 in stock are both refused with "Out of stock"; with 3 in stock, 4 at once is refused, 3 are accepted and a 4th is refused ("Only 3 items in stock"). A grocery item at stock 0 and one above its stock are refused too; items in stock are accepted.
+- **Test data:** the local store checks used "LOCAL-01 Test Store" (vendor 94), made for this in the dev admin and blocked afterwards.
+- **Not checked:** a grocery item marked out of stock (dev has none; it uses the same server check), the "Out of stock" label in the cart, French, Arabic and iOS.
 
 ### Store points on a restaurant cart (LOY-01, 30 Dec) (`feature/food-cart-points`)
 
