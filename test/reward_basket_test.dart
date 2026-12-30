@@ -3,9 +3,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:saimpex_v2/l10n/app_locale.dart';
 import 'package:saimpex_v2/l10n/app_translations.dart';
 import 'package:saimpex_v2/utils/reward_basket.dart';
+import 'package:saimpex_v2/views/redeem_detail_sheet.dart';
 
 /// Basket #23 on dev: 1,000 MRU nominal, 500 MRU of pizzas.
 Map<String, dynamic> _basket() => {
@@ -22,13 +25,19 @@ Map<String, dynamic> _basket() => {
 };
 
 void main() {
-  Future<void> open(WidgetTester tester, String code) => tester.pumpWidget(
-    GetMaterialApp(
-      translations: AppTranslations(),
-      locale: Locale(code),
-      home: const SizedBox(),
-    ),
-  );
+  Future<void> open(WidgetTester tester, String code, [Widget? home]) async {
+    SharedPreferences.setMockInitialValues({'app_language': code});
+    await AppLocale.load();
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: Locale(code),
+        home: Material(child: home),
+      ),
+    );
+  }
+
+  tearDown(Get.reset);
 
   testWidgets('the value is that of the products, not the nominal price', (
     tester,
@@ -62,5 +71,46 @@ void main() {
       '1 × Pizza Margherita',
     ]);
     expect(rewardBasketContents({'items': null}), isEmpty);
+  });
+
+  testWidgets('in French a product with no French name keeps its English one', (
+    tester,
+  ) async {
+    await open(tester, 'fr');
+    expect(rewardBasketContents(_basket()), [
+      '2 × pizza hut',
+      '1 × Pizza Marguerite',
+    ]);
+    expect(rewardBasketValue(_basket()), 'Panier de 500 MRU');
+  });
+
+  testWidgets('the sheet lists the products and the value', (tester) async {
+    await open(
+      tester,
+      'fr',
+      RedeemDetailSheet(
+        reward: {
+          'title': '3 pizzas',
+          'rewardValue': 'Panier de 500 MRU',
+          'insides': ['2 × pizza hut', '1 × ${'Pizza Marguerite ' * 8}'],
+        },
+      ),
+    );
+    expect(find.text('2 × pizza hut'), findsOneWidget);
+    expect(find.text('Panier de 500 MRU'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the sheet hides an unknown value', (tester) async {
+    await open(
+      tester,
+      'en',
+      const RedeemDetailSheet(
+        reward: {'title': '3 pizzas', 'rewardValue': '', 'insides': <String>[]},
+      ),
+    );
+    expect(find.text('3 pizzas'), findsOneWidget);
+    expect(find.text('core_redeem_reward_value'.tr), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }
