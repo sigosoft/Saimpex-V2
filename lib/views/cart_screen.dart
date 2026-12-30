@@ -643,6 +643,16 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
+  /// The option to use instead of Online when the total is 0 MRU; the chosen
+  /// one in every other case.
+  int get _onlineSwap => _indexTypes.indexOf(
+    PaymentMethods.forTotal(
+      _indexTypes[selectedPaymentIndex],
+      _summaryToPay,
+      cashAllowed: _cashAllowed,
+    ),
+  );
+
   Future<void> _placeOrder(num payable) async {
     if (_placingOrder || !Get.isRegistered<OrderRepository>()) return;
     if (_noPaymentMethod) {
@@ -668,6 +678,19 @@ class _CartScreenState extends State<CartScreen> {
         _placingOrder = false;
       }
       return;
+    }
+    // Nothing left to pay: no online payment (LOY-01). The total is asked for
+    // again first, so a 0 from before a change never charges the wallet.
+    if (_onlineSwap != selectedPaymentIndex) {
+      _summaryToPay = null;
+      await _loadCheckoutSummary();
+      if (!mounted) return;
+      final swap = _onlineSwap;
+      if (_summaryToPay == null || swap == selectedPaymentIndex) {
+        _placingOrder = false; // the new total is on screen: Pay again
+        return;
+      }
+      setState(() => selectedPaymentIndex = swap);
     }
     final orders = Get.find<OrderRepository>();
     final location = SelectLocationController.selectedSubtitle.trim().isEmpty

@@ -1193,7 +1193,7 @@ Local stores and groceries share one store page, so both are fixed.
 - **Discount checked on a phone against dev, 30 Dec:** 100 points at Pizzeria Atlantique = 50 MRU off (350 - 50 + 17.50 delivery = 317.50). Cash order ORD-001965 kept the discount and its "Redeemed points" line, the balance went 100 → 0 while it was open, and back to 100 when it was cancelled.
 - **Completed and fully covered orders checked on a phone against dev, 30 Dec (test store #93):** pickup order ORD-001974 (10 MRU, wallet) gave 100 points when it was handed over. ORD-001975 used them: total 0 MRU, wallet untouched, balance 0 while open. Handing it over logged -100 and +100 points, once each.
 - **Failed online payment:** only checked in backend tests (`StorePointsPaymentRetryTest`, praveensigo/saimpex-backend-new#438), because online payment is off on dev. The points are freed, and a second try or a switch to cash takes them once.
-- **Known gap:** when points cover the whole order and the customer picks Online, the server refuses it with an English-only message. Fix before online payment is switched on.
+- **Points cover the whole order and Online is picked:** the server refuses online payment for 0 MRU, so the app sends the order as Wallet (0 MRU taken), or Cash if Wallet is off (`PaymentMethods.forTotal`). Checked by unit tests only: online payment is off on dev.
 - **Still to check:** a real failed Masrvi payment, a driver-delivered order with points, French, Arabic and iOS.
 
 ### Tier benefits do something (LOY-07, 30 Dec) (`feature/tier-benefits`)
