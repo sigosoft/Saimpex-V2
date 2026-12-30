@@ -170,71 +170,74 @@ class RedeemDetailSheet extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 16),
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    14,
-                                    16,
-                                    16,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFAF6F0),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              'core_redeem_reward_value'.tr,
-                                              style: AppFonts.outfit(
-                                                color: const Color(0xFFA59A94),
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w600,
-                                                letterSpacing: 0.5,
+                                if ('${reward['rewardValue'] ?? ''}'.isNotEmpty)
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      14,
+                                      16,
+                                      16,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFAF6F0),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                'core_redeem_reward_value'.tr,
+                                                style: AppFonts.outfit(
+                                                  color: const Color(
+                                                    0xFFA59A94,
+                                                  ),
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  letterSpacing: 0.5,
+                                                ),
                                               ),
                                             ),
+                                            Image.asset(
+                                              'lib/assets/images/currency.png',
+                                              width: 22,
+                                              height: 22,
+                                              fit: BoxFit.contain,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Text(
+                                          '${reward['rewardValue'] ?? ''}',
+                                          style: AppFonts.outfit(
+                                            color: const Color(0xFFFF5216),
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w800,
                                           ),
-                                          Image.asset(
-                                            'lib/assets/images/currency.png',
-                                            width: 22,
-                                            height: 22,
-                                            fit: BoxFit.contain,
+                                        ),
+                                        // No description from the server: show
+                                        // nothing rather than placeholder text.
+                                        if ('${reward['rewardDescription'] ?? ''}'
+                                            .trim()
+                                            .isNotEmpty) ...[
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            '${reward['rewardDescription']}',
+                                            style: AppFonts.outfit(
+                                              color: const Color(0xFF6B635C),
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w400,
+                                              height: 1.45,
+                                            ),
                                           ),
                                         ],
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        '${reward['rewardValue'] ?? ''}',
-                                        style: AppFonts.outfit(
-                                          color: const Color(0xFFFF5216),
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      // No description from the server: show
-                                      // nothing rather than placeholder text.
-                                      if ('${reward['rewardDescription'] ?? ''}'
-                                          .trim()
-                                          .isNotEmpty) ...[
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          '${reward['rewardDescription']}',
-                                          style: AppFonts.outfit(
-                                            color: const Color(0xFF6B635C),
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w400,
-                                            height: 1.45,
-                                          ),
-                                        ),
                                       ],
-                                    ],
+                                    ),
                                   ),
-                                ),
                                 if (insides.isNotEmpty)
                                   const SizedBox(height: 20),
                                 if (insides.isNotEmpty)
@@ -287,12 +290,14 @@ class RedeemDetailSheet extends StatelessWidget {
                                             ),
                                           ),
                                           const SizedBox(width: 12),
-                                          Text(
-                                            item,
-                                            style: AppFonts.outfit(
-                                              color: const Color(0xFF2C2520),
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
+                                          Expanded(
+                                            child: Text(
+                                              item,
+                                              style: AppFonts.outfit(
+                                                color: const Color(0xFF2C2520),
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                             ),
                                           ),
                                         ],

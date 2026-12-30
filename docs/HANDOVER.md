@@ -1175,6 +1175,14 @@ Local stores and groceries share one store page, so both are fixed.
 - **Test data:** the local store checks used "LOCAL-01 Test Store" (vendor 94), made for this in the dev admin and blocked afterwards.
 - **Not checked:** a grocery item marked out of stock (dev has none; it uses the same server check), the "Out of stock" label in the cart, French, Arabic and iOS.
 
+### Reward baskets show their products and real value (LOY-02, 30 Dec) (`fix/reward-basket-contents`)
+
+- **Was:** the reward sheet showed the nominal price the admin typed (basket #23: 1,000 MRU for 500 MRU of pizzas) and never said what was in the basket. A product with no French or Arabic name came out blank.
+- **Now:** "What's inside" lists the products with their quantity, in English when a name isn't translated, and the value is that of the products (`items_value`). When the server can't work it out (a product is deleted, or the basket's store doesn't sell it), no value is shown.
+- **Backend (praveensigo/saimpex-backend-new#435):** `items[]` and `items_value` on `rewardList` and `basketDetails`, English names as fallback in baskets and basket orders. Until it is deployed the sheet looks as before.
+- **Pictures:** the admin's basket form sent pictures through the background remover (almost blank, "Photoroom" watermark on dev). Fixed in the admin panel; existing baskets have to be made again (no edit form). Basket #23 also holds a Margherita its restaurant doesn't sell (290 instead of 253), so it shows no value until then; the form now offers only the chosen store's products.
+- **Still to check:** on a phone once the backend is on dev; French, Arabic and iOS.
+
 ### Store points on a restaurant cart (LOY-01, 30 Dec) (`feature/food-cart-points`)
 
 - **Was:** restaurants give points, but the restaurant cart never offered "Use points": the food checkout on the server had no redemption.
