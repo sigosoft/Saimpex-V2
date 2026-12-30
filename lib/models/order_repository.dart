@@ -102,7 +102,9 @@ class OrderRepository {
 
   /// Restaurant (catalog) cart totals (catalog/checkoutSummary): `sub_total`,
   /// `delivery_charge`, `tax`, `coupon_code`, `coupon_discount` and
-  /// `grand_total` (after the coupon). An invalid [couponCode] is a 422 with
+  /// `grand_total` (after the coupon and points), and the store points this
+  /// cart can take (`redeem_points_usable`, `redeem_points_amount`), taken off
+  /// when [usePoints] (`points_discount`). An invalid [couponCode] is a 422 with
   /// the reason.
   Future<Map<String, dynamic>> catalogCheckoutSummary({
     required bool selfPickup,
@@ -111,6 +113,7 @@ class OrderRepository {
     required String location,
     required String language,
     String couponCode = '',
+    bool usePoints = false,
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
@@ -121,6 +124,7 @@ class OrderRepository {
           'long': longitude.toString(),
           'location': location,
           if (couponCode.trim().isNotEmpty) 'coupon_code': couponCode.trim(),
+          if (usePoints) 'use_points': '1',
         }),
       ),
       language,
@@ -140,12 +144,14 @@ class OrderRepository {
     bool useWallet = false,
     DateTime? scheduledFor,
     String couponCode = '',
+    bool usePoints = false,
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
         ApiConstants.catalogCheckout,
         data: FormData.fromMap({
           if (couponCode.trim().isNotEmpty) 'coupon_code': couponCode.trim(),
+          if (usePoints) 'use_points': '1',
           'is_self_pickup': selfPickup ? '1' : '0',
           'lat': latitude.toString(),
           'long': longitude.toString(),

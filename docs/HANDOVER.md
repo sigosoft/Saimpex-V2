@@ -1172,3 +1172,10 @@ Local stores and groceries share one store page, so both are fixed.
 - **Checks:** `flutter analyze --no-pub` is clean and all tests pass (new: `test/zero_stock_test.dart`). On dev before the deploy, a guest cart took 10 of a grocery item with 9 in stock.
 - **On a phone (dev, 30 Dec):** in Super Market, juice shows SOLD OUT on the card and the item page and doesn't open the sheet; Lait rio 0.5l opens on the size in stock and its sold-out size can't be picked; Dragon Fruit (9 left, maximum 10) stops at 9 in the sheet and in the cart. Local store items in stock still open normally.
 - **Still to check:** the new refusals on dev once #430 is deployed, with a local store item at stock 0 and one marked out of stock (dev has neither); the "Out of stock" label in the cart; French, Arabic and iOS.
+
+### Store points on a restaurant cart (LOY-01, 30 Dec) (`feature/food-cart-points`)
+
+- **Was:** restaurants give points, but the restaurant cart never offered "Use points": the food checkout on the server had no redemption.
+- **Now:** the cart shows "Use X points = Y MRU off" when the store has rewards on and the customer has enough points there. X is what this cart can take, in whole units; the server decides the amount. Order details show a "Redeemed points" line.
+- **Backend:** branch `fix/catalog-redeem-points` (`use_points` on `catalog/checkoutSummary` and `catalog/checkout`, a migration, points freed on every cancel). Until it is deployed the option stays hidden.
+- **Still to check:** on a phone against dev once the backend is deployed; French, Arabic and iOS.
