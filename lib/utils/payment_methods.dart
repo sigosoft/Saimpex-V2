@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../core/network/api_exception.dart';
 import '../models/order_repository.dart';
 import 'api_language.dart';
+import 'wallet_balance.dart';
 
 /// Payment methods Admin has switched on or off (GET customer/paymentMethods,
 /// API §6.30). Checkouts hide the ones that are off. Until the list has
@@ -39,6 +40,23 @@ class PaymentMethods {
     } on ApiException {
       return false;
     }
+  }
+
+  /// The type to send for an order of [toPay]. When points or a coupon cover
+  /// everything there is nothing to pay online and the server refuses type 2,
+  /// so Online becomes Wallet (0 MRU is taken), or Cash when [cashAllowed].
+  /// [toPay] is null until the server's total has loaded.
+  static String forTotal(
+    String chosen,
+    num? toPay, {
+    required bool cashAllowed,
+  }) {
+    if (chosen != paymentTypeOnline || toPay == null || toPay > 0) {
+      return chosen;
+    }
+    if (isOn(paymentTypeWallet)) return paymentTypeWallet;
+    if (cashAllowed && isOn(paymentTypeCash)) return paymentTypeCash;
+    return chosen;
   }
 
   /// [current] when it's on; otherwise the first of [options] that is, or
