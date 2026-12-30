@@ -1181,7 +1181,8 @@ Local stores and groceries share one store page, so both are fixed.
 - **Now:** "What's inside" lists the products with their quantity, in English when a name isn't translated, and the value is that of the products (`items_value`). When the server can't work it out (a product is deleted, or the basket's store doesn't sell it), no value is shown.
 - **Backend (praveensigo/saimpex-backend-new#435):** `items[]` and `items_value` on `rewardList` and `basketDetails`, English names as fallback in baskets and basket orders. Until it is deployed the sheet looks as before.
 - **Pictures:** the admin's basket form sent pictures through the background remover (almost blank, "Photoroom" watermark on dev). Fixed in the admin panel; existing baskets have to be made again (no edit form). Basket #23 also holds a Margherita its restaurant doesn't sell (290 instead of 253), so it shows no value until then; the form now offers only the chosen store's products.
-- **Still to check:** on a phone once the backend is on dev; French, Arabic and iOS.
+- **Checked 30 Dec** on a phone against dev, in French and Arabic: a new basket shows 500 MRU, its product names and its picture; #23 shows no value. Both are now blocked on dev.
+- **Still to check:** redeeming a basket, iOS.
 
 ### Store points on a restaurant cart (LOY-01, 30 Dec) (`feature/food-cart-points`)
 
@@ -1190,7 +1191,10 @@ Local stores and groceries share one store page, so both are fixed.
 - **Backend:** praveensigo/saimpex-backend-new#432, on dev since 30 Dec (`use_points` on `catalog/checkoutSummary` and `catalog/checkout`, a migration, points freed on every cancel).
 - **Checked 30 Dec:** the backend tests `CatalogRedeemPointsTest` and `CustomerTaxAfterDiscountTest` pass (10 tests, run locally). On dev the cart returns the points fields; on a phone, a Pizzeria Atlantique cart (the only restaurant found with rewards on) with a customer who has 0 points shows no points option and the right total.
 - **Discount checked on a phone against dev, 30 Dec:** 100 points at Pizzeria Atlantique = 50 MRU off (350 - 50 + 17.50 delivery = 317.50). Cash order ORD-001965 kept the discount and its "Redeemed points" line, the balance went 100 → 0 while it was open, and back to 100 when it was cancelled.
-- **Still to check:** points taken for good (and new ones earned) on a delivered order, an order points cover fully, a failed online payment tried again; French, Arabic and iOS.
+- **Completed and fully covered orders checked on a phone against dev, 30 Dec (test store #93):** pickup order ORD-001974 (10 MRU, wallet) gave 100 points when it was handed over. ORD-001975 used them: total 0 MRU, wallet untouched, balance 0 while open. Handing it over logged -100 and +100 points, once each.
+- **Failed online payment:** only checked in backend tests (`StorePointsPaymentRetryTest`, praveensigo/saimpex-backend-new#438), because online payment is off on dev. The points are freed, and a second try or a switch to cash takes them once.
+- **Known gap:** when points cover the whole order and the customer picks Online, the server refuses it with an English-only message. Fix before online payment is switched on.
+- **Still to check:** a real failed Masrvi payment, a driver-delivered order with points, French, Arabic and iOS.
 
 ### Tier benefits do something (LOY-07, 30 Dec) (`feature/tier-benefits`)
 
