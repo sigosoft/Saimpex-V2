@@ -440,6 +440,12 @@ const coreStrings = <String, Map<String, String>>{
     'core_rewards_title': 'Rewards & Referral',
     'core_rewards_to_next_tier': '@points tier pts to @tier unlock',
     'core_rewards_top_tier': 'Top tier reached',
+    'core_rewards_benefit_offers': 'Offers',
+    'core_rewards_benefit_free_delivery': 'Free Delivery',
+    'core_rewards_benefit_pay_after': 'Pay After Delivery',
+    'core_rewards_benefit_priority': 'Priority',
+    'core_rewards_free_delivery_info':
+        'While you are on this tier, you don\'t pay the delivery fee on store orders. It is taken off at checkout. Courier deliveries are not included.',
     'core_rewards_weekly_mission': 'Weekly Mission',
     'core_rewards_your_code': 'YOUR CODE',
     'core_scan_failed': 'Could not scan that image.',
@@ -1014,6 +1020,12 @@ const coreStrings = <String, Map<String, String>>{
     'core_rewards_to_next_tier':
         'Encore @points pts de niveau pour débloquer @tier',
     'core_rewards_top_tier': 'Niveau maximum atteint',
+    'core_rewards_benefit_offers': 'Offres',
+    'core_rewards_benefit_free_delivery': 'Livraison gratuite',
+    'core_rewards_benefit_pay_after': 'Paiement après livraison',
+    'core_rewards_benefit_priority': 'Priorité',
+    'core_rewards_free_delivery_info':
+        'Tant que vous êtes à ce niveau, vous ne payez pas les frais de livraison sur les commandes passées aux commerces. Ils sont retirés au paiement. Les livraisons par coursier ne sont pas incluses.',
     'core_rewards_weekly_mission': 'Mission de la semaine',
     'core_rewards_your_code': 'VOTRE CODE',
     'core_scan_failed': 'Impossible d\'analyser cette image.',
@@ -1561,6 +1573,12 @@ const coreStrings = <String, Map<String, String>>{
     'core_rewards_title': 'المكافآت والإحالة',
     'core_rewards_to_next_tier': 'متبقٍّ @points نقطة للوصول إلى مستوى @tier',
     'core_rewards_top_tier': 'لقد بلغت أعلى مستوى',
+    'core_rewards_benefit_offers': 'عروض',
+    'core_rewards_benefit_free_delivery': 'توصيل مجاني',
+    'core_rewards_benefit_pay_after': 'الدفع بعد التوصيل',
+    'core_rewards_benefit_priority': 'أولوية',
+    'core_rewards_free_delivery_info':
+        'ما دمت في هذا المستوى، لا تدفع رسوم التوصيل على طلبات المتاجر. تُخصم عند الدفع. لا يشمل ذلك توصيل الطرود.',
     'core_rewards_weekly_mission': 'المهمة الأسبوعية',
     'core_rewards_your_code': 'رمزك',
     'core_scan_failed': 'تعذّر مسح هذه الصورة.',
