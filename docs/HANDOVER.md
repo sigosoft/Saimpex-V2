@@ -1164,4 +1164,5 @@ Local stores and groceries share one store page, so both are fixed.
 - **Cart:** a line that ran out after it was added says "Out of stock" (`is_out_of_stock` from `cart/list`). Checkout already refused it by name.
 - **Backend (praveensigo/saimpex-backend-new#430):** the add-to-cart calls refuse a product with no stock or marked out of stock, and a first add above the stock left; the sizes carry `available_status`. No migration. Checkout already refused these.
 - **Checks:** `flutter analyze --no-pub` is clean and all tests pass (new: `test/zero_stock_test.dart`). On dev before the deploy, a guest cart took 10 of a grocery item with 9 in stock.
-- **Still to check:** the page on a phone, and the new refusals on dev once #430 is deployed.
+- **On a phone (dev, 30 Dec):** in Super Market, juice shows SOLD OUT on the card and the item page and doesn't open the sheet; Lait rio 0.5l opens on the size in stock and its sold-out size can't be picked; Dragon Fruit (9 left, maximum 10) stops at 9 in the sheet and in the cart. Local store items in stock still open normally.
+- **Still to check:** the new refusals on dev once #430 is deployed, with a local store item at stock 0 and one marked out of stock (dev has neither); the "Out of stock" label in the cart; French, Arabic and iOS.
