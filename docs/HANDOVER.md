@@ -1191,4 +1191,5 @@ Local stores and groceries share one store page, so both are fixed.
 - **Backend:** no change. Free delivery is already taken off in every store checkout (prescriptions too), and Pay After Delivery is allowed from the tier.
 - **Open question for Praveen:** what "Priority" (Gold, Platinum) gives. No rule in the scope and nothing on the server uses it, so it stays a plain label.
 - **Dev data:** the Bronze benefit is saved in French ("Offres") as its English text; correct it in Admin.
-- **Still to check:** on a phone against dev; Gold's benefits with a real Gold customer; iOS.
+- **Checked on a phone against dev, 30 Dec (Bronze):** the button reads "Offers", opens Food with the Offers filter on and only discounted restaurants, and Back returns to Rewards.
+- **Still to check:** Gold's benefits with a real Gold customer; French and Arabic on a phone (covered by `test/tier_benefits_test.dart`); iOS.
