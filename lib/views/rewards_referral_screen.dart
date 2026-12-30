@@ -5,6 +5,7 @@ import '../controllers/select_location_controller.dart';
 import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../models/profile_repository.dart';
+import '../utils/reward_basket.dart';
 import '../utils/api_language.dart';
 import '../utils/toast_helper.dart';
 import '../widgets/app_back_button.dart';
@@ -12,6 +13,7 @@ import 'cart_screen.dart';
 import 'redeem_detail_sheet.dart';
 
 import '../utils/app_fonts.dart';
+
 /// Points balance, tier, redeemable baskets, weekly missions, referral and
 /// points history, from customer/userPoints, loyalty, rewardList and
 /// transactionHistory.
@@ -649,9 +651,8 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
           basket['can_redeem'] == true &&
           basket['available'] != false &&
           basket['purchase_available'] != false,
-      'rewardValue': 'core_rewards_basket_value'.trParams({
-        'amount': _grouped(_num(basket['basket_price'])),
-      }),
+      'rewardValue': rewardBasketValue(basket),
+      'insides': rewardBasketContents(basket),
       'image': ApiConstants.mediaUrl('${basket['image'] ?? ''}') ?? '',
     };
   }
