@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import 'speech_turn.dart';
 import 'toast_helper.dart';
 
 /// Speech-to-text for a mic button next to a text field (menu search, order
@@ -12,17 +13,21 @@ class VoiceInput {
   VoiceInput();
 
   final SpeechToText _speech = SpeechToText();
+  final SpeechTurn _turn = SpeechTurn();
   final ValueNotifier<bool> listening = ValueNotifier(false);
 
   bool _ready = false;
   bool _heardListening = false;
+  bool _disposed = false;
 
   void dispose() {
-    _speech.cancel();
+    _disposed = true;
+    _turn.dispose();
     listening.dispose();
   }
 
   void _stopUi() {
+    if (_disposed) return;
     _heardListening = false;
     listening.value = false;
   }
@@ -40,7 +45,8 @@ class VoiceInput {
 
     listening.value = true;
     try {
-      _ready = await _speech.initialize(
+      _ready = await _turn.start(
+        onTaken: _stopUi,
         onError: (error) {
           _stopUi();
           if (error.errorMsg == 'error_no_match' ||
@@ -71,6 +77,7 @@ class VoiceInput {
       showAppToast('core_home_search_voice_unavailable'.tr);
       return;
     }
+    if (!_turn.isCurrent) return;
     if (!_ready) {
       _stopUi();
       showAppToast('core_home_search_allow_mic'.tr);

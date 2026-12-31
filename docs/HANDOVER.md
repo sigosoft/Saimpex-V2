@@ -1226,7 +1226,7 @@ Asana "Local Stores – Category Selection, Search, Navigation, Filters, and But
 - **Banner:** its "Shop Local Now" button did nothing; it goes to Browse All Stores. That jump (also See All) now stops below the pinned search bar, which hid the title and the Store Map button.
 - **A search with no match** says "No results for …" (existing EN/FR/AR text) instead of "No local stores near you yet".
 - **Open questions:** the Water chip also opens Rewards, and the Grocery, Pharmacy and Express chips do nothing; the banner is one English picture shown three times; Store Map shows every loaded store, also during a search; the search hint is "What do you need today?" but only store names and categories are searched.
-- **Noticed, not changed:** `VoiceInput` (every mic): the speech plugin keeps the status and error listeners of the first mic used in the app. On a later page, a mic that hears nothing may stay in its recording look until it is tapped. Seen in the code, not tried on a phone.
+- **Mic that stayed in its recording look:** it was a real fault in every mic; see "A mic that hears nothing stops its recording look" below.
 - **Tests:** `test/local_store_search_test.dart` (the real mic button on a fake speech channel, English and Arabic).
 - **Still to check:** none of this was tried on a phone (real microphone and camera, Arabic, iOS). The Figma frame was not opened; the icons follow the Grocery page.
 
@@ -1241,3 +1241,11 @@ Asana BUG-057 (and the same report in BUG-036): a store showed "14% OFF" but the
 - **No store badge:** Express cards, the Store Map popup and app search results show no discount.
 - **Tests:** `test/store_offer_badge_test.dart` (EN / FR / AR).
 - **Still to check:** not tried on a phone. The French and Arabic wording should be read by a native speaker.
+
+### A mic that hears nothing stops its recording look (31 Dec)
+
+- **Was:** the speech plugin is one object for the whole app and kept the status and error listeners of the first mic used since the app opened. On any later page, a mic that heard nothing kept its recording look until it was tapped.
+- **Now:** `SpeechTurn` (`lib/utils/speech_turn.dart`) gives the listeners to the mic that is tapped. Every mic goes through it: `VoiceInput` (all page search bars and notes boxes), the Home search box and the assistant chat. A new mic must use it too, not `SpeechToText.initialize`.
+- **Also:** tapping a second mic while the first one listens stops the first; a page that closes no longer stops the mic of another page.
+- **Tests:** `test/voice_input_test.dart` (real mic buttons, Home and the assistant chat in turn, on a fake speech channel that answers like Android).
+- **Still to check:** nothing of this was tried on a phone, Android or iOS. To check: use the Home mic, open Grocery, tap its mic and say nothing; it should stop by itself with the "Didn't catch that" message. Also tap a second mic while the first one records.

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../../utils/speech_turn.dart';
 import '../../utils/toast_helper.dart';
 import '../home_scanner_screen.dart';
 import '../all_search_screen.dart';
@@ -18,6 +19,7 @@ class HomeSearchBox extends StatefulWidget {
 class _HomeSearchBoxState extends State<HomeSearchBox> {
   final TextEditingController _controller = TextEditingController();
   final SpeechToText _speech = SpeechToText();
+  final SpeechTurn _turn = SpeechTurn();
 
   bool _listening = false;
   final bool _scanning = false;
@@ -26,7 +28,7 @@ class _HomeSearchBoxState extends State<HomeSearchBox> {
 
   @override
   void dispose() {
-    _speech.cancel();
+    _turn.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -58,7 +60,8 @@ class _HomeSearchBoxState extends State<HomeSearchBox> {
     setState(() => _listening = true);
 
     try {
-      _speechReady = await _speech.initialize(
+      _speechReady = await _turn.start(
+        onTaken: _stopListeningUi,
         onError: (error) {
           if (!mounted) return;
           _stopListeningUi();
@@ -91,6 +94,7 @@ class _HomeSearchBoxState extends State<HomeSearchBox> {
       showAppToast('core_home_search_voice_unavailable'.tr);
       return;
     }
+    if (!_turn.isCurrent) return;
     if (!_speechReady) {
       _stopListeningUi();
       showAppToast('core_home_search_allow_mic'.tr);
