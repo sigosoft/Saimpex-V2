@@ -22,6 +22,7 @@ import '../../utils/item_notes.dart';
 import '../../utils/variant_stock.dart';
 import '../widgets/search_mic_button.dart';
 import '../../utils/currency.dart';
+import '../../widgets/button_spinner.dart';
 
 class GroceryDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> store;
@@ -44,6 +45,23 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
   // True while the size/quantity sheet is open over the product sheet: the
   // product sheet hides its own close button so only one X is on screen.
   final ValueNotifier<bool> _sizeSheetOpen = ValueNotifier<bool>(false);
+
+  /// The item whose sizes are loading before its size sheet opens: spinner on
+  /// its ADD (card and details sheet), other taps wait.
+  final ValueNotifier<Map<String, dynamic>?> _openingItem = ValueNotifier(null);
+
+  /// The cart icon of an ADD button, a spinner while [food]'s sizes load.
+  Widget _addIcon(Map<String, dynamic> food, double size) =>
+      ValueListenableBuilder<Map<String, dynamic>?>(
+        valueListenable: _openingItem,
+        builder: (_, opening, _) => identical(opening, food)
+            ? ButtonSpinner(size: size)
+            : Icon(
+                Icons.shopping_cart_outlined,
+                color: Colors.white,
+                size: size,
+              ),
+      );
 
   int activeSubcategoryIndex = 0;
   List<Map<String, dynamic>> _subcategories = [];
@@ -1899,11 +1917,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(
-                              Icons.shopping_cart_outlined,
-                              color: Colors.white,
-                              size: 13,
-                            ),
+                            _addIcon(food, 13),
                             const SizedBox(width: 4),
                             Text(
                               isNotAccepting
@@ -2152,11 +2166,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
                                           children: [
-                                            const Icon(
-                                              Icons.shopping_cart_outlined,
-                                              color: Colors.white,
-                                              size: 16,
-                                            ),
+                                            _addIcon(food, 16),
                                             const SizedBox(width: 8),
                                             Text(
                                               isNotAccepting
@@ -2306,7 +2316,14 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
     Map<String, dynamic> food, {
     required bool fromBottomSheet,
   }) async {
-    final variants = await _loadVariants(food);
+    if (_openingItem.value != null) return;
+    _openingItem.value = food;
+    final List<Map<String, dynamic>> variants;
+    try {
+      variants = await _loadVariants(food);
+    } finally {
+      _openingItem.value = null;
+    }
     if (!mounted || !context.mounted) return;
     if (variants.isEmpty) {
       ToastHelper.showError('st_no_sizes'.tr);

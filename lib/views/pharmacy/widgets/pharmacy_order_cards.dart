@@ -373,6 +373,11 @@ class _PharmacyQuotationReadyCardState
   }
 }
 
+/// Prescription requests being withdrawn and orders being rated from a card,
+/// so a repeated tap sends nothing.
+final _withdrawing = <int>{};
+final _rating = <int>{};
+
 class PharmacyActiveOrderCard extends StatelessWidget {
   final String pharmacyName;
 
@@ -452,7 +457,7 @@ class PharmacyActiveOrderCard extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !_withdrawing.add(id)) return;
     try {
       final message = await Get.find<PharmacyRepository>().cancelPrescription(
         prescriptionId: id,
@@ -465,6 +470,8 @@ class PharmacyActiveOrderCard extends StatelessWidget {
       onChanged?.call();
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      _withdrawing.remove(id);
     }
   }
 
@@ -517,11 +524,14 @@ class PharmacyActiveOrderCard extends StatelessWidget {
     if (id == null || id < 1 || !Get.isRegistered<OrderRepository>()) return;
     final orders = Get.find<OrderRepository>();
     final language = apiLanguageCode();
+    if (!_rating.add(id)) return;
     try {
       await orders.rating(orderId: id, language: language);
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
       return;
+    } finally {
+      _rating.remove(id);
     }
     if (!context.mounted) return;
     var vendorRating = 5;
@@ -588,7 +598,7 @@ class PharmacyActiveOrderCard extends StatelessWidget {
     final driverText = driverComment.text.trim();
     vendorComment.dispose();
     driverComment.dispose();
-    if (submitted != true) return;
+    if (submitted != true || !_rating.add(id)) return;
     try {
       final message = await orders.submitRating(
         orderId: id,
@@ -602,6 +612,8 @@ class PharmacyActiveOrderCard extends StatelessWidget {
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
       return;
+    } finally {
+      _rating.remove(id);
     }
     final vendor = vendorId;
     if (vendor == null || vendor < 1 || !context.mounted) return;

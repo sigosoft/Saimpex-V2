@@ -13,6 +13,7 @@ import 'pharmacy/pharmacy_item_order_detail_screen.dart';
 import 'widgets/scheduled_for_banner.dart';
 
 import '../utils/app_fonts.dart';
+import '../widgets/button_spinner.dart';
 
 /// The customer's open pre-orders (GET customer/preorders), soonest first.
 class MySchedulesScreen extends StatefulWidget {
@@ -99,7 +100,11 @@ class _MySchedulesScreenState extends State<MySchedulesScreen> {
     return value is Map ? Map<String, dynamic>.from(value) : const {};
   }
 
+  /// The order being cancelled: spinner on its Cancel, no second request.
+  int? _cancellingId;
+
   Future<void> _cancel(Map<String, dynamic> item) async {
+    if (_cancellingId != null) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -116,7 +121,8 @@ class _MySchedulesScreenState extends State<MySchedulesScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _cancellingId != null) return;
+    setState(() => _cancellingId = _orderId(item));
     try {
       final message = await Get.find<OrderRepository>().cancelOrder(
         orderId: _orderId(item),
@@ -131,6 +137,8 @@ class _MySchedulesScreenState extends State<MySchedulesScreen> {
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      if (mounted) setState(() => _cancellingId = null);
     }
   }
 
@@ -514,14 +522,16 @@ class _MySchedulesScreenState extends State<MySchedulesScreen> {
                         color: const Color(0xFFF5F1EC),
                         borderRadius: BorderRadius.circular(24),
                       ),
-                      child: Text(
-                        'cancel'.tr,
-                        style: AppFonts.outfit(
-                          color: const Color(0xFF2C2520),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: _cancellingId == _orderId(item)
+                          ? const ButtonSpinner(color: Color(0xFFFF5216))
+                          : Text(
+                              'cancel'.tr,
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF2C2520),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
                 ),

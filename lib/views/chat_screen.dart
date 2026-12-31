@@ -405,13 +405,21 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+  /// The recording is being stopped to send it: a second tap sends nothing.
+  bool _stoppingRecording = false;
+
   Future<void> _stopAndSendRecording() async {
+    if (_stoppingRecording) return;
+    _stoppingRecording = true;
     _recordTimer?.cancel();
     final elapsed = _recordElapsed;
     String? path;
     try {
       path = await _recorder.stop();
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _stoppingRecording = false;
+    }
 
     if (!mounted) return;
     setState(() {

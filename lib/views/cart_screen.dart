@@ -31,6 +31,7 @@ import 'pay_later_screen.dart';
 
 import '../utils/app_fonts.dart';
 import '../utils/item_notes.dart';
+import '../widgets/button_spinner.dart';
 
 class CartScreen extends StatefulWidget {
   final String? storeName;
@@ -610,9 +611,22 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
+  /// The coupon is being checked: spinner on Apply, no second tap.
+  bool _applyingCoupon = false;
+
   Future<void> _applyCoupon(num orderAmount) async {
     final code = _couponController.text.trim();
     if (code.isEmpty || !Get.isRegistered<OrderRepository>()) return;
+    if (_applyingCoupon) return;
+    setState(() => _applyingCoupon = true);
+    try {
+      await _checkCoupon(code, orderAmount);
+    } finally {
+      if (mounted) setState(() => _applyingCoupon = false);
+    }
+  }
+
+  Future<void> _checkCoupon(String code, num orderAmount) async {
     if (_isCatalogCart) {
       // Restaurant carts check the coupon through their own summary; an
       // invalid code comes back as a 422 with the reason.
@@ -669,14 +683,20 @@ class _CartScreenState extends State<CartScreen> {
       );
       return;
     }
-    _placingOrder = true;
+    // Spinner on Pay until the order is placed (and paid) or refused.
+    setState(() => _placingOrder = true);
+    try {
+      await _submitOrder(payable);
+    } finally {
+      _placingOrder = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _submitOrder(num payable) async {
     final unpaid = _unpaidOrder;
     if (unpaid != null) {
-      try {
-        await _finishPlacedOrder(unpaid, payable);
-      } finally {
-        _placingOrder = false;
-      }
+      await _finishPlacedOrder(unpaid, payable);
       return;
     }
     // Nothing left to pay: no online payment (LOY-01). The total is asked for
@@ -687,8 +707,7 @@ class _CartScreenState extends State<CartScreen> {
       if (!mounted) return;
       final swap = _onlineSwap;
       if (_summaryToPay == null || swap == selectedPaymentIndex) {
-        _placingOrder = false; // the new total is on screen: Pay again
-        return;
+        return; // the new total is on screen: Pay again
       }
       setState(() => selectedPaymentIndex = swap);
     }
@@ -783,8 +802,6 @@ class _CartScreenState extends State<CartScreen> {
       // Refused Pay After Delivery: refresh why, which may hide the option.
       if (selectedPaymentIndex == 3) _loadPayAfterDelivery();
       if (error.statusCode == 422) await _recheckCartAfterRefusal(payable);
-    } finally {
-      _placingOrder = false;
     }
   }
 
@@ -2633,14 +2650,19 @@ class _CartScreenState extends State<CartScreen> {
                               ),
                               GestureDetector(
                                 onTap: () => _applyCoupon(itemTotal),
-                                child: Text(
-                                  'orders_apply'.tr,
-                                  style: AppFonts.outfit(
-                                    color: const Color(0xFFFF5216),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                                child: _applyingCoupon
+                                    ? const ButtonSpinner(
+                                        size: 16,
+                                        color: Color(0xFFFF5216),
+                                      )
+                                    : Text(
+                                        'orders_apply'.tr,
+                                        style: AppFonts.outfit(
+                                          color: const Color(0xFFFF5216),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                               ),
                             ],
                           ),
@@ -3357,6 +3379,7 @@ class _CartScreenState extends State<CartScreen> {
                         // 9. Gradient Pay Button
                         GestureDetector(
                           onTap: () {
+                            if (_placingOrder) return;
                             if (_minOrderShortfall > 0) {
                               _showMinimumOrderReminder(context);
                               return;
@@ -3383,20 +3406,22 @@ class _CartScreenState extends State<CartScreen> {
                               ],
                             ),
                             alignment: Alignment.center,
-                            child: Text(
-                              // Nothing is paid now for cash on delivery or
-                              // Pay After Delivery: "Order now", not "Pay".
-                              selectedPaymentIndex >= 2
-                                  ? 'orders_order_now'.tr
-                                  : 'orders_pay_amount'.trParams({
-                                      'amount': mruMoney(toPay),
-                                    }),
-                              style: AppFonts.outfit(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                            child: _placingOrder
+                                ? const ButtonSpinner()
+                                : Text(
+                                    // Nothing is paid now for cash on delivery or
+                                    // Pay After Delivery: "Order now", not "Pay".
+                                    selectedPaymentIndex >= 2
+                                        ? 'orders_order_now'.tr
+                                        : 'orders_pay_amount'.trParams({
+                                            'amount': mruMoney(toPay),
+                                          }),
+                                    style: AppFonts.outfit(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                           ),
                         ),
                         const SizedBox(height: 20),

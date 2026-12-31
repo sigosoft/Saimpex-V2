@@ -18,6 +18,7 @@ import '../widgets/home_background_blend.dart';
 
 import '../utils/app_fonts.dart';
 import 'package:saimpex_v2/utils/mauritania_time.dart';
+import '../widgets/button_spinner.dart';
 
 class MessagesScreen extends StatefulWidget {
   final Map<String, dynamic>? restaurant;
@@ -75,9 +76,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
     }
   }
 
+  /// The conversation being deleted: spinner in place of its bin.
+  Object? _deletingId;
+
   /// Asks first, then deletes the conversation on the server
   /// (chat/deleteConversation) and only then removes it from the list.
   Future<void> _deleteChat(Map<String, dynamic> chat) async {
+    if (_deletingId != null) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -94,7 +99,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _deletingId != null) return;
+    setState(() => _deletingId = chat['id']);
     try {
       await _getChatRepo().deleteConversation(
         conversationId: chat['id'],
@@ -106,6 +112,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      if (mounted) setState(() => _deletingId = null);
     }
   }
 
@@ -376,6 +384,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                         );
                                         _loadConversations();
                                       },
+                                      deleting:
+                                          _deletingId != null &&
+                                          _deletingId == chat['id'],
                                       onDelete: () => _deleteChat(chat),
                                     );
                                   },
@@ -405,11 +416,13 @@ class _MessageCard extends StatelessWidget {
   final Map<String, dynamic> chat;
   final VoidCallback onTap;
   final VoidCallback onDelete;
+  final bool deleting;
 
   const _MessageCard({
     required this.chat,
     required this.onTap,
     required this.onDelete,
+    this.deleting = false,
   });
 
   @override
@@ -500,13 +513,21 @@ class _MessageCard extends StatelessWidget {
                 GestureDetector(
                   onTap: onDelete,
                   behavior: HitTestBehavior.opaque,
-                  child: const Padding(
-                    padding: EdgeInsetsDirectional.only(start: 8, bottom: 4),
-                    child: Icon(
-                      Icons.delete_outline_rounded,
-                      color: Color(0xFFFF5216),
-                      size: 18,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 8,
+                      bottom: 4,
                     ),
+                    child: deleting
+                        ? const ButtonSpinner(
+                            size: 18,
+                            color: Color(0xFFFF5216),
+                          )
+                        : const Icon(
+                            Icons.delete_outline_rounded,
+                            color: Color(0xFFFF5216),
+                            size: 18,
+                          ),
                   ),
                 ),
                 const SizedBox(height: 2),

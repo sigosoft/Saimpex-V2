@@ -8,10 +8,16 @@ import '../utils/app_fonts.dart';
 import '../utils/toast_helper.dart';
 import '../views/services/car_wash_choose_slot_sheet.dart';
 import '../views/services/service_booking_submit.dart';
+import 'button_spinner.dart';
 
 /// Moves a booking the provider has not accepted yet to another slot
 /// (R2-BUG-014). Returns true when the server accepted the new slot.
-Future<bool> rescheduleBooking(BuildContext context, int? apiOrderId) async {
+/// [onSending] is called when a slot is picked and its request starts.
+Future<bool> rescheduleBooking(
+  BuildContext context,
+  int? apiOrderId, {
+  VoidCallback? onSending,
+}) async {
   if (apiOrderId == null || !Get.isRegistered<ServiceRepository>()) {
     showAppToast(
       'core_cancel_booking_unavailable'.tr,
@@ -25,6 +31,7 @@ Future<bool> rescheduleBooking(BuildContext context, int? apiOrderId) async {
   final label = formatServiceSlotLabel(picked['slot'] as String);
   final window = serviceSlotWindow(day, label);
   if (window == null) return false;
+  onSending?.call();
   try {
     final message = await Get.find<ServiceRepository>().rescheduleBooking(
       orderId: apiOrderId,
@@ -45,7 +52,7 @@ Future<bool> rescheduleBooking(BuildContext context, int? apiOrderId) async {
 }
 
 /// "Reschedule" button shown next to Cancel while a booking is pending.
-class RescheduleBookingButton extends StatelessWidget {
+class RescheduleBookingButton extends StatefulWidget {
   const RescheduleBookingButton({
     super.key,
     required this.apiOrderId,
@@ -58,11 +65,35 @@ class RescheduleBookingButton extends StatelessWidget {
   final VoidCallback onDone;
 
   @override
+  State<RescheduleBookingButton> createState() =>
+      _RescheduleBookingButtonState();
+}
+
+class _RescheduleBookingButtonState extends State<RescheduleBookingButton> {
+  bool _sending = false;
+
+  Future<void> _reschedule() async {
+    if (_sending) return;
+    final bool moved;
+    try {
+      moved = await rescheduleBooking(
+        context,
+        widget.apiOrderId,
+        onSending: () {
+          if (mounted) setState(() => _sending = true);
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+    // onDone may close the booking screen: not after the customer left it.
+    if (moved && mounted) widget.onDone();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () async {
-        if (await rescheduleBooking(context, apiOrderId)) onDone();
-      },
+      onTap: _reschedule,
       child: Container(
         width: double.infinity,
         height: 44,
@@ -73,14 +104,16 @@ class RescheduleBookingButton extends StatelessWidget {
           ),
           borderRadius: BorderRadius.circular(22),
         ),
-        child: Text(
-          'svc_reschedule'.tr,
-          style: AppFonts.outfit(
-            color: Colors.white,
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        child: _sending
+            ? const ButtonSpinner()
+            : Text(
+                'svc_reschedule'.tr,
+                style: AppFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
       ),
     );
   }
