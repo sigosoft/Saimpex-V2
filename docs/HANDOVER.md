@@ -958,7 +958,7 @@ Compared the first screen of every module with Figma (`ZCYkkdqmKm6Hn5Hcm12Mxg`) 
 - **Empty band above embedded grids:** a `GridView` with no padding adds the status-bar height above itself. It showed as a gap under Home's categories, Account "Quick Actions", Pharmacy/Local Store categories, grocery and pharmacy store items, water supplier items, home-cleaning options and water subscriptions. Those nine grids now have `padding: EdgeInsets.zero` (`top: 10` for the pharmacy items).
 - **Pharmacy store header** lost the delivery time and discount the list card had: the store response sends them empty for some pharmacies and overwrote the card. Empty API fields no longer replace card values.
 - Checked, no change: grocery item ratings show only when the API has one (dev items have 0), as decided earlier.
-- Open, needs a decision: Grocery "SAIMPEX AI · Predictive" cards (Figma, no API); Local Store search has QR + filter where Figma has camera + mic; bottom bar 7 vs 5 items (PR #38).
+- Open, needs a decision: Grocery "SAIMPEX AI · Predictive" cards (Figma, no API); bottom bar 7 vs 5 items (PR #38).
 
 ### Phone-time order steps and laundry windows (11 Nov) ✅ in code
 Uses two backend fields from the 7 Nov changelog.
@@ -1214,3 +1214,18 @@ Local stores and groceries share one store page, so both are fixed.
 - **Left as they are:** cart quantity and favourites change on screen at once and go back if refused; chat messages show at once.
 - **Tests:** `test/busy_buttons_test.dart` (8 screens against a fake server that holds its answers).
 - **Still to check:** none of this was tried on a phone.
+
+### Local Stores: camera and mic in the search box, dead or wrong buttons (31 Dec)
+
+Asana "Local Stores – Category Selection, Search, Navigation, Filters, and Button Functionality Issues". Screen: `lib/views/local_store/local_store_screen.dart`.
+
+- **Search box as in Figma (camera + mic):** it had a QR icon and an orange filter circle that did nothing. It now has the camera icon and the working mic of the Grocery page. The filter button is gone (owner's choice: match Figma, no filter sheet).
+- **Spoken words filter the stores** by name or category while they are heard, like typed ones. The page follows the text itself (`_handleSearchText`): the mic sets the controller, which doesn't fire `onChanged`.
+- **Pinned search bar:** when a search made the list shorter, the bar stayed pinned over the top of the page. It goes back to its place now, and the mic keeps listening and the keyboard stays open while it moves (one bar, moved by a `GlobalKey`).
+- **Wallet chip:** it shows the wallet balance but opened Rewards. It opens the Wallet, after login for a guest, like on Home.
+- **Banner:** its "Shop Local Now" button did nothing; it goes to Browse All Stores. That jump (also See All) now stops below the pinned search bar, which hid the title and the Store Map button.
+- **A search with no match** says "No results for …" (existing EN/FR/AR text) instead of "No local stores near you yet".
+- **Open questions:** the Water chip also opens Rewards, and the Grocery, Pharmacy and Express chips do nothing; the banner is one English picture shown three times; Store Map shows every loaded store, also during a search; the search hint is "What do you need today?" but only store names and categories are searched.
+- **Noticed, not changed:** `VoiceInput` (every mic): the speech plugin keeps the status and error listeners of the first mic used in the app. On a later page, a mic that hears nothing may stay in its recording look until it is tapped. Seen in the code, not tried on a phone.
+- **Tests:** `test/local_store_search_test.dart` (the real mic button on a fake speech channel, English and Arabic).
+- **Still to check:** none of this was tried on a phone (real microphone and camera, Arabic, iOS). The Figma frame was not opened; the icons follow the Grocery page.
