@@ -300,6 +300,7 @@ class Under30MinScreen extends StatelessWidget {
                                       PositionedDirectional(
                                         top: 10,
                                         start: 10,
+                                        end: 42,
                                         child: RatingOfferBadges.of(item),
                                       ),
                                       // Heart overlay

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../widgets/rating_offer_badges.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../controllers/home_controller.dart';
@@ -533,21 +534,13 @@ class _WaterSupplierScreenState extends State<WaterSupplierScreen> {
               if (discount.isNotEmpty) ...[
                 if (time.isNotEmpty || dist.isNotEmpty)
                   const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF5216),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
+                Flexible(
+                  child: StoreOfferBadge(
                     discount,
-                    style: AppFonts.outfit(
-                      color: Colors.white,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w800,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
                     ),
                   ),
                 ),

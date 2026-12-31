@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'water_screen.dart' show waterImage;
 import 'water_supplier_details_screen.dart';
+import '../widgets/rating_offer_badges.dart';
 import '../../widgets/app_back_button.dart';
 import '../widgets/search_camera_button.dart';
 
@@ -311,24 +312,18 @@ class _WaterSeeAllScreenState extends State<WaterSeeAllScreen> {
                     PositionedDirectional(
                       top: 12,
                       start: 12,
+                      end: 54,
                       child: Row(
                         children: [
                           if (discount.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFF5216),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
+                            Flexible(
+                              child: StoreOfferBadge(
                                 discount,
-                                style: AppFonts.outfit(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
+                                radius: 10,
+                                fontSize: 10,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
                                 ),
                               ),
                             ),

@@ -54,23 +54,61 @@ class RatingOfferBadges extends StatelessWidget {
         ),
         if (discount.isNotEmpty) ...[
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE03A3A),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
+          Flexible(
+            child: StoreOfferBadge(
               discount,
-              style: AppFonts.outfit(
-                color: Colors.white,
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-              ),
+              color: const Color(0xFFE03A3A),
+              radius: 6,
             ),
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The pill with a store's offer ("Up to 14% OFF"). Always one line: where
+/// there is too little room it gets smaller instead of overflowing. Put it in
+/// a [Flexible] inside a row.
+class StoreOfferBadge extends StatelessWidget {
+  final String text;
+  final Color color;
+  final double radius;
+  final double fontSize;
+  final FontWeight fontWeight;
+  final EdgeInsets padding;
+
+  const StoreOfferBadge(
+    this.text, {
+    super.key,
+    this.color = const Color(0xFFFF5216),
+    this.radius = 8,
+    this.fontSize = 9,
+    this.fontWeight = FontWeight.bold,
+    this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        child: Text(
+          text,
+          maxLines: 1,
+          style: AppFonts.outfit(
+            color: Colors.white,
+            fontSize: fontSize,
+            fontWeight: fontWeight,
+          ),
+        ),
+      ),
     );
   }
 }

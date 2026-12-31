@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../widgets/rating_offer_badges.dart';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/store_map_button.dart';
 import '../store_map_screen.dart';
@@ -348,23 +349,17 @@ class _WaterNearbySuppliersScreenState
                     PositionedDirectional(
                       top: 12,
                       start: 12,
+                      end: 52,
                       child: Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFF5216),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              item['discount'] as String,
-                              style: AppFonts.outfit(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
+                          Flexible(
+                            child: StoreOfferBadge(
+                              item['discount'],
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
                               ),
                             ),
                           ),

@@ -914,6 +914,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   PositionedDirectional(
                     top: 10,
                     start: 10,
+                    end: 42,
                     child: RatingOfferBadges.of(item),
                   ),
                   PositionedDirectional(
@@ -1235,6 +1236,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   PositionedDirectional(
                     top: 10,
                     start: 10,
+                    end: 10,
                     child: RatingOfferBadges.of(item),
                   ),
                   PositionedDirectional(

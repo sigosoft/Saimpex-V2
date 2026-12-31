@@ -893,6 +893,7 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
                         PositionedDirectional(
                           top: 10,
                           start: 10,
+                          end: 44,
                           child: RatingOfferBadges.of(store),
                         ),
                         // Favorite Heart Badge

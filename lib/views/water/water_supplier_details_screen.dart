@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../widgets/rating_offer_badges.dart';
 import '../../controllers/home_controller.dart';
 import '../../core/network/api_exception.dart';
 import '../../models/cart_repository.dart';
@@ -400,21 +401,14 @@ class _WaterSupplierDetailsScreenState
                                   if (discount.isNotEmpty) ...[
                                     if (time.isNotEmpty || dist.isNotEmpty)
                                       const SizedBox(width: 14),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFF5216),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Text(
+                                    Flexible(
+                                      child: StoreOfferBadge(
                                         discount,
-                                        style: AppFonts.outfit(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
+                                        radius: 12,
+                                        fontSize: 10,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
                                         ),
                                       ),
                                     ),

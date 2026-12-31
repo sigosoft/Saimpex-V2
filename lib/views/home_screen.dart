@@ -1225,6 +1225,7 @@ class HomeScreen extends StatelessWidget {
                 PositionedDirectional(
                   top: 10,
                   start: 10,
+                  end: 42,
                   child: RatingOfferBadges.of(item),
                 ),
                 // Heart Fav Icon
@@ -1912,6 +1913,7 @@ class HomeScreen extends StatelessWidget {
                 PositionedDirectional(
                   top: 10,
                   start: 10,
+                  end: 10,
                   child: RatingOfferBadges.of(item),
                 ),
                 // Bottom overlays: Left Points, Right Delivery Time

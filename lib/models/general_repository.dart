@@ -331,7 +331,7 @@ class GeneralRepository {
         'deliveryFee': deliveryFeeLabel(vendor),
         'discount': offerText.isNotEmpty
             ? offerText
-            : (offer > 0 ? offLabel(_number(offer)) : ''),
+            : (offer > 0 ? storeOffLabel(_number(offer)) : ''),
         'points': points > 0 ? pointsLabel(_number(points)) : '',
         'isClosed': false,
         'isTemporarilyClosed': isBusy,

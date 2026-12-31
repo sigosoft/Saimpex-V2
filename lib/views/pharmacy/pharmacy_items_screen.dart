@@ -2,6 +2,7 @@ import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:async';
+import '../widgets/rating_offer_badges.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/select_location_controller.dart';
 import '../../core/network/api_exception.dart';
@@ -751,23 +752,14 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
                                         ],
                                         if (storeDiscount.isNotEmpty) ...[
                                           const SizedBox(width: 10),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 7,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFFF5216),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            child: Text(
+                                          Flexible(
+                                            child: StoreOfferBadge(
                                               storeDiscount,
-                                              style: AppFonts.outfit(
-                                                color: Colors.white,
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 7,
+                                                    vertical: 2,
+                                                  ),
                                             ),
                                           ),
                                         ],
@@ -830,7 +822,10 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
                                             },
                                             child: Container(
                                               height: 38,
-                                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                  ),
                                               decoration: BoxDecoration(
                                                 gradient: const LinearGradient(
                                                   colors: [

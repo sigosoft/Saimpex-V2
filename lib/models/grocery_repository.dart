@@ -413,10 +413,10 @@ class GroceryRepository {
         ? localizedStoreText(raw['offer_text'])
         : (raw['offer_percentage'] != null &&
                   _asInt(raw['offer_percentage']) > 0
-              ? offLabel(raw['offer_percentage'])
+              ? storeOffLabel(raw['offer_percentage'])
               : (raw['max_offer_percentage'] != null &&
                         _asInt(raw['max_offer_percentage']) > 0
-                    ? offLabel(raw['max_offer_percentage'])
+                    ? storeOffLabel(raw['max_offer_percentage'])
                     : ''));
 
     final points = raw['points_text']?.toString().trim().isNotEmpty == true

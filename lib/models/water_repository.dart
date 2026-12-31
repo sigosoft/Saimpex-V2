@@ -426,7 +426,7 @@ class WaterRepository {
       'discount':
           item['offer_percentage'] != null &&
               '${item['offer_percentage']}' != '0'
-          ? offLabel(item['offer_percentage'])
+          ? storeOffLabel(item['offer_percentage'])
           : '',
       'points': '',
       'image': ApiConstants.mediaUrl(item['image']?.toString()) ?? '',

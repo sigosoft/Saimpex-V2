@@ -125,7 +125,7 @@ class FoodRepository {
         ? localizedStoreText(raw['offer_text'])
         : (raw['offer_percentage'] != null &&
                   _asInt(raw['offer_percentage']) > 0
-              ? offLabel(raw['offer_percentage'])
+              ? storeOffLabel(raw['offer_percentage'])
               : '');
 
     final points = raw['points_text']?.toString().trim().isNotEmpty == true
@@ -663,7 +663,7 @@ class FoodRepository {
         ? localizedStoreText(raw['offer_text'])
         : (raw['offer_percentage'] != null &&
                   _asInt(raw['offer_percentage']) > 0
-              ? offLabel(raw['offer_percentage'])
+              ? storeOffLabel(raw['offer_percentage'])
               : '');
 
     final points = raw['points_text']?.toString().trim().isNotEmpty == true
