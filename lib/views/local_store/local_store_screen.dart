@@ -1,12 +1,13 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/select_location_controller.dart';
 import '../select_location_screen.dart';
-import '../rewards_referral_screen.dart';
+import '../wallet_screen.dart';
 import '../../core/network/api_exception.dart';
 import '../../models/grocery_repository.dart';
 import '../../utils/api_language.dart';
@@ -17,9 +18,11 @@ import '../../widgets/store_map_button.dart';
 import '../store_map_screen.dart';
 import '../../widgets/see_all_button.dart';
 import '../widgets/search_camera_button.dart';
+import '../widgets/search_mic_button.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../utils/category_selection.dart';
+import '../../utils/guest_gate.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../utils/wallet_chip.dart';
 import '../../utils/store_labels.dart';
@@ -40,8 +43,17 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
   final GlobalKey _searchAnchorKey = GlobalKey();
   bool _showStickySearch = false;
 
+  /// Moves the one search bar between the page and the pinned place. A new bar
+  /// there would drop the keyboard and stop the mic in the middle of a phrase
+  /// (the spoken words shorten the list, which scrolls the page back).
+  final GlobalKey _searchBarKey = GlobalKey();
+  String _searchText = '';
+
   /// search bar height (48) + small padding
   static const double _stickyExtent = 56;
+
+  /// The pinned search bar: 48 with 8 above and below.
+  static const double _pinnedBarHeight = 64;
 
   final List<String> banners = [
     'lib/assets/images/Local store banner.png',
@@ -201,6 +213,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_handleScroll);
+    _searchController.addListener(_handleSearchText);
     _loadStores();
     _loadCategories();
   }
@@ -212,6 +225,29 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
     _searchController.dispose();
     _bannerController.dispose();
     super.dispose();
+  }
+
+  /// Filters the stores by name or category as the text changes, typed or
+  /// spoken: the mic sets the controller, which does not fire `onChanged`.
+  void _handleSearchText() {
+    if (_searchController.text == _searchText) return;
+    setState(() => _searchText = _searchController.text);
+  }
+
+  /// See All and the banner's "Shop Local Now": down to the full list.
+  void _showAllStores() {
+    final target = _browseAllKey.currentContext?.findRenderObject();
+    if (target == null || !_scrollController.hasClients) return;
+    // Stops below the pinned search bar, which covered the list's title and
+    // the Store Map button.
+    final top =
+        RenderAbstractViewport.of(target).getOffsetToReveal(target, 0).offset -
+        _pinnedBarHeight;
+    _scrollController.animateTo(
+      top.clamp(0.0, _scrollController.position.maxScrollExtent),
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+    );
   }
 
   void _handleScroll() {
@@ -229,6 +265,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
 
   Widget _buildSearchBar() {
     return Padding(
+      key: _searchBarKey,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
         height: 48,
@@ -256,8 +293,6 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
               child: TextField(
                 controller: _searchController,
                 textInputAction: TextInputAction.search,
-                // Filters the stores below by name or category (it did nothing).
-                onChanged: (_) => setState(() {}),
                 style: AppFonts.outfit(
                   color: const Color(0xFF2C2520),
                   fontSize: 13,
@@ -276,25 +311,20 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
             ),
             SearchCameraButton(
               controller: _searchController,
-              child: const Icon(
-                Icons.qr_code_scanner_rounded,
-                color: Color(0xFFA0938A),
-                size: 20,
+              child: Image.asset(
+                'lib/assets/images/Camera.png',
+                width: 18,
+                height: 18,
+                color: Colors.black,
               ),
             ),
-            const SizedBox(width: 10),
-            Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFDECE2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.tune_rounded,
-                color: Color(0xFFFF5216),
-                size: 16,
-              ),
+            const SizedBox(width: 12),
+            // No onSearch: the page filters as the text changes.
+            SearchMicButton(
+              controller: _searchController,
+              size: 26,
+              iconSize: 16,
+              idleColor: const Color(0xFFFFF0EA),
             ),
           ],
         ),
@@ -321,6 +351,18 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // A shorter list (a search or a category) moves the page back without a
+    // scroll event: the search bar stayed pinned over the top of the page.
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (_) {
+        _handleScroll();
+        return false;
+      },
+      child: _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -434,9 +476,13 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                 ),
                                 const SizedBox(width: 8),
                                 GestureDetector(
-                                  onTap: () => Get.to(
-                                    () => const RewardsReferralScreen(),
-                                  ),
+                                  // The chip shows the wallet balance, so it
+                                  // opens the wallet like on Home (it opened
+                                  // Rewards).
+                                  onTap: () {
+                                    if (!GuestGate.ensureLoggedIn()) return;
+                                    Get.to(() => const WalletScreen());
+                                  },
                                   child: Container(
                                     height: 36,
                                     padding:
@@ -516,26 +562,33 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 16,
                                   ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(20),
-                                    child: Image.asset(
-                                      banners[index],
-                                      fit: BoxFit.cover,
-                                      width: double.infinity,
-                                      errorBuilder:
-                                          (context, error, stackTrace) =>
-                                              Container(
-                                                color: const Color(0xFFFEDDC7),
-                                                child: Center(
-                                                  child: Icon(
-                                                    Icons.storefront_rounded,
-                                                    size: 50,
-                                                    color: const Color(
-                                                      0xFFFF5216,
-                                                    ).withValues(alpha: 0.5),
+                                  // The picture has a "Shop Local Now" button
+                                  // (it did nothing).
+                                  child: GestureDetector(
+                                    onTap: _showAllStores,
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: Image.asset(
+                                        banners[index],
+                                        fit: BoxFit.cover,
+                                        width: double.infinity,
+                                        errorBuilder:
+                                            (context, error, stackTrace) =>
+                                                Container(
+                                                  color: const Color(
+                                                    0xFFFEDDC7,
+                                                  ),
+                                                  child: Center(
+                                                    child: Icon(
+                                                      Icons.storefront_rounded,
+                                                      size: 50,
+                                                      color: const Color(
+                                                        0xFFFF5216,
+                                                      ).withValues(alpha: 0.5),
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
+                                      ),
                                     ),
                                   ),
                                 );
@@ -737,20 +790,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  SeeAllButton(
-                                    onTap: () {
-                                      final target =
-                                          _browseAllKey.currentContext;
-                                      if (target == null) return;
-                                      Scrollable.ensureVisible(
-                                        target,
-                                        duration: const Duration(
-                                          milliseconds: 350,
-                                        ),
-                                        curve: Curves.easeOut,
-                                      );
-                                    },
-                                  ),
+                                  SeeAllButton(onTap: _showAllStores),
                                 ],
                               ),
                             ),
@@ -820,7 +860,14 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                                         color: Color(0xFFFF5216),
                                       )
                                     : Text(
-                                        'st_no_local_stores'.tr,
+                                        // Stores near you, none matching the
+                                        // search box.
+                                        allStores.isNotEmpty
+                                            ? 'search_no_results'.trParams({
+                                                'query': _searchText.trim(),
+                                              })
+                                            : 'st_no_local_stores'.tr,
+                                        textAlign: TextAlign.center,
                                         style: AppFonts.outfit(
                                           color: const Color(0xFFA59A94),
                                           fontSize: 13,
