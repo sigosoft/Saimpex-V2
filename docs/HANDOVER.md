@@ -1205,3 +1205,12 @@ Local stores and groceries share one store page, so both are fixed.
 - **Dev data:** the Bronze benefit is saved in French ("Offres") as its English text; correct it in Admin.
 - **Checked on a phone against dev, 30 Dec (Bronze):** the button reads "Offers", opens Food with the Offers filter on and only discounted restaurants, and Back returns to Rewards.
 - **Still to check:** Gold's benefits with a real Gold customer; French and Arabic on a phone (covered by `test/tier_benefits_test.dart`); iOS.
+
+### Every save, cancel, delete and pay button shows it is working (31 Dec)
+
+- **Rule for a button that sends a request:** it shows it is working, and it ignores a second tap until the request ends (also when it fails). `RequestLoader` (full-screen spinner after 250 ms) covers POSTs only, not GETs or the paths in its skip list, and does not stop a fast double tap. So keep a busy flag in the handler, and use `ButtonSpinner` (`lib/widgets/button_spinner.dart`) where the loader does not show.
+- **Had no indicator, now a spinner:** cart Pay (the online payment steps and the wait after a timeout), Apply coupon, Delete account (the sheet now stays open until the server answers), delete a chat, Review & Pay on a quotation, Reorder (first step), the restaurant card's − / +, and ADD on food and grocery cards while the sizes load.
+- **Could be sent twice, now once:** Apply coupon, Redeem basket, referral code, cancel order (My Orders, My Schedules), Reschedule, Decline quotation, cancel a prescription request, rate a pharmacy order, push notification switch, Reorder, delete a chat, Delete account, Send on a voice note.
+- **Left as they are:** cart quantity and favourites change on screen at once and go back if refused; chat messages show at once.
+- **Tests:** `test/busy_buttons_test.dart` (8 screens against a fake server that holds its answers).
+- **Still to check:** none of this was tried on a phone.

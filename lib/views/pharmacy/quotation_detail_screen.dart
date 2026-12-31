@@ -20,6 +20,10 @@ import 'widgets/prescription_viewer.dart';
 import '../../utils/app_fonts.dart';
 import '../../utils/currency.dart';
 import '../../utils/store_labels.dart';
+import '../../widgets/button_spinner.dart';
+
+/// Quotations being declined now, so a repeated tap sends nothing.
+final _declining = <int>{};
 
 /// Asks the customer to confirm, then declines the quotation on the server.
 /// Returns true once it is declined.
@@ -50,7 +54,7 @@ Future<bool> declineQuotation(BuildContext context, int prescriptionId) async {
       ],
     ),
   );
-  if (confirmed != true) return false;
+  if (confirmed != true || !_declining.add(prescriptionId)) return false;
   try {
     final message = await Get.find<PharmacyRepository>().declinePrescription(
       prescriptionId: prescriptionId,
@@ -64,6 +68,8 @@ Future<bool> declineQuotation(BuildContext context, int prescriptionId) async {
   } on ApiException catch (error) {
     showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     return false;
+  } finally {
+    _declining.remove(prescriptionId);
   }
 }
 
@@ -92,6 +98,9 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   Timer? _timer;
   var _loading = false;
   var _paying = false;
+
+  /// The confirmed order is being placed and paid: spinner on Review & Pay.
+  var _placing = false;
   // Server status of the prescription (uploaded, quoted, accepted, ...)
   String _status = '';
 
@@ -253,6 +262,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         ),
       );
       if (choice == null || !mounted) return;
+      setState(() => _placing = true);
       // Accepting twice fails on the server, so only accept a quote not yet accepted
       if (_status != 'accepted') {
         await repository.acceptPrescription(
@@ -282,6 +292,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     } finally {
       _paying = false;
+      if (mounted) setState(() => _placing = false);
     }
   }
 
@@ -1412,7 +1423,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       );
     }
     return GestureDetector(
-      onTap: _paying ? null : _payPrescription,
+      onTap: _payPrescription, // ignores a tap while it runs (_paying)
       child: Container(
         height: 52,
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -1431,27 +1442,29 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
             ),
           ],
         ),
-        child: Row(
-          children: [
-            Text(
-              'pw_review_and_pay'.tr,
-              style: AppFonts.outfit(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
+        child: _placing
+            ? const ButtonSpinner()
+            : Row(
+                children: [
+                  Text(
+                    'pw_review_and_pay'.tr,
+                    style: AppFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    _amountText,
+                    style: AppFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const Spacer(),
-            Text(
-              _amountText,
-              style: AppFonts.outfit(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

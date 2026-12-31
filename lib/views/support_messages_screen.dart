@@ -261,13 +261,21 @@ class _SupportThreadScreenState extends State<SupportThreadScreen> {
     if (mounted) setState(() => _recording = false);
   }
 
+  /// The recording is being stopped to send it: a second tap sends nothing.
+  bool _stoppingRecording = false;
+
   Future<void> _sendRecording() async {
+    if (_stoppingRecording) return;
+    _stoppingRecording = true;
     _recordTimer?.cancel();
     final length = _recorded;
     String? path;
     try {
       path = await _recorder.stop();
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _stoppingRecording = false;
+    }
     if (!mounted) return;
     setState(() => _recording = false);
     if (path == null || path.isEmpty) return;
