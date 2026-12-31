@@ -104,7 +104,8 @@ class CartRepository {
     final data = asJsonMap(raw) ?? <String, dynamic>{};
     final items = [
       ..._lines(data['items'], language),
-      ..._lines(data['basket_items'], language),
+      for (final line in _lines(data['basket_items'], language))
+        {...line, 'rewardBasket': true},
     ];
     return (
       vendorName: _vendorName(data, language),

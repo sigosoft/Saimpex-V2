@@ -23,6 +23,7 @@ import '../widgets/app_bottom_nav_bar.dart';
 import '../navigation/bottom_nav_router.dart';
 import 'pharmacy/widgets/attach_prescription_sheet.dart';
 import '../utils/payment_methods.dart';
+import '../utils/reward_basket.dart';
 import '../utils/wallet_balance.dart';
 import '../widgets/no_payment_method_note.dart';
 import 'widgets/coupons_sheet.dart';
@@ -423,6 +424,7 @@ class _CartScreenState extends State<CartScreen> {
     bool flag(dynamic value) => value == true || value == 1 || value == '1';
 
     if (!mounted) return;
+    if (isRewardOnlyCart(_apiItems)) data = rewardOnlySummary(data);
     setState(() {
       if (_isCatalogCart) {
         // catalog/checkoutSummary; grand_total is after the coupon.
