@@ -1228,7 +1228,7 @@ Asana "Local Stores – Category Selection, Search, Navigation, Filters, and But
 - **Open questions:** the Water chip also opens Rewards, and the Grocery, Pharmacy and Express chips do nothing; the banner is one English picture shown three times; Store Map shows every loaded store, also during a search; the search hint is "What do you need today?" but only store names and categories are searched.
 - **Mic that stayed in its recording look:** it was a real fault in every mic; see "A mic that hears nothing stops its recording look" below.
 - **Tests:** `test/local_store_search_test.dart` (the real mic button on a fake speech channel, English and Arabic).
-- **Still to check:** none of this was tried on a phone (real microphone and camera, Arabic, iOS). The Figma frame was not opened; the icons follow the Grocery page.
+- **Still to check:** on a phone only the mic was tried, with silence (Vivo V2239, 31 Dec). Not tried: spoken words, the camera, Arabic, iOS. The Figma frame was not opened; the icons follow the Grocery page.
 
 ### Store badges say "Up to 14% OFF" (31 Dec)
 
@@ -1247,5 +1247,8 @@ Asana BUG-057 (and the same report in BUG-036): a store showed "14% OFF" but the
 - **Was:** the speech plugin is one object for the whole app and kept the status and error listeners of the first mic used since the app opened. On any later page, a mic that heard nothing kept its recording look until it was tapped.
 - **Now:** `SpeechTurn` (`lib/utils/speech_turn.dart`) gives the listeners to the mic that is tapped. Every mic goes through it: `VoiceInput` (all page search bars and notes boxes), the Home search box and the assistant chat. A new mic must use it too, not `SpeechToText.initialize`.
 - **Also:** tapping a second mic while the first one listens stops the first; a page that closes no longer stops the mic of another page.
-- **Tests:** `test/voice_input_test.dart` (real mic buttons, Home and the assistant chat in turn, on a fake speech channel that answers like Android).
-- **Still to check:** nothing of this was tried on a phone, Android or iOS. To check: use the Home mic, open Grocery, tap its mic and say nothing; it should stop by itself with the "Didn't catch that" message. Also tap a second mic while the first one records.
+- **A mic tapped just after another recording ended waits for the phone:** Android sends one last error after it answered `cancel()` or `stop()`. When the next recording had started by then, the plugin took the error for that one: the second mic lost its recording look, "Voice search isn't available right now." appeared and the phone recorded on until silence. `SpeechTurn.start` now waits for that last message, at most 0.6 s after the recording ended; with nothing recorded just before there is no wait. It reads the plugin's messages one level lower (`speech_to_text_platform_interface`, now a direct dependency), because the plugin hides this error.
+- **`SpeechTurn.start` can return null:** another mic was tapped, the same one was tapped again, or the page closed while it waited. Do nothing then.
+- **Tests:** `test/voice_input_test.dart` (real mic buttons, Home and the assistant chat in turn, on a fake speech channel that answers like Android, with the late error).
+- **Checked on a phone (31 Dec, Vivo V2239, Android, debug build 22, English, silence only):** Home mic, then the Grocery mic about 1.6 s later (3 runs): it kept its recording look until silence, then showed only "Didn't catch that. Try again.". The same start with the Grocery mic tapped again (2 runs): it stopped and the phone's mic sign went off. Home, Grocery and Local Stores mics with silence: each stopped by itself with that message. Grocery mic stopped and tapped again about 0.25 s later (2 runs): it recorded normally.
+- **Still to check:** iOS; spoken words after switching mics; the assistant chat mic, the notes boxes and the other pages' search bars; French and Arabic; other Android phones.

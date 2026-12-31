@@ -46,7 +46,6 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
   /// Returned by the first reply; sent with every later message.
   int? _conversationId;
   bool _sending = false;
-  bool _speechReady = false;
   bool _listening = false;
 
   static const _languages = [
@@ -213,8 +212,9 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
       return;
     }
     unawaited(_tts.stop());
+    bool? ready;
     try {
-      _speechReady = await _turn.start(
+      ready = await _turn.start(
         onTaken: () {
           if (mounted) setState(() => _listening = false);
         },
@@ -229,10 +229,10 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
         },
       );
     } catch (_) {
-      _speechReady = false;
+      ready = false;
     }
-    if (!mounted || !_turn.isCurrent) return;
-    if (!_speechReady) {
+    if (!mounted || ready == null) return;
+    if (!ready) {
       _showSnack(_inChatLanguage('core_home_search_allow_mic'));
       return;
     }

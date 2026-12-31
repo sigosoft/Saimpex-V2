@@ -58,9 +58,12 @@ class _HomeSearchBoxState extends State<HomeSearchBox> {
     }
 
     setState(() => _listening = true);
+    // Tapped again while it waits: there is nothing of this mic to stop yet.
+    _speechReady = false;
+    final bool? ready;
 
     try {
-      _speechReady = await _turn.start(
+      ready = await _turn.start(
         onTaken: _stopListeningUi,
         onError: (error) {
           if (!mounted) return;
@@ -94,7 +97,8 @@ class _HomeSearchBoxState extends State<HomeSearchBox> {
       showAppToast('core_home_search_voice_unavailable'.tr);
       return;
     }
-    if (!_turn.isCurrent) return;
+    if (ready == null) return;
+    _speechReady = ready;
     if (!_speechReady) {
       _stopListeningUi();
       showAppToast('core_home_search_allow_mic'.tr);

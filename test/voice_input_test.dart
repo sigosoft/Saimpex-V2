@@ -3,6 +3,7 @@
 // one used since the app opened. The mics are the real widgets on top of a
 // fake speech channel that answers like the Android plugin.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -21,6 +22,17 @@ const _speech = MethodChannel('plugin.csdcorp.com/speech_to_text');
 /// The phone is recording.
 bool _recording = false;
 
+/// The plugin believes that the phone is recording. A late error makes it
+/// wrong, and then it no longer passes on a stop or cancel.
+bool _pluginListening = false;
+
+/// Android reports the end of a stopped or cancelled recording only after it
+/// answered the call. False is a phone that sends nothing more.
+bool _sendsLateError = true;
+
+/// The plugin's native calls, in order.
+final _calls = <String>[];
+
 /// How many times the phone started recording.
 int _listens = 0;
 
@@ -32,22 +44,47 @@ Future<void> _send(String method, String argument) =>
           (_) {},
         );
 
+Future<void> _sendError(String code) =>
+    _send('notifyError', jsonEncode({'errorMsg': code, 'permanent': true}));
+
+/// The last error of a recording that was stopped or cancelled. The plugin
+/// can not tell which recording it belongs to.
+void _sendErrorLater(String code, Duration after) {
+  if (!_sendsLateError) return;
+  Timer(after, () async {
+    if (_pluginListening) {
+      _pluginListening = false;
+      await _send('notifyStatus', 'notListening');
+      await _send('notifyStatus', 'doneNoResult');
+    }
+    await _sendError(code);
+  });
+}
+
 Future<void> _endRecording() async {
   _recording = false;
+  _pluginListening = false;
   await _send('notifyStatus', 'notListening');
   await _send('notifyStatus', 'doneNoResult');
 }
 
 Future<Object?> _phone(MethodCall call) async {
+  _calls.add(call.method);
   switch (call.method) {
     case 'listen':
-      if (_recording) return false;
+      if (_pluginListening) return false;
       _recording = true;
+      _pluginListening = true;
       _listens++;
       await _send('notifyStatus', 'listening');
-    case 'stop' || 'cancel':
-      if (!_recording) return false;
+    case 'stop':
+      if (!_pluginListening) return false;
       await _endRecording();
+      _sendErrorLater('error_no_match', const Duration(milliseconds: 250));
+    case 'cancel':
+      if (!_pluginListening) return false;
+      await _endRecording();
+      _sendErrorLater('error_client', const Duration(milliseconds: 100));
   }
   return true;
 }
@@ -62,10 +99,7 @@ Future<void> _settle(WidgetTester tester) async {
 /// The phone heard nothing: it stops, then reports the error.
 Future<void> _hearNothing(WidgetTester tester) async {
   await _endRecording();
-  await _send(
-    'notifyError',
-    jsonEncode({'errorMsg': 'error_no_match', 'permanent': true}),
-  );
+  await _sendError('error_no_match');
   await _settle(tester);
 }
 
@@ -100,6 +134,11 @@ final _homeMic = find.byWidgetPredicate(
 
 Finder get _homeBanner => find.text('core_home_search_recording'.tr);
 
+Finder get _unavailableToast =>
+    find.text('core_home_search_voice_unavailable'.tr);
+
+Finder get _allowMicToast => find.text('core_home_search_allow_mic'.tr);
+
 Finder get _noMatchToast => find.text('core_home_search_no_match'.tr);
 
 /// The toast lies over the bottom of the page for two seconds.
@@ -119,6 +158,9 @@ Future<void> _finish(WidgetTester tester) async {
 void main() {
   setUp(() {
     _recording = false;
+    _pluginListening = false;
+    _sendsLateError = true;
+    _calls.clear();
     _listens = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_speech, _phone);
@@ -183,6 +225,175 @@ void main() {
 
     await _hearNothing(tester);
     expect(_looksRecording(tester, 'b'), isFalse);
+    await _finish(tester);
+  });
+
+  /// [name] records and keeps doing so, and it is the only one that can.
+  Future<void> expectOnlyRecording(WidgetTester tester, String name) async {
+    await _settle(tester);
+    expect(_looksRecording(tester, name), isTrue);
+    expect(_recording, isTrue);
+    expect(_unavailableToast, findsNothing);
+    expect(_noMatchToast, findsNothing);
+    expect(_allowMicToast, findsNothing);
+
+    // Tapping it again really stops the phone.
+    await tester.tap(_find(name));
+    await _settle(tester);
+    expect(_looksRecording(tester, name), isFalse);
+    expect(_recording, isFalse);
+  }
+
+  testWidgets('the late error of the first mic does not end the second', (
+    tester,
+  ) async {
+    await _show(tester, [const HomeSearchBox(), _mic('b')]);
+    await tester.tap(_homeMic);
+    await _settle(tester);
+    expect(_homeBanner, findsOneWidget);
+
+    await tester.tap(_find('b'));
+    await _settle(tester);
+    expect(_homeBanner, findsNothing);
+    await expectOnlyRecording(tester, 'b');
+    expect(_listens, 2);
+    await _finish(tester);
+  });
+
+  testWidgets('a third mic tapped while the second one waits', (tester) async {
+    await _show(tester, [_mic('a'), _mic('b'), _mic('c')]);
+    await tester.tap(_find('a'));
+    await _settle(tester);
+    await tester.tap(_find('b'));
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.tap(_find('c'));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(_looksRecording(tester, 'b'), isFalse);
+    expect(_listens, 1);
+
+    await expectOnlyRecording(tester, 'c');
+    expect(_looksRecording(tester, 'b'), isFalse);
+    expect(_listens, 2);
+    await _finish(tester);
+  });
+
+  testWidgets('the page closes while its mic waits', (tester) async {
+    await _show(tester, [_mic('a'), _mic('b')]);
+    await tester.tap(_find('a'));
+    await _settle(tester);
+    await tester.tap(_find('b'));
+    await tester.pump(const Duration(milliseconds: 20));
+    await _show(tester, [_mic('a')]);
+    await _settle(tester);
+    expect(_recording, isFalse);
+    expect(_listens, 1);
+    await _finish(tester);
+  });
+
+  testWidgets('a page closed while recording, then the next page mic', (
+    tester,
+  ) async {
+    await _show(tester, [_mic('a')]);
+    await tester.tap(_find('a'));
+    await _settle(tester);
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('en'),
+        home: Scaffold(body: _mic('b')),
+      ),
+    );
+    await tester.tap(_find('b'));
+    await expectOnlyRecording(tester, 'b');
+    expect(_listens, 2);
+    await _finish(tester);
+  });
+
+  testWidgets('a mic stopped and tapped again at once', (tester) async {
+    await _show(tester, [_mic('a')]);
+    await tester.tap(_find('a'));
+    await _settle(tester);
+    await tester.tap(_find('a'));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(_recording, isFalse);
+    await tester.tap(_find('a'));
+    await expectOnlyRecording(tester, 'a');
+    expect(_listens, 2);
+    await _finish(tester);
+  });
+
+  testWidgets('a mic tapped again while the silence is still reported', (
+    tester,
+  ) async {
+    await _show(tester, [_mic('a')]);
+    await tester.tap(_find('a'));
+    await _settle(tester);
+    // The plugin's own stop after silence: the error comes a moment later.
+    await _endRecording();
+    _sendErrorLater('error_no_match', const Duration(milliseconds: 250));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(_looksRecording(tester, 'a'), isFalse);
+
+    await tester.tap(_find('a'));
+    await expectOnlyRecording(tester, 'a');
+    expect(_listens, 2);
+    await _finish(tester);
+  });
+
+  testWidgets('the waiting mic tapped off, or off and on', (tester) async {
+    await _show(tester, [_mic('a'), _mic('b')]);
+    for (final taps in [2, 3]) {
+      _listens = 0;
+      await tester.tap(_find('a'));
+      await _settle(tester);
+      for (var i = 0; i < taps; i++) {
+        await tester.tap(_find('b'));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      if (taps == 3) {
+        await expectOnlyRecording(tester, 'b');
+        expect(_listens, 2);
+      } else {
+        await _settle(tester);
+        expect(_looksRecording(tester, 'b'), isFalse);
+        expect(_recording, isFalse);
+        expect(_listens, 1);
+      }
+    }
+    expect(_calls.where((call) => call == 'listen'), hasLength(3));
+    await _finish(tester);
+  });
+
+  testWidgets('a phone without a late error is held up only shortly', (
+    tester,
+  ) async {
+    _sendsLateError = false;
+    await _show(tester, [_mic('a'), _mic('b')]);
+    await tester.tap(_find('a'));
+    await _settle(tester);
+    await tester.tap(_find('b'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_looksRecording(tester, 'b'), isTrue);
+    expect(_listens, 1);
+    await tester.pump(const Duration(milliseconds: 310));
+    expect(_listens, 2);
+    await expectOnlyRecording(tester, 'b');
+    // The speech service is shared by the tests: leave nothing open.
+    await _sendError('error_no_match');
+    await _finish(tester);
+  });
+
+  testWidgets('no wait when nothing was recording', (tester) async {
+    await _show(tester, [_mic('a'), _mic('b')]);
+    await tester.tap(_find('a'));
+    await tester.pump();
+    expect(_listens, 1);
+    await _settle(tester);
+    await _hearNothing(tester);
+    await _waitForToastToGo(tester);
+    await tester.tap(_find('b'));
+    await tester.pump();
+    expect(_listens, 2);
     await _finish(tester);
   });
 

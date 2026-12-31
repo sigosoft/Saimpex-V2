@@ -44,8 +44,11 @@ class VoiceInput {
     }
 
     listening.value = true;
+    // Tapped again while it waits: there is nothing of this mic to stop yet.
+    _ready = false;
+    final bool? ready;
     try {
-      _ready = await _turn.start(
+      ready = await _turn.start(
         onTaken: _stopUi,
         onError: (error) {
           _stopUi();
@@ -77,7 +80,8 @@ class VoiceInput {
       showAppToast('core_home_search_voice_unavailable'.tr);
       return;
     }
-    if (!_turn.isCurrent) return;
+    if (ready == null) return;
+    _ready = ready;
     if (!_ready) {
       _stopUi();
       showAppToast('core_home_search_allow_mic'.tr);
