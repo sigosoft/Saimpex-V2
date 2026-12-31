@@ -1229,3 +1229,15 @@ Asana "Local Stores – Category Selection, Search, Navigation, Filters, and But
 - **Noticed, not changed:** `VoiceInput` (every mic): the speech plugin keeps the status and error listeners of the first mic used in the app. On a later page, a mic that hears nothing may stay in its recording look until it is tapped. Seen in the code, not tried on a phone.
 - **Tests:** `test/local_store_search_test.dart` (the real mic button on a fake speech channel, English and Arabic).
 - **Still to check:** none of this was tried on a phone (real microphone and camera, Arabic, iOS). The Figma frame was not opened; the icons follow the Grocery page.
+
+### Store badges say "Up to 14% OFF" (31 Dec)
+
+Asana BUG-057 (and the same report in BUG-036): a store showed "14% OFF" but the cart had no discount.
+
+- **Why:** a store's badge is the biggest discount among its items that have a `discount_price`. There is no store-wide discount, so the cart was right and the badge misled. Wording chosen by the owner.
+- **Store badges** now read "Up to 14% OFF" / "Jusqu'à -14 %" / "خصم حتى 14%" on every store card and store page header (`storeOffLabel`, key `core_store_percent_off`). **Items and coupons** keep "14% OFF" (`offLabel`), where the percentage is exact.
+- **`localizedStoreText` is for stores only:** it turns the API's "9% OFF" into the store wording. Favourites saved with the old text, in any language, also show the new one.
+- **Fit:** `StoreOfferBadge` (`lib/views/widgets/rating_offer_badges.dart`) stays on one line and gets smaller when there is no room. On cards it stops before the heart. On the two Grocery rows the rating now follows the badge (it was at a fixed place the longer text would cover).
+- **No store badge:** Express cards, the Store Map popup and app search results show no discount.
+- **Tests:** `test/store_offer_badge_test.dart` (EN / FR / AR).
+- **Still to check:** not tried on a phone. The French and Arabic wording should be read by a native speaker.

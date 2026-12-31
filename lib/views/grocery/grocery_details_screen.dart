@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../widgets/rating_offer_badges.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/select_location_controller.dart';
 import '../../core/network/api_exception.dart';
@@ -842,23 +843,13 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                         if (storeTime.isNotEmpty ||
                                             storeDist.isNotEmpty)
                                           const SizedBox(width: 14),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 3,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFFF5216),
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          child: Text(
+                                        Flexible(
+                                          child: StoreOfferBadge(
                                             storeDiscount,
-                                            style: AppFonts.outfit(
-                                              color: Colors.white,
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.bold,
+                                            radius: 10,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
                                             ),
                                           ),
                                         ),

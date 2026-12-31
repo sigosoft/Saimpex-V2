@@ -875,6 +875,7 @@ class _WaterScreenState extends State<WaterScreen> {
                   PositionedDirectional(
                     top: 8,
                     start: 8,
+                    end: 42,
                     child: RatingOfferBadges.of(item),
                   ),
 

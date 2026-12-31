@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'widgets/rating_offer_badges.dart';
 import '../controllers/home_controller.dart';
 import '../controllers/select_location_controller.dart';
 import '../core/network/api_constants.dart';
@@ -1154,23 +1155,15 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                                             _restaurantDiscount.isNotEmpty)
                                           const SizedBox(width: 14),
                                         if (_restaurantDiscount.isNotEmpty)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFFF5216),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            child: Text(
+                                          Flexible(
+                                            child: StoreOfferBadge(
                                               _restaurantDiscount,
-                                              style: AppFonts.outfit(
-                                                color: Colors.white,
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                              radius: 10,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 3,
+                                                  ),
                                             ),
                                           ),
                                       ],

@@ -34,8 +34,14 @@ String hoursLabel(Object hours, [Object? minutes]) {
   return 'core_unit_hours_min'.trParams({'hours': '$hours', 'mins': '$mins'});
 }
 
+/// An item's own discount (or a coupon): the percentage is exact.
 String offLabel(Object value) =>
     'core_percent_off'.trParams({'value': '$value'});
+
+/// A store's offer: the biggest discount among its items, not a discount on
+/// everything, so it says "Up to 14% OFF" (BUG-057).
+String storeOffLabel(Object value) =>
+    'core_store_percent_off'.trParams({'value': '$value'});
 
 String pointsLabel(Object value) =>
     'core_points_available'.trParams({'value': '$value'});
@@ -66,11 +72,19 @@ final _hoursText = RegExp(
   caseSensitive: false,
 );
 final _kmText = RegExp(r'^(\d+(?:\.\d+)?)\s*km$', caseSensitive: false);
-final _offText = RegExp(r'^(\d+(?:\.\d+)?)\s*%\s*off$', caseSensitive: false);
+
+/// A store offer as the API writes it ("9% OFF") or as a favourite was saved
+/// in any app language, before or after "Up to" was added.
+final _offTexts = [
+  RegExp(r'^(?:up to\s+)?(\d+(?:\.\d+)?)\s*%\s*off$', caseSensitive: false),
+  RegExp(r"^(?:jusqu['’]à\s+)?-\s*(\d+(?:\.\d+)?)\s*%$", caseSensitive: false),
+  RegExp(r'^خصم\s+(?:حتى\s+)?(\d+(?:\.\d+)?)\s*%$'),
+];
 
 /// The API's ready-made card texts ("14-19 min", "11 h 27 min", "1.2 Km",
 /// "9% OFF") are English only; rebuilds the plain ones in the app's language
-/// and leaves any other text as it is.
+/// and leaves any other text as it is. For stores only: a percentage becomes
+/// "Up to 9% OFF" ([storeOffLabel]).
 String localizedStoreText(Object? text) {
   final value = (text ?? '').toString().trim();
   final hours = _hoursText.firstMatch(value);
@@ -79,8 +93,10 @@ String localizedStoreText(Object? text) {
   if (min != null) return minLabel(min.group(1)!.replaceAll(' ', ''));
   final km = _kmText.firstMatch(value);
   if (km != null) return kmLabel(km.group(1)!);
-  final off = _offText.firstMatch(value);
-  if (off != null) return offLabel(off.group(1)!);
+  for (final pattern in _offTexts) {
+    final off = pattern.firstMatch(value);
+    if (off != null) return storeOffLabel(off.group(1)!);
+  }
   return value;
 }
 

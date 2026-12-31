@@ -245,6 +245,7 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
                   PositionedDirectional(
                     top: 10,
                     start: 10,
+                    end: 42,
                     child: RatingOfferBadges.of(store),
                   ),
                   PositionedDirectional(

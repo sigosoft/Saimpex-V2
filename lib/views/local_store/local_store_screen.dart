@@ -1017,6 +1017,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                 PositionedDirectional(
                   top: 8,
                   start: 8,
+                  end: 42,
                   child: RatingOfferBadges(
                     rating: ratingLabel(store['rating']),
                     discount: '${store['discount'] ?? ''}'.trim(),
@@ -1282,6 +1283,7 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                 PositionedDirectional(
                   top: 10,
                   start: 10,
+                  end: 48,
                   child: RatingOfferBadges(
                     rating: ratingLabel(store['rating']),
                     discount: '${store['discount'] ?? ''}'.trim(),

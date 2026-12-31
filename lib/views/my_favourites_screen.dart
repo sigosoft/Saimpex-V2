@@ -118,15 +118,17 @@ class MyFavouritesScreen extends StatelessWidget {
         // Grocery and local stores open their store page; the rest are
         // restaurants (they all opened as a restaurant before).
         final vertical = '${item['vertical'] ?? ''}';
+        // The store page shows the card's offer until its own data is loaded.
+        final store = {...item, 'discount': _text(item, 'discount')};
         if (vertical == 'grocery' || vertical == 'local_store') {
           Get.to(
             () => GroceryDetailsScreen(
-              store: {...item, 'isLocalStore': vertical == 'local_store'},
+              store: {...store, 'isLocalStore': vertical == 'local_store'},
             ),
           );
           return;
         }
-        Get.to(() => RestaurantDetailsScreen(restaurant: item));
+        Get.to(() => RestaurantDetailsScreen(restaurant: store));
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
@@ -158,6 +160,7 @@ class MyFavouritesScreen extends StatelessWidget {
                   PositionedDirectional(
                     top: 12,
                     start: 12,
+                    end: 50,
                     child: RatingOfferBadges(
                       rating: _text(item, 'rating'),
                       discount: _text(item, 'discount'),
