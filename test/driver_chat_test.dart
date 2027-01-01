@@ -163,6 +163,18 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a finished order without messages does not invite writing', (
+    tester,
+  ) async {
+    repo
+      ..messages = []
+      ..canSend = false;
+    await open(tester);
+    expect(find.text('No messages in this chat.'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await close(tester);
+  });
+
   testWidgets('no refresh in the background, one on return', (tester) async {
     await open(tester);
     final before = repo.loads;

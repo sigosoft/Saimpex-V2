@@ -273,7 +273,9 @@ class _DriverChatScreenState extends State<DriverChatScreen>
                                 const SizedBox(height: 120),
                                 Center(
                                   child: Text(
-                                    'driver_chat_empty'.tr,
+                                    _canSend
+                                        ? 'driver_chat_empty'.tr
+                                        : 'driver_chat_empty_closed'.tr,
                                     textAlign: TextAlign.center,
                                     style: AppFonts.outfit(
                                       fontSize: 14,
