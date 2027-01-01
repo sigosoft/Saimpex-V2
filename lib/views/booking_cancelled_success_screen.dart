@@ -7,11 +7,32 @@ import '../widgets/app_back_button.dart';
 import '../navigation/bottom_nav_router.dart';
 
 import '../utils/app_fonts.dart';
+import '../utils/currency.dart';
+
 /// Shown after a user confirms cancelling a booking (e.g. car wash).
 class BookingCancelledSuccessScreen extends StatelessWidget {
   final String? bookingId;
 
-  const BookingCancelledSuccessScreen({super.key, this.bookingId});
+  /// What went back to the wallet: 0 for a cash booking (nothing was paid, so
+  /// no refund is mentioned), null when the server does not say.
+  final num? refunded;
+
+  const BookingCancelledSuccessScreen({
+    super.key,
+    this.bookingId,
+    this.refunded,
+  });
+
+  String get _message {
+    final amount = refunded;
+    return [
+      'core_cancelled_message'.tr,
+      if (amount == null)
+        'core_cancelled_refund_rule'.tr
+      else if (amount > 0)
+        'core_cancelled_refunded'.trParams({'amount': mruMoney(amount)}),
+    ].join('\n');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +89,7 @@ class BookingCancelledSuccessScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'core_cancelled_message'.tr,
+                  _message,
                   textAlign: TextAlign.center,
                   style: AppFonts.outfit(
                     color: const Color(0xFF6E6E6E),

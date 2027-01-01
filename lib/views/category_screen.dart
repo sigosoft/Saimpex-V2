@@ -41,7 +41,8 @@ class CategoryScreen extends StatefulWidget {
   State<CategoryScreen> createState() => _CategoryScreenState();
 }
 
-class _CategoryScreenState extends State<CategoryScreen> {
+class _CategoryScreenState extends State<CategoryScreen>
+    with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _searchAnchorKey = GlobalKey();
   final TextEditingController _searchController = TextEditingController();
@@ -104,6 +105,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_handleScroll);
     if (_isFoodCategory) {
       subcategories = const [];
@@ -114,6 +116,18 @@ class _CategoryScreenState extends State<CategoryScreen> {
     }
   }
 
+  DateTime _lastLoaded = DateTime.now();
+
+  /// Back in the app after a while: stores may have opened or closed.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !_isFoodCategory) return;
+    if (DateTime.now().difference(_lastLoaded) < const Duration(seconds: 30)) {
+      return;
+    }
+    _reloadRestaurants();
+  }
+
   /// Search results and the home feed both render in this screen's list.
   Future<void> _loadRestaurantHome({
     int? categoryId,
@@ -122,6 +136,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }) async {
     if (!Get.isRegistered<FoodRepository>()) return;
     if (!mounted) return;
+    _lastLoaded = DateTime.now();
     final request = ++_restaurantsRequest;
     setState(() => _restaurantsLoading = true);
 
@@ -221,6 +236,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scrollController.removeListener(_handleScroll);
     _scrollController.dispose();
     _searchController.dispose();
