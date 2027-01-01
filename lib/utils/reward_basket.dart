@@ -32,3 +32,24 @@ List<String> rewardBasketContents(Map<String, dynamic> basket) {
   }
   return lines;
 }
+
+/// True when every cart line is a basket redeemed with points
+/// (`basket_items` of cart/list), with nothing to pay for.
+bool isRewardOnlyCart(List<Map<String, dynamic>> lines) =>
+    lines.isNotEmpty && lines.every((line) => line['rewardBasket'] == true);
+
+/// The checkout summary of a reward-only cart as the server places it
+/// (LOY-03): 0 MRU, no delivery fee and no minimum order. The summary itself
+/// still counts the fee and the store's minimum. Store points and coupons
+/// have nothing to take off.
+Map<String, dynamic> rewardOnlySummary(Map<String, dynamic> summary) => {
+  ...summary,
+  'item_total': 0,
+  'delivery_fee': 0,
+  'tax': 0,
+  'coupon_discount': 0,
+  'points_discount': 0,
+  'to_pay': 0,
+  'min_order_shortfall': 0,
+  'is_reward_enabled': 0,
+};

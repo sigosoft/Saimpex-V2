@@ -1230,6 +1230,14 @@ Asana "Local Stores – Category Selection, Search, Navigation, Filters, and But
 - **Tests:** `test/local_store_search_test.dart` (the real mic button on a fake speech channel, English and Arabic).
 - **Still to check:** on a phone only the mic was tried, with silence (Vivo V2239, 31 Dec). Not tried: spoken words, the camera, Arabic, iOS. The Figma frame was not opened; the icons follow the Grocery page.
 
+### A reward-only cart can be ordered (LOY-03, 31 Dec) (`fix/reward-only-cart`)
+
+- **Was:** a cart with only a reward basket was stopped by the store's minimum order. The server already exempts it at checkout, but its summary still sends `min_order_shortfall`, and a delivery fee it never charges.
+- **Now:** when every line comes from `basket_items`, the cart shows 0 MRU and free delivery, as the server places it, and the minimum order doesn't apply. Online is swapped for Wallet or Cash, because the server refuses it for a reward (`rewardOnlySummary` in `lib/utils/reward_basket.dart`).
+- **Carts with a paid item** keep the minimum and the fee.
+- **Tests:** `test/reward_only_cart_test.dart`.
+- **Still to check:** not tried on a phone or against dev. The client also asked for the conditions to be shown before redeeming, and could not add a paid item next to a reward: restaurant food and rewards are two separate carts on the server. Neither is changed here.
+
 ### Store badges say "Up to 14% OFF" (31 Dec)
 
 Asana BUG-057 (and the same report in BUG-036): a store showed "14% OFF" but the cart had no discount.
