@@ -260,7 +260,7 @@ void showCancelBookingBottomSheet(
                                         );
                                         if (!context.mounted) return;
                                         setModalState(() => cancelling = false);
-                                        if (!cancelled) {
+                                        if (cancelled == null) {
                                           // Refused (e.g. the provider already
                                           // rejected it): close the sheet so
                                           // the reason is seen, and refresh
@@ -274,6 +274,7 @@ void showCancelBookingBottomSheet(
                                         Get.to(
                                           () => BookingCancelledSuccessScreen(
                                             bookingId: bookingId,
+                                            refunded: cancelled.refunded,
                                           ),
                                         );
                                       },
@@ -333,7 +334,8 @@ void showCancelBookingBottomSheet(
   );
 }
 
-Future<bool> _cancelBooking(int? orderId, String reason) async {
+/// Null when the booking was not cancelled (the reason is shown).
+Future<({num? refunded})?> _cancelBooking(int? orderId, String reason) async {
   if (orderId == null ||
       orderId < 1 ||
       !Get.isRegistered<ServiceRepository>()) {
@@ -341,21 +343,21 @@ Future<bool> _cancelBooking(int? orderId, String reason) async {
       'core_cancel_booking_unavailable'.tr,
       backgroundColor: const Color(0xFFEF4444),
     );
-    return false;
+    return null;
   }
   try {
-    final message = await Get.find<ServiceRepository>().cancelBooking(
+    final result = await Get.find<ServiceRepository>().cancelBooking(
       orderId: orderId,
       reason: reason,
       language: apiLanguageCode(),
     );
     showAppToast(
-      message.isEmpty ? 'core_cancel_booking_done'.tr : message,
+      result.message.isEmpty ? 'core_cancel_booking_done'.tr : result.message,
       backgroundColor: const Color(0xFFFF5216),
     );
-    return true;
+    return (refunded: result.refunded);
   } on ApiException catch (error) {
     showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
-    return false;
+    return null;
   }
 }

@@ -8,6 +8,7 @@ import '../utils/store_labels.dart';
 import '../utils/order_status_label.dart';
 import '../utils/currency.dart';
 import '../utils/variant_stock.dart';
+import 'package:saimpex_v2/utils/selling_price.dart';
 
 class GroceryHomeResult {
   final List<Map<String, dynamic>> sliders;
@@ -939,16 +940,15 @@ class GroceryRepository {
   /// One product line of a grocery order: name, quantity, and selling price.
   Map<String, dynamic> _groceryProductLine(Map<String, dynamic> product) {
     final quantity = _asInt(product['quantity'], fallback: 1);
-    final discount = _amount(product['discount_price']);
     final price = _amount(product['price']);
-    final selling = discount > 0 ? discount : price;
+    final selling = sellingPriceOf(price, product['discount_price']);
     return {
       'name': product['name']?.toString().trim() ?? '',
       'image': ApiConstants.mediaUrl(product['image']?.toString()) ?? '',
       'quantity': quantity,
       'unitText': mruMoney(selling),
       'lineText': mruMoney(selling * quantity),
-      'originalText': discount > 0 && price > discount ? mruMoney(price) : '',
+      'originalText': price > selling ? mruMoney(price) : '',
     };
   }
 

@@ -12,6 +12,7 @@ import '../../utils/app_fonts.dart';
 import '../../utils/item_notes.dart';
 import '../../utils/voice_input.dart';
 import 'mic_button.dart';
+import 'package:saimpex_v2/utils/selling_price.dart';
 
 /// Group id for the item's extras; the API gives extras no option_group_id.
 const int _extrasGroupId = -1;
@@ -66,10 +67,8 @@ String _localizedText(Map<String, dynamic> map, String key) {
   return '';
 }
 
-int _variantPrice(Map<String, dynamic> variant) {
-  final discount = _priceOf(variant['discount_price']);
-  return discount > 0 ? discount : _priceOf(variant['price']);
-}
+int _variantPrice(Map<String, dynamic> variant) =>
+    sellingPriceOf(variant['price'], variant['discount_price']).round();
 
 String _variantLabel(Map<String, dynamic>? variant) {
   if (variant == null) return 'core_food_regular'.tr;

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+import 'widgets/pending_changes_notice.dart';
 import '../models/order_tracking.dart';
 import '../widgets/app_back_button.dart';
 import 'widgets/tracking_widgets.dart';
@@ -404,6 +405,11 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.apiOrderId != null && tracking?.isFinished != true)
+            PendingChangesNotice(
+              orderId: widget.apiOrderId!,
+              orderCode: widget.orderId,
+            ),
           TrackingSummary(
             tracking: tracking,
             error: trackingError,

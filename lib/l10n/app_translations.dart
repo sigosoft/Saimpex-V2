@@ -97,6 +97,9 @@ const _en = {
       'Payment not confirmed yet. Tap pay to try again, or check My Subscriptions.',
   'coupon_removed': 'Coupon @code no longer applies and was removed.',
   'subs_review': 'Review changes',
+  'subs_notice':
+      'The store wants to change something in this order and is waiting for your answer.',
+  'subs_notice_due': 'A change to this order left an amount to pay.',
   'subs_order': 'Order @code',
   'subs_help': 'Help',
   'subs_changes': 'Order Changes',
@@ -258,6 +261,9 @@ const _fr = {
       'Paiement pas encore confirmé. Touchez payer pour réessayer ou consultez Mes abonnements.',
   'coupon_removed': "Le coupon @code ne s'applique plus et a été retiré.",
   'subs_review': 'Voir les modifications',
+  'subs_notice':
+      'Le magasin souhaite modifier cette commande et attend votre réponse.',
+  'subs_notice_due': 'Une modification de cette commande laisse un montant à payer.',
   'subs_order': 'Commande @code',
   'subs_help': 'Aide',
   'subs_changes': 'Modifications de la commande',
@@ -416,6 +422,8 @@ const _ar = {
       'لم يتم تأكيد الدفع بعد. اضغط ادفع للمحاولة مرة أخرى أو راجع اشتراكاتي.',
   'coupon_removed': 'القسيمة \u2066@code\u2069 لم تعد صالحة وتمت إزالتها.',
   'subs_review': 'مراجعة التغييرات',
+  'subs_notice': 'يريد المتجر تغيير شيء في هذا الطلب وينتظر ردك.',
+  'subs_notice_due': 'نتج عن تغيير في هذا الطلب مبلغ يجب دفعه.',
   'subs_order': 'الطلب \u2066@code\u2069',
   'subs_help': 'مساعدة',
   'subs_changes': 'تغييرات الطلب',

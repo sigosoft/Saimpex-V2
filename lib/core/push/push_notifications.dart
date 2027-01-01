@@ -178,8 +178,13 @@ class PushNotifications {
   static Future<void> _show(RemoteMessage message) async {
     final notification = message.notification;
     if (notification == null || GetPlatform.isIOS) return;
+    // The server's tag: an order's newer update replaces its older one, so
+    // alerts never reach Android's limit, after which nothing was shown.
+    final tag =
+        notification.android?.tag ??
+        'order_${message.data['order_id'] ?? message.data['type'] ?? ''}';
     await _local.show(
-      id: message.hashCode,
+      id: 0,
       title: notification.title,
       body: notification.body,
       notificationDetails: NotificationDetails(
@@ -189,6 +194,7 @@ class PushNotifications {
           channelDescription: _channel.description,
           importance: Importance.high,
           priority: Priority.high,
+          tag: tag,
         ),
       ),
       payload: jsonEncode(message.data),
