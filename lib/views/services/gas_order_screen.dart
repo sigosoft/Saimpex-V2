@@ -54,7 +54,8 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
   bool _noPaymentMethod = false;
   bool _booking = false;
 
-  /// The server's price (customer/service/quote): `subtotal`, `tax`, `total`.
+  /// The server's price (customer/service/quote): `subtotal`, `tax`,
+  /// `delivery_fee`, `total`.
   Map<String, dynamic>? _quote;
   String? _quoteError;
 
@@ -125,7 +126,8 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
 
   Future<void> _pickAddress() async {
     await pickDeliveryLocation();
-    if (mounted) setState(() {});
+    // The delivery fee depends on the address.
+    if (mounted) _loadQuote();
   }
 
   /// Why the order can't be placed yet, or null when it can.
@@ -501,6 +503,9 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
         children: [
           row('svc_total'.tr, _mru(_quoted('subtotal'))),
           row('svc_tax'.tr, _mru(_quoted('tax'))),
+          // Not sent by a server without the gas delivery fee.
+          if (_quoted('delivery_fee') != null)
+            row('cart_delivery_fee'.tr, _mru(_quoted('delivery_fee'))),
           const Divider(color: Color(0xFF4A4038), height: 14),
           Row(
             children: [

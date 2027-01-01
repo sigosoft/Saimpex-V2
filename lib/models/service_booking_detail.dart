@@ -53,6 +53,9 @@ class ServiceBookingDetail {
 
   double get subtotal => _number('subtotal');
   double get tax => _number('tax');
+
+  /// Gas only: what the customer pays for the delivery (0 for other services).
+  double get deliveryFee => _number('delivery_fee');
   double get total => _number('total');
   double get totalPaid => _number('total_paid');
   bool get isPaid => int.tryParse(_text('payment_status')) == 2;

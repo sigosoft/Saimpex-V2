@@ -309,6 +309,8 @@ class _GasBookingDetailScreenState extends State<GasBookingDetailScreen> {
                 'svc_gas_payment'.tr,
                 detail?.paymentLabel ?? _fromList('payment'),
               ),
+              if (detail != null && detail.deliveryFee > 0)
+                _row('cart_delivery_fee'.tr, serviceMru(detail.deliveryFee)),
               _row(
                 'svc_gas_total'.tr,
                 detail == null ? _fromList('price') : serviceMru(detail.total),
