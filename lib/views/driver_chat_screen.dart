@@ -135,7 +135,7 @@ class _DriverChatScreenState extends State<DriverChatScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.animateTo(
-          _scroll.position.maxScrollExtent,
+          0,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
@@ -285,11 +285,19 @@ class _DriverChatScreenState extends State<DriverChatScreen>
                                 ),
                               ],
                             )
-                          : ListView.builder(
-                              controller: _scroll,
-                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                              itemCount: _messages.length,
-                              itemBuilder: (_, i) => _bubble(_messages[i]),
+                          // Built from the newest message up, so the end stays
+                          // in view when photos load or the keyboard opens.
+                          : Align(
+                              alignment: Alignment.topCenter,
+                              child: ListView.builder(
+                                controller: _scroll,
+                                reverse: true,
+                                shrinkWrap: true,
+                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                                itemCount: _messages.length,
+                                itemBuilder: (_, i) =>
+                                    _bubble(_messages[_messages.length - 1 - i]),
+                              ),
                             ),
                     ),
             ),

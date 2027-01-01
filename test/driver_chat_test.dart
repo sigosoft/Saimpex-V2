@@ -199,6 +199,23 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a long thread opens at the newest message, oldest on top', (
+    tester,
+  ) async {
+    repo.messages = [
+      for (var i = 1; i <= 40; i++) _msg(i, 'driver', 'Message $i'),
+    ];
+    await open(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Message 40').hitTestable(), findsOneWidget);
+    expect(find.text('Message 1').hitTestable(), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Message 39')).dy,
+      lessThan(tester.getTopLeft(find.text('Message 40')).dy),
+    );
+    await close(tester);
+  });
+
   testWidgets('a push reloads only the open chat', (tester) async {
     expect(DriverChatScreen.refreshIfOpen(7), isFalse);
     await open(tester);
