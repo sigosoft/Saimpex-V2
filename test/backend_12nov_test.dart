@@ -43,6 +43,9 @@ Future<(DioClient, List<RequestOptions>)> _client(Object? data) async {
 }
 
 void main() {
+  // The loading spinner (request_loader.dart) listens to the binding.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('cancelOrder sends the reason, and none when empty', () async {
     final (client, sent) = await _client(null);
     final orders = OrderRepository(client);

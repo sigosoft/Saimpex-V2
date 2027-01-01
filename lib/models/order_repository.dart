@@ -86,6 +86,12 @@ class OrderRepository {
       () => _client.dio.post(
         version2 ? ApiConstants.checkoutV2 : ApiConstants.checkout,
         data: FormData.fromMap(fields),
+        options: Options(
+          // Placing an order can take longer than 30 s on a slow server; the
+          // order may still be placed when the app gives up waiting.
+          sendTimeout: const Duration(seconds: 90),
+          receiveTimeout: const Duration(seconds: 90),
+        ),
       ),
       language,
     );
@@ -96,7 +102,9 @@ class OrderRepository {
 
   /// Restaurant (catalog) cart totals (catalog/checkoutSummary): `sub_total`,
   /// `delivery_charge`, `tax`, `coupon_code`, `coupon_discount` and
-  /// `grand_total` (after the coupon). An invalid [couponCode] is a 422 with
+  /// `grand_total` (after the coupon and points), and the store points this
+  /// cart can take (`redeem_points_usable`, `redeem_points_amount`), taken off
+  /// when [usePoints] (`points_discount`). An invalid [couponCode] is a 422 with
   /// the reason.
   Future<Map<String, dynamic>> catalogCheckoutSummary({
     required bool selfPickup,
@@ -105,6 +113,7 @@ class OrderRepository {
     required String location,
     required String language,
     String couponCode = '',
+    bool usePoints = false,
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
@@ -115,6 +124,7 @@ class OrderRepository {
           'long': longitude.toString(),
           'location': location,
           if (couponCode.trim().isNotEmpty) 'coupon_code': couponCode.trim(),
+          if (usePoints) 'use_points': '1',
         }),
       ),
       language,
@@ -134,12 +144,14 @@ class OrderRepository {
     bool useWallet = false,
     DateTime? scheduledFor,
     String couponCode = '',
+    bool usePoints = false,
   }) async {
     final envelope = await _send(
       () => _client.dio.post(
         ApiConstants.catalogCheckout,
         data: FormData.fromMap({
           if (couponCode.trim().isNotEmpty) 'coupon_code': couponCode.trim(),
+          if (usePoints) 'use_points': '1',
           'is_self_pickup': selfPickup ? '1' : '0',
           'lat': latitude.toString(),
           'long': longitude.toString(),
@@ -151,6 +163,12 @@ class OrderRepository {
           if (scheduledFor != null)
             'scheduled_for': scheduledForValue(scheduledFor),
         }),
+        options: Options(
+          // Placing an order can take longer than 30 s on a slow server; the
+          // order may still be placed when the app gives up waiting.
+          sendTimeout: const Duration(seconds: 90),
+          receiveTimeout: const Duration(seconds: 90),
+        ),
       ),
       language,
     );
@@ -502,9 +520,19 @@ class OrderRepository {
     return asJsonMap(envelope.data) ?? <String, dynamic>{};
   }
 
-  Future<List<Map<String, dynamic>>> coupons(String language) async {
+  /// Coupons the customer can use now at [vendorId]. Without it the server
+  /// uses the store of the current cart.
+  Future<List<Map<String, dynamic>>> coupons(
+    String language, {
+    int? vendorId,
+  }) async {
     final envelope = await _send(
-      () => _client.dio.get(ApiConstants.coupons),
+      () => _client.dio.get(
+        ApiConstants.coupons,
+        queryParameters: {
+          if (vendorId != null && vendorId > 0) 'vendor_id': vendorId,
+        },
+      ),
       language,
     );
     final data = envelope.data;
@@ -533,7 +561,9 @@ class OrderRepository {
       coupons.add({
         'code': code,
         'title': name.isEmpty ? code : name,
-        'subtitle': validUpto.isEmpty ? '' : 'Valid until $validUpto',
+        'subtitle': validUpto.isEmpty
+            ? ''
+            : 'core_valid_until'.trParams({'date': validUpto}),
         'discount': value > 0 ? discount : '',
         'discountValue': value > 0 ? shown : '',
         'isPercent': isPercent,

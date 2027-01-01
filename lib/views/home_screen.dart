@@ -9,6 +9,8 @@ import '../controllers/home_controller.dart';
 import '../controllers/select_location_controller.dart';
 import '../core/network/api_constants.dart';
 import 'category_screen.dart';
+import 'under_30_min_screen.dart';
+import '../utils/open_vendor_card.dart';
 import 'water/water_screen.dart';
 import 'services/car_wash_screen.dart';
 import 'services/gas_screen.dart';
@@ -35,7 +37,9 @@ import 'pharmacy/pharmacy_items_screen.dart';
 import 'water/water_supplier_details_screen.dart';
 
 import '../utils/app_fonts.dart';
+import '../utils/order_details_opener.dart';
 import '../utils/reorder.dart';
+import 'widgets/net_image.dart';
 import 'widgets/rating_offer_badges.dart';
 import '../utils/store_labels.dart';
 
@@ -72,71 +76,82 @@ class HomeScreen extends StatelessWidget {
               Column(
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.only(bottom: 120),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          DecoratedBox(
-                            decoration: const BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Color(0xFFFDDCC9),
-                                  Color(0xFFFDDCC9),
-                                  Color(0xFFFAF6F0),
+                    // Pull down to reload every Home section (banners,
+                    // trending, recent orders...). loadHome() shows its own
+                    // error toast when the refresh fails.
+                    child: RefreshIndicator(
+                      color: const Color(0xFFFF5115),
+                      onRefresh: controller.loadHome,
+                      child: SingleChildScrollView(
+                        // Always scrollable so the pull works even when the
+                        // content is shorter than the screen.
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
+                        ),
+                        padding: const EdgeInsets.only(bottom: 120),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DecoratedBox(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color(0xFFFDDCC9),
+                                    Color(0xFFFDDCC9),
+                                    Color(0xFFFAF6F0),
+                                  ],
+                                  stops: [0.0, 0.62, 1.0],
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  _buildTopBlendContainer(context, controller),
+                                  _buildCategoryGrid(controller),
                                 ],
-                                stops: [0.0, 0.62, 1.0],
                               ),
                             ),
-                            child: Column(
-                              children: [
-                                _buildTopBlendContainer(context, controller),
-                                _buildCategoryGrid(controller),
-                              ],
-                            ),
-                          ),
 
-                          _buildNoDeliveryNotice(controller),
+                            _buildNoDeliveryNotice(controller),
 
-                          // Save More Today Section
-                          _buildSaveMoreToday(),
-                          const SizedBox(height: 12),
+                            // Save More Today Section
+                            _buildSaveMoreToday(),
+                            const SizedBox(height: 12),
 
-                          // Trending in Nouakchott
-                          _buildTrendingSection(controller),
-                          const SizedBox(height: 24),
+                            // Trending in Nouakchott
+                            _buildTrendingSection(controller),
+                            const SizedBox(height: 24),
 
-                          // Recent Orders
-                          _buildRecentOrdersSection(),
-                          const SizedBox(height: 24),
+                            // Recent Orders
+                            _buildRecentOrdersSection(),
+                            const SizedBox(height: 24),
 
-                          // Under 30 Minutes
-                          _buildUnder30MinSection(controller),
+                            // Under 30 Minutes
+                            _buildUnder30MinSection(controller),
 
-                          // Mid-page Grocery Banner Slider
-                          _buildGroceryPromoBanner(controller),
-                          const SizedBox(height: 12),
+                            // Mid-page Grocery Banner Slider
+                            _buildGroceryPromoBanner(controller),
+                            const SizedBox(height: 12),
 
-                          // Top Grocery Stores Near You
-                          _buildTopGroceryStores(controller),
+                            // Top Grocery Stores Near You
+                            _buildTopGroceryStores(controller),
 
-                          // Mid-page Pharmacy Banner Slider
-                          _buildPharmacyPromoBanner(controller),
-                          const SizedBox(height: 12),
+                            // Mid-page Pharmacy Banner Slider
+                            _buildPharmacyPromoBanner(controller),
+                            const SizedBox(height: 12),
 
-                          // Trusted Pharmacies
-                          _buildTrustedPharmacies(controller),
+                            // Trusted Pharmacies
+                            _buildTrustedPharmacies(controller),
 
-                          // Mid-page Water Banner Slider
-                          _buildWaterPromoBanner(controller),
-                          const SizedBox(height: 12),
+                            // Mid-page Water Banner Slider
+                            _buildWaterPromoBanner(controller),
+                            const SizedBox(height: 12),
 
-                          // Top Rated Suppliers (Water)
-                          _buildTopRatedSuppliers(controller),
-                        ],
+                            // Top Rated Suppliers (Water)
+                            _buildTopRatedSuppliers(controller),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -265,12 +280,7 @@ class HomeScreen extends StatelessWidget {
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () async {
-                final result = await Get.to(() => const SelectLocationScreen());
-                if (result == true && Get.isRegistered<HomeController>()) {
-                  Get.find<HomeController>().loadHome();
-                }
-              },
+              onTap: pickDeliveryLocation,
               child: Row(
                 children: [
                   Image.asset(
@@ -917,6 +927,12 @@ class HomeScreen extends StatelessWidget {
             supplier: {...store, 'vendorId': int.tryParse('${item['id']}')},
           ),
         );
+      case 'under_30_minutes':
+      case 'trending':
+        // Mixed lists: food and grocery (Trending), or all four (Under 30
+        // Minutes). A grocery card opened the restaurant screen, which has no
+        // items for it ("No items available").
+        openVendorCard(item);
       default:
         Get.to(() => RestaurantDetailsScreen(restaurant: item));
     }
@@ -938,6 +954,13 @@ class HomeScreen extends StatelessWidget {
           title,
           items.isEmpty || seeAll.isEmpty
               ? null
+              // Under 30 Minutes' See all is its own list (only the stores
+              // under 30 min); the backend's 'food' target opened the whole
+              // Food screen with every restaurant.
+              : sectionKey == 'under_30_minutes'
+              ? () => Get.to(
+                  () => Under30MinScreen(title: 'core_category_under_30'.tr),
+                )
               : () => _openSeeAll(controller, seeAll),
           showTrendingIcon: sectionKey == 'trending',
         ),
@@ -1083,11 +1106,13 @@ class HomeScreen extends StatelessWidget {
               final image = (home.homePromos[index]['image'] ?? '').toString();
               return ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Image.network(
+                child: NetImage(
                   image,
+                  width: double.infinity,
                   height: 150,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  showFallback: false,
+                  showLoading: false,
                 ),
               );
             },
@@ -1179,17 +1204,9 @@ class HomeScreen extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: (item['image'] ?? '').toString().startsWith('http')
-                      ? Image.network(
+                      ? NetImage(
                           (item['image'] ?? '').toString(),
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: const Color(0xFFF3EFEA),
-                                child: const Icon(
-                                  Icons.image_not_supported_outlined,
-                                  color: Colors.grey,
-                                ),
-                              ),
                         )
                       : (item['image'] ?? '').toString().isNotEmpty
                       ? Image.asset(
@@ -1208,6 +1225,7 @@ class HomeScreen extends StatelessWidget {
                 PositionedDirectional(
                   top: 10,
                   start: 10,
+                  end: 42,
                   child: RatingOfferBadges.of(item),
                 ),
                 // Heart Fav Icon
@@ -1617,210 +1635,213 @@ class HomeScreen extends StatelessWidget {
   Widget _buildRecentOrderCard(Map order) {
     String textOf(String key) => (order[key] ?? '').toString();
     final image = textOf('image');
-    return Container(
-      width: 250,
-      margin: const EdgeInsetsDirectional.only(end: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFEAD8C9), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFFF5216).withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
+    // Tapping the card opens that order's Order Details page (same page as
+    // My Orders > View Order Status & Details). Reorder keeps its own tap.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => openOrderDetails(
+        orderId: (order['orderId'] as int?) ?? 0,
+        orderCode: textOf('orderCode'),
+        orderType: (order['orderType'] as int?) ?? 0,
+        vendorId: (order['vendorId'] as int?) ?? 0,
+        storeName: textOf('title'),
       ),
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: image.startsWith('http')
-                    ? Image.network(
-                        image,
-                        width: 54,
-                        height: 54,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
+      child: Container(
+        width: 250,
+        margin: const EdgeInsetsDirectional.only(end: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFEAD8C9), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFFF5216).withValues(alpha: 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: image.startsWith('http')
+                      ? NetImage(
+                          image,
+                          width: 54,
+                          height: 54,
+                          fit: BoxFit.cover,
+                          iconSize: 20,
+                        )
+                      : Container(
                           width: 54,
                           height: 54,
                           color: const Color(0xFFF3EFEA),
-                          child: const Icon(
-                            Icons.image_not_supported_outlined,
-                            color: Colors.grey,
-                            size: 16,
-                          ),
                         ),
-                      )
-                    : Container(
-                        width: 54,
-                        height: 54,
-                        color: const Color(0xFFF3EFEA),
-                      ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            textOf('title'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              textOf('title'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF2C2520),
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.star_rounded,
+                            color: Color(0xFFFFAE00),
+                            size: 14,
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            textOf('rating'),
                             style: AppFonts.outfit(
                               color: const Color(0xFF2C2520),
-                              fontSize: 14,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const Icon(
-                          Icons.star_rounded,
-                          color: Color(0xFFFFAE00),
-                          size: 14,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          textOf('rating'),
-                          style: AppFonts.outfit(
-                            color: const Color(0xFF2C2520),
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: textOf('itemPrefix'),
-                            style: AppFonts.outfit(
-                              color: const Color(0xFF7A6A60),
-                              fontSize: 10,
-                            ),
-                          ),
-                          TextSpan(
-                            text: textOf('qty'),
-                            style: AppFonts.outfit(
-                              color: const Color(0xFFFF5216),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          TextSpan(
-                            text: textOf('itemSuffix'),
-                            style: AppFonts.outfit(
-                              color: const Color(0xFF7A6A60),
-                              fontSize: 10,
                             ),
                           ),
                         ],
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.calendar_today_outlined,
-                          color: Color(0xFFFF5216),
-                          size: 11,
+                      const SizedBox(height: 2),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: textOf('itemPrefix'),
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF7A6A60),
+                                fontSize: 10,
+                              ),
+                            ),
+                            TextSpan(
+                              text: textOf('qty'),
+                              style: AppFonts.outfit(
+                                color: const Color(0xFFFF5216),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            TextSpan(
+                              text: textOf('itemSuffix'),
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF7A6A60),
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            textOf('date'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppFonts.outfit(
-                              color: const Color(0xFF7A6A60),
-                              fontSize: 10,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            color: Color(0xFFFF5216),
+                            size: 11,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              textOf('date'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF7A6A60),
+                                fontSize: 10,
+                              ),
                             ),
                           ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    [
+                      textOf('itemsCount'),
+                      textOf('orderCode'),
+                    ].where((part) => part.isNotEmpty).join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.outfit(
+                      color: const Color(0xFF7A6A60),
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                // Only delivered / cancelled orders can be reordered (can_reorder).
+                if (order['canReorder'] == true)
+                  GestureDetector(
+                    onTap: () => reorderOrder(
+                      Get.context!,
+                      orderId: (order['orderId'] as int?) ?? 0,
+                      orderType: (order['orderType'] as int?) ?? 0,
+                      vendorId: (order['vendorId'] as int?) ?? 0,
+                      vendorName: textOf('title'),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: const Color(0xFFFF5216),
+                          width: 1.2,
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  [
-                    textOf('itemsCount'),
-                    textOf('orderCode'),
-                  ].where((part) => part.isNotEmpty).join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.outfit(
-                    color: const Color(0xFF7A6A60),
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              // Only delivered / cancelled orders can be reordered (can_reorder).
-              if (order['canReorder'] == true)
-                GestureDetector(
-                  onTap: () => reorderOrder(
-                    Get.context!,
-                    orderId: (order['orderId'] as int?) ?? 0,
-                    orderType: (order['orderType'] as int?) ?? 0,
-                    vendorId: (order['vendorId'] as int?) ?? 0,
-                    vendorName: textOf('title'),
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: const Color(0xFFFF5216),
-                        width: 1.2,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.refresh_rounded,
+                            color: Color(0xFFFF5216),
+                            size: 12,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'core_home_reorder'.tr,
+                            style: AppFonts.outfit(
+                              color: const Color(0xFFFF5216),
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.refresh_rounded,
-                          color: Color(0xFFFF5216),
-                          size: 12,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'core_home_reorder'.tr,
-                          style: AppFonts.outfit(
-                            color: const Color(0xFFFF5216),
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
-                ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1871,17 +1892,9 @@ class HomeScreen extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: (item['image'] ?? '').toString().startsWith('http')
-                      ? Image.network(
+                      ? NetImage(
                           (item['image'] ?? '').toString(),
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: const Color(0xFFF3EFEA),
-                                child: const Icon(
-                                  Icons.image_not_supported_outlined,
-                                  color: Colors.grey,
-                                ),
-                              ),
                         )
                       : (item['image'] ?? '').toString().isNotEmpty
                       ? Image.asset(
@@ -1900,6 +1913,7 @@ class HomeScreen extends StatelessWidget {
                 PositionedDirectional(
                   top: 10,
                   start: 10,
+                  end: 10,
                   child: RatingOfferBadges.of(item),
                 ),
                 // Bottom overlays: Left Points, Right Delivery Time
@@ -2153,7 +2167,9 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
     final home = Get.find<HomeController>();
     return Obx(() {
       if (home.homeLoading.value && !home.homeLoaded.value) {
-        return const SizedBox.shrink();
+        // Home data still loading: show nothing, but keep the banner's height
+        // so the header and search bar do not jump when the banner arrives.
+        return const SizedBox(height: 140);
       }
       if (home.homeLoaded.value) {
         final slides = home.homeSliders;
@@ -2163,42 +2179,69 @@ class _HomeTopBannerCarouselState extends State<_HomeTopBannerCarousel> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: Image.network(
+              child: NetImage(
                 (slides.first['image'] ?? '').toString(),
                 height: 140,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const SizedBox(height: 140),
+                showFallback: false,
+                showLoading: false,
               ),
             ),
           );
         }
-        return SizedBox(
-          height: 140,
-          child: PageView.builder(
-            controller: _pageController,
-            itemCount: slides.length,
-            onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (context, index) {
-              final image = (slides[index]['image'] ?? '').toString();
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: image.startsWith('http')
-                      ? Image.network(
-                          image,
-                          height: 140,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              const SizedBox(height: 140),
-                        )
-                      : const SizedBox(height: 140),
-                ),
-              );
-            },
-          ),
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 140,
+              child: PageView.builder(
+                controller: _pageController,
+                itemCount: slides.length,
+                onPageChanged: (i) => setState(() => _index = i),
+                itemBuilder: (context, index) {
+                  final image = (slides[index]['image'] ?? '').toString();
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: image.startsWith('http')
+                          ? NetImage(
+                              image,
+                              height: 140,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              showFallback: false,
+                              showLoading: false,
+                            )
+                          : const SizedBox(height: 140),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            // Page dots: the current one is a longer orange pill.
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < slides.length; i++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOut,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    width: i == _index ? 22 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: i == _index
+                          ? const Color(0xFFFF5216)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         );
       }
       return const SizedBox.shrink();

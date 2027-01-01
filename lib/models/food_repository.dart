@@ -125,7 +125,7 @@ class FoodRepository {
         ? localizedStoreText(raw['offer_text'])
         : (raw['offer_percentage'] != null &&
                   _asInt(raw['offer_percentage']) > 0
-              ? offLabel(raw['offer_percentage'])
+              ? storeOffLabel(raw['offer_percentage'])
               : '');
 
     final points = raw['points_text']?.toString().trim().isNotEmpty == true
@@ -432,8 +432,9 @@ class FoodRepository {
     String? nonVeg,
     String? priceRange,
     String? tags,
-    int limit = 20,
-    int under30Limit = 20,
+    // The server's maximums, so no nearby restaurant is cut from the list.
+    int limit = 50,
+    int under30Limit = 30,
     String city = '',
   }) async {
     final payload = <String, dynamic>{
@@ -493,7 +494,7 @@ class FoodRepository {
           'latitude': latitude.toString(),
           'longitude': longitude.toString(),
           'keyword': keyword.trim(),
-          'limit': '20',
+          'limit': '100',
           'page': '1',
           'veg': field('veg'),
           'offers': field('offers'),
@@ -623,6 +624,9 @@ class FoodRepository {
   ) {
     final title = _localized(raw, 'name', language);
     var subtitle = _localized(raw, 'cuisine_label', language);
+    // The real cuisine names (not the address fallback below), for the
+    // Store Map's cuisine filters.
+    var cuisines = <String>[];
     if (subtitle.isEmpty && raw['cuisine_tags'] is List) {
       final tags = (raw['cuisine_tags'] as List)
           .map((t) => _localized(asJsonMap(t) ?? {}, 'name', language))
@@ -630,7 +634,14 @@ class FoodRepository {
           .toList();
       if (tags.isNotEmpty) {
         subtitle = tags.join(' • ');
+        cuisines = tags;
       }
+    } else if (subtitle.isNotEmpty) {
+      cuisines = subtitle
+          .split(RegExp(r'\s*[•·,/|]\s*'))
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
     }
     if (subtitle.isEmpty) {
       subtitle = raw['address']?.toString() ?? '';
@@ -652,7 +663,7 @@ class FoodRepository {
         ? localizedStoreText(raw['offer_text'])
         : (raw['offer_percentage'] != null &&
                   _asInt(raw['offer_percentage']) > 0
-              ? offLabel(raw['offer_percentage'])
+              ? storeOffLabel(raw['offer_percentage'])
               : '');
 
     final points = raw['points_text']?.toString().trim().isNotEmpty == true
@@ -679,6 +690,7 @@ class FoodRepository {
       'title': title.isEmpty ? 'Restaurant' : title,
       'name': title.isEmpty ? 'Restaurant' : title,
       'subtitle': subtitle,
+      'cuisines': cuisines,
       'image': ApiConstants.mediaUrl(raw['image']?.toString()) ?? '',
       'rating': (raw['rating'] ?? 0).toString(),
       'rating_count': _asInt(raw['rating_count']),
@@ -766,7 +778,8 @@ class FoodRepository {
           'veg': veg,
           'offers': offers,
           'rating': rating,
-          'limit': '20',
+          // The server's maximum, so a long menu isn't cut.
+          'limit': '100',
         },
         options: Options(contentType: Headers.jsonContentType),
       ),

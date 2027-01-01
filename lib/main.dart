@@ -20,6 +20,7 @@ import 'utils/toast_helper.dart';
 import 'views/login_screen.dart';
 import 'views/main_shell_screen.dart';
 import 'views/onboarding_screen.dart';
+import 'widgets/force_update_guard.dart';
 import 'widgets/no_internet_guard.dart';
 
 Future<void> main() async {
@@ -115,7 +116,9 @@ class MyApp extends StatelessWidget {
         ),
       ),
       builder: (context, child) {
-        return NoInternetGuard(child: child ?? const SizedBox.shrink());
+        return ForceUpdateGuard(
+          child: NoInternetGuard(child: child ?? const SizedBox.shrink()),
+        );
       },
       home: _startScreen(),
     );

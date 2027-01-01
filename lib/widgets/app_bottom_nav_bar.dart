@@ -154,6 +154,7 @@ class AppBottomNavBar extends StatelessWidget {
                       index: HomeController.navChat,
                       label: 'Chat',
                       asset: null,
+                      observeChatBadge: true,
                     ),
                     _navItem(
                       index: HomeController.navProfile,
@@ -211,6 +212,7 @@ class AppBottomNavBar extends StatelessWidget {
     required String label,
     required String? asset,
     bool observeCartBadge = false,
+    bool observeChatBadge = false,
   }) {
     final isSelected = index == selectedIndex;
     final name = _nameOf(label);
@@ -242,6 +244,13 @@ class AppBottomNavBar extends StatelessWidget {
                             ? Get.find<HomeController>()
                             : Get.put(HomeController());
                         return icon(controller.cartItemCount.value);
+                      })
+                    : observeChatBadge
+                    ? Obx(() {
+                        final controller = Get.isRegistered<HomeController>()
+                            ? Get.find<HomeController>()
+                            : Get.put(HomeController());
+                        return icon(controller.chatUnreadCount.value);
                       })
                     : icon(0),
               ),
@@ -280,11 +289,13 @@ class AppBottomNavBar extends StatelessWidget {
   }
 
   /// The slot under the dip: the Services name, level with the other names
-  /// (the disc above stands in for its icon).
+  /// (the disc above stands in for its icon). Same width as any other slot, so
+  /// the seven items are evenly spaced (a wider Services slot left a bigger gap
+  /// on both sides of it).
   Widget _servicesItem() {
     final isSelected = selectedIndex == HomeController.navServices;
-    return SizedBox(
-      width: _notchHalfWidth * 2 - 16,
+    return Expanded(
+      flex: _minSlotWidth.round(),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _handleTap(HomeController.navServices),
@@ -375,7 +386,7 @@ class AppBottomNavBar extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  '$badgeCount',
+                  badgeCount > 99 ? '99+' : '$badgeCount',
                   style: AppFonts.outfit(
                     color: Colors.white,
                     fontSize: 9,

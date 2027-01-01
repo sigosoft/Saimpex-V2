@@ -16,6 +16,7 @@ import '../utils/api_language.dart';
 import '../utils/toast_helper.dart';
 import '../widgets/profile_image_view.dart';
 import 'my_favourites_screen.dart';
+import 'my_orders_screen.dart';
 import 'rewards_referral_screen.dart';
 import 'saved_addresses_screen.dart';
 import 'my_subscriptions_screen.dart';
@@ -37,6 +38,7 @@ import '../widgets/animated_coin.dart';
 import '../navigation/bottom_nav_router.dart';
 
 import '../utils/app_fonts.dart';
+import '../widgets/button_spinner.dart';
 
 class AccountScreen extends StatefulWidget {
   final bool showBottomNav;
@@ -172,6 +174,8 @@ class _AccountScreenState extends State<AccountScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      // A drag ignores PopScope: it would close the sheet during the request.
+      enableDrag: false,
       builder: (context) => const _DeleteAccountSheet(),
     );
   }
@@ -741,7 +745,9 @@ class _AccountScreenState extends State<AccountScreen> {
         return GestureDetector(
           onTap: () {
             if (action['label'] == 'Orders') {
-              BottomNavRouter.go(HomeController.navOrders);
+              // Opened on top of Profile (not by switching the bottom tab), so
+              // Back from the list, and from an order, comes back to Profile.
+              Get.to(() => const MyOrdersScreen());
             } else if (action['label'] == 'My Favourite') {
               Get.to(() => const MyFavouritesScreen());
             } else if (action['label'] == 'Reward & Referral') {
@@ -1133,114 +1139,129 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 }
 
-class _DeleteAccountSheet extends StatelessWidget {
+class _DeleteAccountSheet extends StatefulWidget {
   const _DeleteAccountSheet();
 
   @override
+  State<_DeleteAccountSheet> createState() => _DeleteAccountSheetState();
+}
+
+class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
+  bool _deleting = false;
+
+  /// The sheet stays open with a spinner on Yes while the server deletes the
+  /// account; the session is kept if that fails.
+  Future<void> _delete() async {
+    if (_deleting) return;
+    setState(() => _deleting = true);
+    try {
+      await Get.find<ProfileRepository>().deleteAccount(apiLanguageCode());
+    } on ApiException catch (error) {
+      if (mounted) Navigator.of(context).pop();
+      showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+      return;
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
+    Get.find<SessionStore>().clear();
+    Get.offAll(() => const LoginScreen());
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(
-        24,
-        28,
-        24,
-        MediaQuery.of(context).padding.bottom + 24,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'core_account_delete_account'.tr,
-            style: AppFonts.outfit(
-              color: const Color(0xFF2C2520),
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
+    // Back and a tap outside wait for the answer too.
+    return PopScope(
+      canPop: !_deleting,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(
+          24,
+          28,
+          24,
+          MediaQuery.of(context).padding.bottom + 24,
+        ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'core_account_delete_account'.tr,
+              style: AppFonts.outfit(
+                color: const Color(0xFF2C2520),
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'core_account_delete_confirm'.tr,
-            textAlign: TextAlign.center,
-            style: AppFonts.outfit(
-              color: const Color(0xFF7A6A60),
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              height: 1.4,
+            const SizedBox(height: 12),
+            Text(
+              'core_account_delete_confirm'.tr,
+              textAlign: TextAlign.center,
+              style: AppFonts.outfit(
+                color: const Color(0xFF7A6A60),
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+                height: 1.4,
+              ),
             ),
-          ),
-          const SizedBox(height: 28),
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: () async {
-                    Navigator.of(context).pop();
-                    // The server deletes the account first; the session is kept if that fails.
-                    try {
-                      await Get.find<ProfileRepository>().deleteAccount(
-                        apiLanguageCode(),
-                      );
-                    } on ApiException catch (error) {
-                      showAppToast(
-                        error.message,
-                        backgroundColor: const Color(0xFFEF4444),
-                      );
-                      return;
-                    }
-                    Get.find<SessionStore>().clear();
-                    Get.offAll(() => const LoginScreen());
-                  },
-                  child: Container(
-                    height: 48,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF5F0EA),
-                      borderRadius: BorderRadius.circular(28),
+            const SizedBox(height: 28),
+            Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: _deleting ? null : _delete,
+                    child: Container(
+                      height: 48,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F0EA),
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      child: _deleting
+                          ? const ButtonSpinner(color: Color(0xFFFF5216))
+                          : Text(
+                              'core_account_yes'.tr,
+                              style: AppFonts.outfit(
+                                color: const Color(0xFF2C2520),
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ),
-                    child: Text(
-                      'core_account_yes'.tr,
-                      style: AppFonts.outfit(
-                        color: const Color(0xFF2C2520),
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: _deleting ? null : () => Navigator.of(context).pop(),
+                    child: Container(
+                      height: 48,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFF5216), Color(0xFFFFAE00)],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      child: Text(
+                        'core_account_no'.tr,
+                        style: AppFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Container(
-                    height: 48,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFF5216), Color(0xFFFFAE00)],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      ),
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    child: Text(
-                      'core_account_no'.tr,
-                      style: AppFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

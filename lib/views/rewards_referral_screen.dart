@@ -5,13 +5,17 @@ import '../controllers/select_location_controller.dart';
 import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../models/profile_repository.dart';
+import '../utils/reward_basket.dart';
 import '../utils/api_language.dart';
 import '../utils/toast_helper.dart';
 import '../widgets/app_back_button.dart';
 import 'cart_screen.dart';
 import 'redeem_detail_sheet.dart';
+import 'widgets/tier_benefits_row.dart';
 
 import '../utils/app_fonts.dart';
+import '../widgets/button_spinner.dart';
+
 /// Points balance, tier, redeemable baskets, weekly missions, referral and
 /// points history, from customer/userPoints, loyalty, rewardList and
 /// transactionHistory.
@@ -132,10 +136,15 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
     }
   }
 
+  /// The basket being redeemed: spinner on its Redeem, no second request (it
+  /// would spend the points again).
+  int? _redeemingId;
+
   Future<void> _redeem(Map<String, dynamic> basket) async {
     final basketId = int.tryParse('${basket['id']}');
     final vendorId = int.tryParse('${basket['vendor_id']}');
-    if (basketId == null || vendorId == null) return;
+    if (basketId == null || vendorId == null || _redeemingId != null) return;
+    setState(() => _redeemingId = basketId);
     try {
       final message = await _repo.redeemBasket(
         basketId: basketId,
@@ -143,9 +152,12 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
         language: apiLanguageCode(),
       );
       showAppToast(message, backgroundColor: const Color(0xFFFF5216));
+      if (!mounted) return; // left the screen: don't open the cart over it
       Get.to(() => const CartScreen(isFoodOrGrocery: true));
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      if (mounted) setState(() => _redeemingId = null);
     }
   }
 
@@ -160,7 +172,11 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
     );
   }
 
+  /// A referral code is being applied.
+  bool _applyingCode = false;
+
   Future<void> _enterCode() async {
+    if (_applyingCode) return;
     final controller = TextEditingController();
     final code = await Get.dialog<String>(
       AlertDialog(
@@ -198,7 +214,8 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
       ),
     );
     controller.dispose();
-    if (code == null || code.isEmpty) return;
+    if (code == null || code.isEmpty || !mounted || _applyingCode) return;
+    setState(() => _applyingCode = true);
     try {
       final message = await _repo.applyReferral(
         code: code,
@@ -208,6 +225,8 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
       await _load();
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      if (mounted) setState(() => _applyingCode = false);
     }
   }
 
@@ -293,14 +312,19 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
                               Center(
                                 child: GestureDetector(
                                   onTap: _enterCode,
-                                  child: Text(
-                                    'core_rewards_have_code'.tr,
-                                    style: AppFonts.outfit(
-                                      color: const Color(0xFFFF5216),
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                                  child: _applyingCode
+                                      ? const ButtonSpinner(
+                                          size: 18,
+                                          color: Color(0xFFFF5216),
+                                        )
+                                      : Text(
+                                          'core_rewards_have_code'.tr,
+                                          style: AppFonts.outfit(
+                                            color: const Color(0xFFFF5216),
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                 ),
                               ),
                             ],
@@ -493,14 +517,7 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
           _buildTierProgress(),
           if (perks.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Row(
-              children: [
-                for (var i = 0; i < perks.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(child: _buildBenefitChip(perks[i])),
-                ],
-              ],
-            ),
+            TierBenefitsRow(benefits: perks),
           ],
         ],
       ),
@@ -587,52 +604,6 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
     );
   }
 
-  Widget _buildBenefitChip(String label) {
-    final asset = switch (label) {
-      'Free Delivery' => 'lib/assets/images/delivery_icon.png',
-      'Priority' => 'lib/assets/images/priority_icon.png',
-      _ => null,
-    };
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade800,
-        borderRadius: BorderRadius.circular(40),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.22),
-          width: 1,
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (asset != null)
-            Image.asset(asset, width: 24, height: 24, fit: BoxFit.contain)
-          else
-            const Icon(
-              Icons.percent_rounded,
-              color: Color(0xFFFF5216),
-              size: 24,
-            ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: AppFonts.outfit(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// A rewardList basket in the shape RedeemDetailSheet and the cards use.
   Map<String, dynamic> _basketCard(Map<String, dynamic> basket) {
     final needed = _num(basket['basket_redeem_points']);
@@ -649,9 +620,8 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
           basket['can_redeem'] == true &&
           basket['available'] != false &&
           basket['purchase_available'] != false,
-      'rewardValue': 'core_rewards_basket_value'.trParams({
-        'amount': _grouped(_num(basket['basket_price'])),
-      }),
+      'rewardValue': rewardBasketValue(basket),
+      'insides': rewardBasketContents(basket),
       'image': ApiConstants.mediaUrl('${basket['image'] ?? ''}') ?? '',
     };
   }
@@ -838,14 +808,19 @@ class _RewardsReferralScreenState extends State<RewardsReferralScreen> {
                                     : null,
                                 borderRadius: BorderRadius.circular(24),
                               ),
-                              child: Text(
-                                'core_rewards_redeem'.tr,
-                                style: AppFonts.outfit(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                              child:
+                                  _redeemingId != null &&
+                                      _redeemingId ==
+                                          int.tryParse('${basket['id']}')
+                                  ? const ButtonSpinner(size: 18)
+                                  : Text(
+                                      'core_rewards_redeem'.tr,
+                                      style: AppFonts.outfit(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
                             ),
                           ),
                         ],

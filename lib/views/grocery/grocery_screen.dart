@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../widgets/rating_offer_badges.dart';
 import '../../utils/store_labels.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/select_location_controller.dart';
@@ -18,6 +19,8 @@ import '../widgets/search_camera_button.dart';
 import '../select_location_screen.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/category_selection.dart';
+import '../widgets/search_mic_button.dart';
 
 class GroceryScreen extends StatefulWidget {
   const GroceryScreen({super.key});
@@ -48,6 +51,10 @@ class _GroceryScreenState extends State<GroceryScreen> {
 
   bool _groceryLoading = true;
   int? _activeCategoryId;
+
+  // Latest request wins: a slow answer for the previous category or address
+  // must not replace the current one.
+  int _homeRequest = 0;
 
   GroceryRepository _getGroceryRepo() {
     if (Get.isRegistered<GroceryRepository>()) {
@@ -110,25 +117,42 @@ class _GroceryScreenState extends State<GroceryScreen> {
       );
 
       if (!mounted) return;
-      if (fetched.isNotEmpty) {
-        setState(() {
-          final hasAll = fetched.any((c) => c['isAll'] == true || c['id'] == 0);
-          if (!hasAll) {
-            subcategories = [
-              {'id': 0, 'label': 'All', 'isAll': true},
-              ...fetched,
-            ];
-          } else {
-            subcategories = fetched;
-          }
-        });
-      }
+      final hadCategory = _activeCategoryId != null;
+      // Also when empty: only "All" is left, not the old address's categories.
+      setState(() {
+        final hasAll = fetched.any((c) => c['isAll'] == true || c['id'] == 0);
+        if (!hasAll) {
+          subcategories = [
+            {'id': 0, 'label': 'All', 'isAll': true},
+            ...fetched,
+          ];
+        } else {
+          subcategories = fetched;
+        }
+        selectedSubcategoryIndex = selectedCategoryIndex(
+          subcategories,
+          _activeCategoryId,
+        );
+        if (selectedSubcategoryIndex == 0) _activeCategoryId = null;
+      });
+      // The picked category isn't sold near the new address: back to "All".
+      if (hadCategory && _activeCategoryId == null) _reloadGroceryHome();
     } catch (_) {
       // Keeps the categories already shown.
     }
   }
 
+  /// Stores for the category and search text on screen.
+  void _reloadGroceryHome() {
+    final keyword = _searchController.text.trim();
+    _loadGroceryHome(
+      categoryId: _activeCategoryId,
+      keyword: keyword.isNotEmpty ? keyword : null,
+    );
+  }
+
   Future<void> _loadGroceryHome({int? categoryId, String? keyword}) async {
+    final request = ++_homeRequest;
     setState(() => _groceryLoading = true);
     try {
       final repo = _getGroceryRepo();
@@ -144,7 +168,7 @@ class _GroceryScreenState extends State<GroceryScreen> {
         keyword: keyword,
       );
 
-      if (!mounted) return;
+      if (!mounted || request != _homeRequest) return;
 
       setState(() {
         topStores = result.topStores;
@@ -164,11 +188,15 @@ class _GroceryScreenState extends State<GroceryScreen> {
           } else {
             subcategories = result.categories;
           }
+          selectedSubcategoryIndex = selectedCategoryIndex(
+            subcategories,
+            _activeCategoryId,
+          );
         }
         _groceryLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _homeRequest) return;
       setState(() {
         topStores = [];
         recentOrders = [];
@@ -357,10 +385,9 @@ class _GroceryScreenState extends State<GroceryScreen> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () async {
-                final result = await Get.to(() => const SelectLocationScreen());
-                if (result == true || mounted) {
+                if (await pickDeliveryLocation() && mounted) {
                   _loadGroceryCategories();
-                  _loadGroceryHome();
+                  _reloadGroceryHome();
                 }
               },
               child: Row(
@@ -524,20 +551,15 @@ class _GroceryScreenState extends State<GroceryScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0EA),
-                shape: BoxShape.circle,
+            SearchMicButton(
+              controller: _searchController,
+              onSearch: (value) => _loadGroceryHome(
+                categoryId: _activeCategoryId,
+                keyword: value.trim().isNotEmpty ? value.trim() : null,
               ),
-              child: Center(
-                child: Image.asset(
-                  "lib/assets/images/Voice.png",
-                  width: 14,
-                  height: 14,
-                ),
-              ),
+              size: 26,
+              iconSize: 16,
+              idleColor: const Color(0xFFFFF0EA),
             ),
           ],
         ),
@@ -816,72 +838,58 @@ class _GroceryScreenState extends State<GroceryScreen> {
                           ),
                         ),
 
-                        // Discount tag
-                        if (hasDiscount)
-                          PositionedDirectional(
-                            top: 10,
-                            start: 10,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFF5216),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                discountText,
-                                style: AppFonts.outfit(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
+                        // Offer, then the rating beside it
+                        PositionedDirectional(
+                          top: 10,
+                          start: 10,
+                          end: 40,
+                          child: Row(
+                            children: [
+                              if (hasDiscount) ...[
+                                Flexible(child: StoreOfferBadge(discountText)),
+                                const SizedBox(width: 6),
+                              ],
+                              if (ratingText.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(8),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.05,
+                                        ),
+                                        blurRadius: 4,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.star_rounded,
+                                        color: Color(0xFFFFB300),
+                                        size: 12,
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Text(
+                                        ratingText,
+                                        style: AppFonts.outfit(
+                                          color: const Color(0xFF2C2520),
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ),
+                            ],
                           ),
-
-                        // Rating badge
-                        if (ratingText.isNotEmpty)
-                          PositionedDirectional(
-                            top: 10,
-                            start: hasDiscount ? 62 : 10,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 4,
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.star_rounded,
-                                    color: Color(0xFFFFB300),
-                                    size: 12,
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Text(
-                                    ratingText,
-                                    style: AppFonts.outfit(
-                                      color: const Color(0xFF2C2520),
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                        ),
 
                         // Favorite button
                         PositionedDirectional(
@@ -1376,72 +1384,58 @@ class _GroceryScreenState extends State<GroceryScreen> {
                           ),
                         ),
 
-                        // Discount tag
-                        if (hasDiscount)
-                          PositionedDirectional(
-                            top: 10,
-                            start: 10,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFF5216),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                discountText,
-                                style: AppFonts.outfit(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
+                        // Offer, then the rating beside it
+                        PositionedDirectional(
+                          top: 10,
+                          start: 10,
+                          end: 40,
+                          child: Row(
+                            children: [
+                              if (hasDiscount) ...[
+                                Flexible(child: StoreOfferBadge(discountText)),
+                                const SizedBox(width: 6),
+                              ],
+                              if (ratingText.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(8),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.05,
+                                        ),
+                                        blurRadius: 4,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.star_rounded,
+                                        color: Color(0xFFFFB300),
+                                        size: 12,
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Text(
+                                        ratingText,
+                                        style: AppFonts.outfit(
+                                          color: const Color(0xFF2C2520),
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ),
+                            ],
                           ),
-
-                        // Rating badge
-                        if (ratingText.isNotEmpty)
-                          PositionedDirectional(
-                            top: 10,
-                            start: hasDiscount ? 62 : 10,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 4,
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.star_rounded,
-                                    color: Color(0xFFFFB300),
-                                    size: 12,
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Text(
-                                    ratingText,
-                                    style: AppFonts.outfit(
-                                      color: const Color(0xFF2C2520),
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                        ),
 
                         // Favorite button
                         PositionedDirectional(

@@ -15,6 +15,13 @@ class OnboardingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     // Inject the controller using Get.put
     final controller = Get.put(OnboardingController());
+    controller.leaveIfEmpty = true;
+    if (!controller.loading.value && controller.splashSlides.isEmpty) {
+      // Already loaded with nothing to show (e.g. rebuilt after the request).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (controller.splashSlides.isEmpty) controller.openShell();
+      });
+    }
     final orientation = MediaQuery.of(context).orientation;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -359,21 +366,16 @@ class _OnboardingImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pages = OnboardingController.localPages;
-    final fallback = pages[index % pages.length].imagePath;
+    const placeholder = ColoredBox(color: Color(0xFF1A1A1A));
     if (path.startsWith('http://') || path.startsWith('https://')) {
-      // The bundled picture shows until the server's has loaded; the top
-      // half stayed black meanwhile (CA-03).
       return Image.network(
         path,
         fit: BoxFit.cover,
         frameBuilder: (_, child, frame, wasSynchronouslyLoaded) =>
-            frame == null && !wasSynchronouslyLoaded
-            ? Image.asset(fallback, fit: BoxFit.cover)
-            : child,
-        errorBuilder: (_, _, _) => Image.asset(fallback, fit: BoxFit.cover),
+            frame == null && !wasSynchronouslyLoaded ? placeholder : child,
+        errorBuilder: (_, _, _) => placeholder,
       );
     }
-    return Image.asset(path.isEmpty ? fallback : path, fit: BoxFit.cover);
+    return placeholder;
   }
 }

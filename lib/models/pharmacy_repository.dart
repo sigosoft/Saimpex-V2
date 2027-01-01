@@ -26,7 +26,7 @@ class PharmacyRepository {
     required double latitude,
     required double longitude,
     required String language,
-    int limit = 10,
+    int limit = 30,
   }) async {
     final data = await _postHome(
       latitude: latitude,
@@ -934,7 +934,7 @@ class PharmacyRepository {
       'rating': _ratingText(item['rating']),
       'time': time,
       'dist': _distanceText(item['distance_km']),
-      'discount': _offerText(item['offer_percentage']),
+      'discount': _offerText(item['offer_percentage'], store: true),
     };
   }
 
@@ -1085,13 +1085,14 @@ class PharmacyRepository {
     return kmLabel(text);
   }
 
-  String _offerText(dynamic value) {
+  /// [store]: the pharmacy's own badge ("Up to"); else an item's discount.
+  String _offerText(dynamic value, {bool store = false}) {
     final number = double.tryParse('$value');
     if (number == null || number <= 0) return '';
     final text = number == number.roundToDouble()
         ? number.toInt().toString()
         : number.toStringAsFixed(0);
-    return offLabel(text);
+    return store ? storeOffLabel(text) : offLabel(text);
   }
 
   String _moneyText(dynamic value) {

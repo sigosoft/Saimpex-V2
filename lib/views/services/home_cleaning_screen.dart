@@ -16,6 +16,8 @@ import '../../utils/api_language.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../widgets/status_dot.dart';
+import '../widgets/search_mic_button.dart';
+import '../widgets/search_camera_button.dart';
 
 class HomeCleaningScreen extends StatelessWidget {
   const HomeCleaningScreen({super.key});
@@ -113,7 +115,7 @@ class HomeCleaningScreen extends StatelessWidget {
 
   Widget _buildLocationCard() {
     return GestureDetector(
-      onTap: () => Get.to(() => const SelectLocationScreen()),
+      onTap: pickDeliveryLocation,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
@@ -158,14 +160,17 @@ class HomeCleaningScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    SelectLocationController.selectedTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppFonts.outfit(
-                      color: const Color(0xFF2C2520),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                  // Follows the address when it is changed here.
+                  Obx(
+                    () => Text(
+                      SelectLocationController.selectedTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.outfit(
+                        color: const Color(0xFF2C2520),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -361,7 +366,9 @@ class HomeCleaningScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSearchBar() {
+  Widget _buildSearchBar() => ScanSearchHost(builder: _searchBarFor);
+
+  Widget _searchBarFor(TextEditingController controller) {
     return Container(
       height: 52,
       decoration: BoxDecoration(
@@ -382,6 +389,9 @@ class HomeCleaningScreen extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
+              controller: controller,
+              textInputAction: TextInputAction.search,
+              onSubmitted: SearchMicButton.openGlobalSearch,
               style: AppFonts.outfit(color: Colors.black, fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'svc_search_cleaning_hint'.tr,
@@ -396,25 +406,12 @@ class HomeCleaningScreen extends StatelessWidget {
               ),
             ),
           ),
-          Container(
-            width: 36,
-            height: 36,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color(0xFFFFF0E6),
-            ),
-            alignment: Alignment.center,
-            child: Image.asset(
-              'lib/assets/images/Voice.png',
-              width: 16,
-              height: 16,
-              color: const Color(0xFFFF5216),
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.settings_voice_rounded,
-                color: Color(0xFFFF5216),
-                size: 18,
-              ),
-            ),
+          SearchMicButton(
+            controller: controller,
+            onSearch: SearchMicButton.openGlobalSearch,
+            size: 36,
+            iconSize: 18,
+            idleColor: const Color(0xFFFFF0E6),
           ),
         ],
       ),

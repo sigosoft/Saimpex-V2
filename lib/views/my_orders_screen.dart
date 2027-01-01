@@ -33,6 +33,7 @@ import '../navigation/bottom_nav_router.dart';
 import '../utils/app_fonts.dart';
 import '../utils/store_labels.dart';
 import 'widgets/scheduled_for_banner.dart';
+import '../widgets/button_spinner.dart';
 
 class MyOrdersScreen extends StatefulWidget {
   final bool showBottomNav;
@@ -556,6 +557,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
           else if (order['canCancel'] != false)
             _buildOrderButton(
               text: 'cancel'.tr,
+              busy: _isCancelling(order),
               onTap: () => _cancelRestaurantOrder(order),
             ),
           if ((_groceryChanges.containsKey(order['numericOrderId']) ||
@@ -757,6 +759,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
           if (order['canCancel'] != false) ...[
             _buildOrderButton(
               text: 'cancel'.tr,
+              busy: _isCancelling(order),
               onTap: () => _cancelRestaurantOrder(order),
             ),
             if (order['isSelfPickup'] != true) const SizedBox(width: 12),
@@ -797,7 +800,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
     );
   }
 
+  /// The order being cancelled: spinner on its Cancel, no second request.
+  int? _cancellingId;
+
   Future<void> _cancelRestaurantOrder(Map<String, dynamic> order) async {
+    if (_cancellingId != null) return;
     final orderId = _restaurantOrderId(order);
     if (orderId == null) {
       showAppToast('orders_cannot_cancel'.tr);
@@ -819,7 +826,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _cancellingId != null) return;
+    setState(() => _cancellingId = orderId);
     try {
       final message = await Get.find<OrderRepository>().cancelOrder(
         orderId: orderId,
@@ -834,8 +842,13 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      if (mounted) setState(() => _cancellingId = null);
     }
   }
+
+  bool _isCancelling(Map<String, dynamic> order) =>
+      _cancellingId != null && _cancellingId == _restaurantOrderId(order);
 
   /// Grocery orders are general orders, so the shared order-detail screen loads them.
   void _showGroceryOrderDetail(Map<String, dynamic> order) {
@@ -850,6 +863,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
         apiOrderId: orderId,
         isDelivery: order['isSelfPickup'] != true,
         storeName: order['restaurantName']?.toString(),
+        // The store card opens the store.
+        vendorId: order['vendorId'] is int ? order['vendorId'] as int : null,
+        orderType: order['orderType'] is int ? order['orderType'] as int : null,
       ),
     );
   }
@@ -1407,6 +1423,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
   Widget _buildOrderButton({
     required String text,
     required VoidCallback onTap,
+    bool busy = false,
   }) {
     return Expanded(
       child: GestureDetector(
@@ -1418,14 +1435,16 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
             borderRadius: BorderRadius.circular(30),
           ),
           alignment: Alignment.center,
-          child: Text(
-            text,
-            style: AppFonts.outfit(
-              color: const Color(0xFF2C2520),
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          child: busy
+              ? const ButtonSpinner(size: 18, color: Color(0xFFFF5216))
+              : Text(
+                  text,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF2C2520),
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
         ),
       ),
     );

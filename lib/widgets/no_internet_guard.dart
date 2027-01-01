@@ -39,6 +39,16 @@ class _NoInternetGuardState extends State<NoInternetGuard> {
     }
   }
 
+  /// Try Again: look at the connection now. When it is back the screen goes
+  /// away on its own; otherwise it stays.
+  Future<void> _recheck() async {
+    try {
+      _updateStatus(await Connectivity().checkConnectivity());
+    } catch (_) {
+      // Stay on the offline screen if the check itself fails.
+    }
+  }
+
   void _updateStatus(List<ConnectivityResult> results) {
     final online = results.any((r) => r != ConnectivityResult.none);
     if (_hasInternet == online) return;
@@ -59,26 +69,37 @@ class _NoInternetGuardState extends State<NoInternetGuard> {
       children: [
         widget.child,
         if (_checked && !_hasInternet)
-          const Positioned.fill(child: NoInternetScreen()),
+          Positioned.fill(child: NoInternetScreen(onRetry: _recheck)),
       ],
     );
   }
 }
 
-/// Offline screen: centered tower image + "Try:" tips.
-/// System fonts only — avoids GoogleFonts network fetch when offline.
-class NoInternetScreen extends StatelessWidget {
-  const NoInternetScreen({super.key});
+/// Offline screen, laid out like the Delivery app's: illustration, title,
+/// grey message, and a full-width Try Again button at the bottom.
+/// System fonts only: GoogleFonts would try to download when offline.
+class NoInternetScreen extends StatefulWidget {
+  const NoInternetScreen({super.key, required this.onRetry});
 
-  // Match the illustration's white canvas.
+  final Future<void> Function() onRetry;
+
+  @override
+  State<NoInternetScreen> createState() => _NoInternetScreenState();
+}
+
+class _NoInternetScreenState extends State<NoInternetScreen> {
   static const _bg = Color(0xFFFFFFFF);
-  static const _text = Color(0xFF5F6368);
+  static const _primary = Color(0xFFFF5216);
+  bool _checking = false;
 
-  static const _tips = [
-    'core_offline_tip_aeroplane',
-    'core_offline_tip_data',
-    'core_offline_tip_signal',
-  ];
+  Future<void> _retry() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    await widget.onRetry();
+    // Short pause so the tap is visibly answered when still offline.
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (mounted) setState(() => _checking = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -92,100 +113,90 @@ class NoInternetScreen extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: _bg,
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 340),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Center(
-                      child: Image.asset(
-                        'lib/assets/images/offline_tower.png',
-                        width: 260,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.center,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.cell_tower_rounded,
-                          size: 120,
-                          color: Color(0xFF9AA0A6),
+        body: Padding(
+          padding: const EdgeInsets.only(left: 15, right: 15, bottom: 50),
+          child: Stack(
+            children: [
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Center(
+                    child: Image.asset(
+                      'lib/assets/images/no_internet.png',
+                      height: 180,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.wifi_off_rounded,
+                        size: 120,
+                        color: Color(0xFF9AA0A6),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'core_offline_title'.tr,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'core_offline_message'.tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 40),
+                ],
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: SafeArea(
+                  top: false,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _checking ? null : _retry,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _primary,
+                        disabledBackgroundColor: _primary.withValues(
+                          alpha: 0.6,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 28),
-                    Text(
-                      'core_offline_title'.tr,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF3C4043),
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    // Left-aligned tips, centered as a group on the screen
-                    Center(
-                      child: IntrinsicWidth(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'core_offline_try'.tr,
+                      child: _checking
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              'core_offline_retry'.tr,
                               style: const TextStyle(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w400,
-                                color: _text,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            ..._tips.map(_buildTip),
-                          ],
-                        ),
-                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildTip(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(top: 7, start: 2),
-            child: Container(
-              width: 5,
-              height: 5,
-              decoration: const BoxDecoration(
-                color: _text,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            text.tr,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w400,
-              color: _text,
-              height: 1.4,
-            ),
-          ),
-        ],
       ),
     );
   }

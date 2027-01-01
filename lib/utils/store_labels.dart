@@ -1,3 +1,4 @@
+import 'currency.dart';
 import 'dart:ui' show TextDirection;
 
 import 'package:get/get.dart';
@@ -25,8 +26,22 @@ String kmLabel(Object value) => 'core_unit_km'.trParams({'value': '$value'});
 
 String minLabel(Object value) => 'core_unit_min'.trParams({'value': '$value'});
 
+/// "11 h 27 min" (or "11 h" on the hour) in the app's language; the backend
+/// writes long delivery times in hours.
+String hoursLabel(Object hours, [Object? minutes]) {
+  final mins = int.tryParse('${minutes ?? 0}') ?? 0;
+  if (mins <= 0) return 'core_unit_hours'.trParams({'hours': '$hours'});
+  return 'core_unit_hours_min'.trParams({'hours': '$hours', 'mins': '$mins'});
+}
+
+/// An item's own discount (or a coupon): the percentage is exact.
 String offLabel(Object value) =>
     'core_percent_off'.trParams({'value': '$value'});
+
+/// A store's offer: the biggest discount among its items, not a discount on
+/// everything, so it says "Up to 14% OFF" (BUG-057).
+String storeOffLabel(Object value) =>
+    'core_store_percent_off'.trParams({'value': '$value'});
 
 String pointsLabel(Object value) =>
     'core_points_available'.trParams({'value': '$value'});
@@ -52,20 +67,36 @@ final _minText = RegExp(
   r'^(\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?)\s*min$',
   caseSensitive: false,
 );
+final _hoursText = RegExp(
+  r'^(\d+)\s*h(?:\s+(\d+)\s*min)?$',
+  caseSensitive: false,
+);
 final _kmText = RegExp(r'^(\d+(?:\.\d+)?)\s*km$', caseSensitive: false);
-final _offText = RegExp(r'^(\d+(?:\.\d+)?)\s*%\s*off$', caseSensitive: false);
 
-/// The API's ready-made card texts ("14-19 min", "1.2 Km", "9% OFF") are
-/// English only; rebuilds the plain ones in the app's language and leaves
-/// any other text as it is.
+/// A store offer as the API writes it ("9% OFF") or as a favourite was saved
+/// in any app language, before or after "Up to" was added.
+final _offTexts = [
+  RegExp(r'^(?:up to\s+)?(\d+(?:\.\d+)?)\s*%\s*off$', caseSensitive: false),
+  RegExp(r"^(?:jusqu['’]à\s+)?-\s*(\d+(?:\.\d+)?)\s*%$", caseSensitive: false),
+  RegExp(r'^خصم\s+(?:حتى\s+)?(\d+(?:\.\d+)?)\s*%$'),
+];
+
+/// The API's ready-made card texts ("14-19 min", "11 h 27 min", "1.2 Km",
+/// "9% OFF") are English only; rebuilds the plain ones in the app's language
+/// and leaves any other text as it is. For stores only: a percentage becomes
+/// "Up to 9% OFF" ([storeOffLabel]).
 String localizedStoreText(Object? text) {
   final value = (text ?? '').toString().trim();
+  final hours = _hoursText.firstMatch(value);
+  if (hours != null) return hoursLabel(hours.group(1)!, hours.group(2));
   final min = _minText.firstMatch(value);
   if (min != null) return minLabel(min.group(1)!.replaceAll(' ', ''));
   final km = _kmText.firstMatch(value);
   if (km != null) return kmLabel(km.group(1)!);
-  final off = _offText.firstMatch(value);
-  if (off != null) return offLabel(off.group(1)!);
+  for (final pattern in _offTexts) {
+    final off = pattern.firstMatch(value);
+    if (off != null) return storeOffLabel(off.group(1)!);
+  }
   return value;
 }
 
@@ -361,13 +392,7 @@ String deliveryFeeLabel(Map raw) {
   if (raw['free_delivery'] == true) return 'core_free_delivery'.tr;
   final fee = num.tryParse('${raw['delivery_fee'] ?? ''}');
   if (fee != null) {
-    return fee <= 0
-        ? 'core_free_delivery'.tr
-        : 'mru'.trParams({
-            'amount': fee == fee.roundToDouble()
-                ? '${fee.toInt()}'
-                : fee.toStringAsFixed(1),
-          });
+    return fee <= 0 ? 'core_free_delivery'.tr : mruMoney(fee);
   }
   final percent = num.tryParse('${raw['delivery_fee_percent'] ?? ''}');
   if (percent != null && percent > 0) {

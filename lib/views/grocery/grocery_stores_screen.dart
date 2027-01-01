@@ -18,6 +18,7 @@ import '../widgets/search_camera_button.dart';
 import '../../utils/app_fonts.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../utils/store_labels.dart';
+import '../widgets/search_mic_button.dart';
 
 class GroceryStoresScreen extends StatefulWidget {
   const GroceryStoresScreen({super.key});
@@ -46,6 +47,10 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
   final Map<String, String> _selectedFilters = {};
   int? _categoryId;
   bool _storesLoading = true;
+
+  // Latest request wins: a slow answer for the previous category or filter
+  // must not replace the current one.
+  int _storesRequest = 0;
 
   GroceryRepository _getGroceryRepo() {
     if (Get.isRegistered<GroceryRepository>()) {
@@ -86,6 +91,7 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
 
   /// Stores for the current search text, category and quick filters.
   Future<void> _loadStores() async {
+    final request = ++_storesRequest;
     setState(() => _storesLoading = true);
     try {
       final result = await _getGroceryRepo().searchGroceryStores(
@@ -97,14 +103,14 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
         categoryId: _categoryId,
       );
 
-      if (!mounted) return;
+      if (!mounted || request != _storesRequest) return;
       setState(() {
         groceryStores = result.stores;
         if (result.filters.isNotEmpty) _quickFilters = result.filters;
         _storesLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _storesRequest) return;
       setState(() {
         groceryStores = [];
         _storesLoading = false;
@@ -239,6 +245,7 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
                   PositionedDirectional(
                     top: 10,
                     start: 10,
+                    end: 42,
                     child: RatingOfferBadges.of(store),
                   ),
                   PositionedDirectional(
@@ -710,20 +717,12 @@ class _GroceryStoresScreenState extends State<GroceryStoresScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0EA),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Image.asset(
-                  "lib/assets/images/Voice.png",
-                  width: 14,
-                  height: 14,
-                ),
-              ),
+            SearchMicButton(
+              controller: _searchController,
+              onSearch: (_) => _loadStores(),
+              size: 26,
+              iconSize: 16,
+              idleColor: const Color(0xFFFFF0EA),
             ),
           ],
         ),

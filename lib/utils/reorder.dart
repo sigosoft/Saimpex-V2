@@ -39,6 +39,23 @@ class _ReorderLine {
 
 int _int(dynamic value) => int.tryParse('${value ?? ''}') ?? 0;
 
+/// A reorder is running: a second tap would fill the cart twice.
+bool _reordering = false;
+
+void _openLoading() => Get.dialog(
+  const PopScope(
+    canPop: false,
+    child: Center(child: CircularProgressIndicator()),
+  ),
+  barrierDismissible: false,
+);
+
+/// Not Get.back(): with a toast open that only closes the toast, and the
+/// loading dialog can't be closed by the customer.
+void _closeLoading() {
+  if (Get.isDialogOpen ?? false) Get.key.currentState?.pop();
+}
+
 /// Puts a delivered or cancelled order's items back in the cart and opens it.
 ///
 /// Built from existing endpoints, no reorder API: the items come from
@@ -54,7 +71,7 @@ Future<void> reorderOrder(
   required int vendorId,
   String vendorName = '',
 }) async {
-  if (!GuestGate.ensureLoggedIn()) return;
+  if (_reordering || !GuestGate.ensureLoggedIn()) return;
   if (orderId < 1 ||
       vendorId < 1 ||
       !const {_food, _grocery, _pharmacy, _water}.contains(orderType)) {
@@ -68,11 +85,17 @@ Future<void> reorderOrder(
   // Anything already in the cart would mix with (or block) the reorder.
   var existingStore = '';
   var existingCount = 0;
+  _reordering = true;
+  _openLoading();
   try {
     final totals = await cart.fetchCartTotals(language);
     existingStore = totals.cartName.trim();
     existingCount = totals.count;
-  } catch (_) {}
+  } catch (_) {
+  } finally {
+    _reordering = false;
+    _closeLoading();
+  }
   if (existingCount > 0) {
     if (!context.mounted) return;
     final replace = await ReplaceCartItemDialog.show(
@@ -80,30 +103,41 @@ Future<void> reorderOrder(
       currentCartRestaurant: existingStore,
       newRestaurant: vendorName,
     );
-    if (replace != true) return;
+    if (replace != true || _reordering) return;
   }
 
-  Get.dialog(
-    const PopScope(
-      canPop: false,
-      child: Center(child: CircularProgressIndicator()),
-    ),
-    barrierDismissible: false,
-  );
-  void closeLoading() {
-    if (Get.isDialogOpen ?? false) Get.back();
+  _reordering = true;
+  _openLoading();
+  try {
+    await _refillCart(cart, orderId, orderType, vendorId, language);
+  } catch (_) {
+    // The customer can't close the loading dialog, so no error may leave it.
+    _closeLoading();
+    rethrow;
+  } finally {
+    _reordering = false;
   }
+}
 
+/// Swaps the cart's content for the order's items and opens the cart. Closes
+/// the loading dialog on every return.
+Future<void> _refillCart(
+  CartRepository cart,
+  int orderId,
+  int orderType,
+  int vendorId,
+  String language,
+) async {
   final List<_ReorderLine> lines;
   try {
     lines = await _orderLines(orderId, orderType, language);
   } on ApiException catch (error) {
-    closeLoading();
+    _closeLoading();
     showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     return;
   }
   if (lines.isEmpty) {
-    closeLoading();
+    _closeLoading();
     showAppToast('core_reorder_none'.tr);
     return;
   }
@@ -113,7 +147,7 @@ Future<void> reorderOrder(
     await cart.replaceCart(language);
     await cart.clearCatalogCart(language: language);
   } on ApiException catch (error) {
-    closeLoading();
+    _closeLoading();
     showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     return;
   }
@@ -133,7 +167,7 @@ Future<void> reorderOrder(
   }
 
   await _refreshCartBar(language);
-  closeLoading();
+  _closeLoading();
 
   if (added == 0) {
     showAppToast(

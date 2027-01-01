@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../widgets/rating_offer_badges.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../controllers/home_controller.dart';
@@ -13,8 +14,10 @@ import '../chat_screen.dart';
 import 'water_product_subscription_screen.dart';
 import 'widgets/water_product_card.dart';
 import 'widgets/water_product_details_sheet.dart';
+import '../widgets/search_mic_button.dart';
 
 import '../../utils/app_fonts.dart';
+import '../../utils/currency.dart';
 
 class WaterSupplierScreen extends StatefulWidget {
   final Map<String, dynamic> supplier;
@@ -121,10 +124,7 @@ class _WaterSupplierScreenState extends State<WaterSupplierScreen> {
     }
   }
 
-  int parsePrice(String priceStr) {
-    final clean = priceStr.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(clean) ?? 0;
-  }
+  num parsePrice(String priceStr) => parseMoney(priceStr);
 
   @override
   void dispose() {
@@ -345,20 +345,11 @@ class _WaterSupplierScreenState extends State<WaterSupplierScreen> {
                     ),
                   ),
                 ),
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFF0EA),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Image.asset(
-                      'lib/assets/images/Voice.png',
-                      width: 12,
-                      height: 12,
-                    ),
-                  ),
+                SearchMicButton(
+                  controller: searchController,
+                  onSearch: (_) => setState(() {}),
+                  size: 28,
+                  iconSize: 14,
                 ),
               ],
             ),
@@ -543,21 +534,13 @@ class _WaterSupplierScreenState extends State<WaterSupplierScreen> {
               if (discount.isNotEmpty) ...[
                 if (time.isNotEmpty || dist.isNotEmpty)
                   const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF5216),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
+                Flexible(
+                  child: StoreOfferBadge(
                     discount,
-                    style: AppFonts.outfit(
-                      color: Colors.white,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w800,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
                     ),
                   ),
                 ),

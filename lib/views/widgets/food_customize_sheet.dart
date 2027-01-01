@@ -1,4 +1,6 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../core/network/api_constants.dart';
@@ -34,7 +36,7 @@ Future<void> showFoodItemCustomizeSheet({
   })
   onAddToCart,
 }) {
-  return showModalBottomSheet(
+  return showKeyboardAwareSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -314,14 +316,36 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
     );
   }
 
-  final TextEditingController _qtyNoteController = TextEditingController();
+  /// "Customize your quantity here": a number typed here sets the quantity,
+  /// the same as the + / - buttons (and the cart's own quantity box).
+  final TextEditingController _qtyController = TextEditingController();
 
   @override
   void dispose() {
     _voice.dispose();
     _notesController.dispose();
-    _qtyNoteController.dispose();
+    _qtyController.dispose();
     super.dispose();
+  }
+
+  void _onQuantityTyped(String value) {
+    final parsed = int.tryParse(value.trim());
+    // An empty or zero box keeps the current quantity (at least 1).
+    if (parsed == null || parsed < 1 || parsed == _quantity) return;
+    setState(() => _quantity = parsed);
+  }
+
+  /// Moves the quantity with the buttons and keeps a typed number in step.
+  void _setQuantity(int value) {
+    final next = value < 1 ? 1 : value;
+    setState(() => _quantity = next);
+    if (_qtyController.text.trim().isNotEmpty) {
+      final text = '$next';
+      _qtyController.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
   }
 
   Map<String, dynamic> get _raw {
@@ -494,17 +518,18 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
         portion: _variantLabel(_selectedVariant),
         price: _unitPrice,
         quantity: _quantity,
-        // "Add Order Notes" (and the quantity remark, if any) for this dish, for
-        // the kitchen and the vendor (BUG-002, backend #192).
-        itemNote: [
-          _notesController.text.trim(),
-          _qtyNoteController.text.trim(),
-        ].where((t) => t.isNotEmpty).join(' · '),
+        // "Add Order Notes" for this dish, for the kitchen and the vendor
+        // (BUG-002, backend #192).
+        itemNote: _notesController.text.trim(),
       );
     } finally {
       if (mounted) setState(() => _adding = false);
     }
   }
+
+  /// A portion's own photo only; no photo means the plain placeholder.
+  String? _variantImage(Map<String, dynamic> variant) =>
+      ApiConstants.mediaUrl(variant['image']?.toString());
 
   Widget _portionSection(String? image) {
     final variants = _variants;
@@ -538,7 +563,7 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                         label: _variantLabel(variants[i]),
                         price: _variantPriceLabel(variants[i]),
                         selected: _variantIndex == i,
-                        image: image,
+                        image: _variantImage(variants[i]),
                         onTap: () => _selectVariant(i),
                       ),
                     ),
@@ -559,7 +584,7 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                     label: _variantLabel(variants[i]),
                     price: _variantPriceLabel(variants[i]),
                     selected: _variantIndex == i,
-                    image: image,
+                    image: _variantImage(variants[i]),
                     onTap: () => _selectVariant(i),
                   ),
                 ),
@@ -935,7 +960,14 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                                   ),
                                   alignment: AlignmentDirectional.centerStart,
                                   child: TextField(
-                                    controller: _qtyNoteController,
+                                    controller: _qtyController,
+                                    keyboardType: TextInputType.number,
+                                    textInputAction: TextInputAction.done,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                      LengthLimitingTextInputFormatter(3),
+                                    ],
+                                    onChanged: _onQuantityTyped,
                                     style: AppFonts.outfit(
                                       fontSize: 13,
                                       color: const Color(0xFF1A1A1A),
@@ -1057,7 +1089,7 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                               GestureDetector(
                                 onTap: () {
                                   if (_quantity > 1) {
-                                    setState(() => _quantity--);
+                                    _setQuantity(_quantity - 1);
                                   }
                                 },
                                 child: Container(
@@ -1088,7 +1120,7 @@ class _FoodItemCustomizeSheetState extends State<_FoodItemCustomizeSheet> {
                                 ),
                               ),
                               GestureDetector(
-                                onTap: () => setState(() => _quantity++),
+                                onTap: () => _setQuantity(_quantity + 1),
                                 child: Container(
                                   width: 30,
                                   height: 30,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'widgets/rating_offer_badges.dart';
 import '../controllers/home_controller.dart';
 import '../controllers/select_location_controller.dart';
 import '../core/network/api_constants.dart';
@@ -23,6 +24,8 @@ import 'chat_screen.dart';
 import 'cart_screen.dart';
 
 import '../utils/app_fonts.dart';
+import '../utils/currency.dart';
+import '../widgets/button_spinner.dart';
 
 class RestaurantDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> restaurant;
@@ -232,10 +235,8 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
         language: currentApiLanguage(),
       );
       if (!mounted) return;
-      if (categories.isEmpty) {
-        setState(() => _categoriesLoading = false);
-        return;
-      }
+      // A restaurant can have dishes and no categories of its own; stopping
+      // here showed it with an empty menu (CAT-02).
       setState(() {
         _categoriesLoading = false;
         _loadFailed = false;
@@ -302,12 +303,12 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
       final repo = _getFoodRepo();
       final lang = currentApiLanguage();
 
+      final isAll =
+          subcategories.isNotEmpty &&
+          subcategories[activeSubcategoryIndex]['isAll'] == true;
       final List<List<Map<String, dynamic>>> results;
       if (_isSearching) {
         // Search and filters: one server search per category, or across the menu for "All"
-        final isAll =
-            subcategories.isNotEmpty &&
-            subcategories[activeSubcategoryIndex]['isAll'] == true;
         final scopes = isAll ? <int?>[null] : categoryIds.map<int?>((id) => id);
         results = await Future.wait(
           scopes.map(
@@ -329,9 +330,9 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
         );
       } else {
         // One request per category; a failing category shouldn't hide the rest
-        results = await Future.wait(
-          categoryIds.map(
-            (id) => repo
+        results = await Future.wait([
+          for (final id in categoryIds)
+            repo
                 .fetchRestaurantItems(
                   restaurantId: restaurantId,
                   categoryId: id,
@@ -341,8 +342,20 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                   failed++;
                   return <Map<String, dynamic>>[];
                 }),
-          ),
-        );
+          // "All" also takes the whole menu, last: dishes filed under none of
+          // the restaurant's own categories were never shown (CAT-02). The
+          // rows above win, they carry the add-ons and stock.
+          if (isAll)
+            repo
+                .searchRestaurantItems(
+                  restaurantId: restaurantId,
+                  language: lang,
+                )
+                .catchError((_) {
+                  failed++;
+                  return <Map<String, dynamic>>[];
+                }),
+        ]);
       }
 
       final seen = <String>{};
@@ -675,6 +688,12 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
   List<Map<String, dynamic>> _cartLines = const [];
   bool _stepBusy = false;
 
+  /// The card whose − / + is running: spinner in place of its count.
+  Map<String, dynamic>? _steppingFood;
+
+  /// The card whose sizes are loading before its sheet opens: spinner on ADD.
+  Map<String, dynamic>? _openingFood;
+
   List<Map<String, dynamic>> _linesFor(Map<String, dynamic> food) {
     final raw = food['raw'] is Map ? food['raw'] as Map : const {};
     final menuId = int.tryParse('${raw['menu_id'] ?? ''}') ?? 0;
@@ -713,7 +732,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
     final max = line['maxQuantity'] is int ? line['maxQuantity'] as int : 0;
     final next = ((line['quantity'] as int?) ?? 0) + 1;
     if (max > 0 && next > max) return;
-    await _setLineQuantity(line, next);
+    await _setLineQuantity(food, line, next);
   }
 
   /// − on the card: takes one off the latest line; at 0 the line is removed.
@@ -721,40 +740,53 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
     final lines = _linesFor(food);
     if (lines.isEmpty) return;
     final line = lines.last;
-    await _setLineQuantity(line, ((line['quantity'] as int?) ?? 1) - 1);
+    await _setLineQuantity(food, line, ((line['quantity'] as int?) ?? 1) - 1);
   }
 
-  Future<void> _setLineQuantity(Map<String, dynamic> line, int quantity) async {
+  Future<void> _setLineQuantity(
+    Map<String, dynamic> food,
+    Map<String, dynamic> line,
+    int quantity,
+  ) async {
     final id = line['cartItemId'] as int? ?? 0;
     if (_stepBusy || id < 1 || !Get.isRegistered<CartRepository>()) return;
-    _stepBusy = true;
+    setState(() {
+      _stepBusy = true;
+      _steppingFood = food;
+    });
     final repo = Get.find<CartRepository>();
     try {
-      if (quantity < 1) {
-        await repo.deleteCatalogItem(
-          cartItemId: id,
-          language: apiLanguageCode(),
-        );
-      } else {
-        await repo.updateCatalogItem(
-          cartItemId: id,
-          quantity: quantity,
-          language: apiLanguageCode(),
-        );
+      try {
+        if (quantity < 1) {
+          await repo.deleteCatalogItem(
+            cartItemId: id,
+            language: apiLanguageCode(),
+          );
+        } else {
+          await repo.updateCatalogItem(
+            cartItemId: id,
+            quantity: quantity,
+            language: apiLanguageCode(),
+          );
+        }
+      } on ApiException catch (error) {
+        showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
       }
-    } on ApiException catch (error) {
-      showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+      // Busy until the new count is on the card: a tap before that was sent
+      // with the old count and changed nothing.
+      await _refreshCartTotals();
     } finally {
       _stepBusy = false;
+      _steppingFood = null;
+      if (mounted) setState(() {});
     }
-    await _refreshCartTotals();
   }
 
   Future<void> _refreshCartTotals() async {
-    _loadCartLines();
+    final lines = _loadCartLines();
     if (!Get.isRegistered<CartRepository>() ||
         !Get.isRegistered<HomeController>()) {
-      return;
+      return lines;
     }
     try {
       final totals = await Get.find<CartRepository>().fetchCartTotals(
@@ -766,6 +798,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
       controller.cartAmount.value = totals.amount;
       setState(() => _cartTotalsLoaded = true);
     } catch (_) {}
+    await lines;
   }
 
   Future<void> _addFoodToCart(
@@ -851,11 +884,7 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
     );
   }
 
-  int _parsePrice(String? priceStr) {
-    if (priceStr == null) return 0;
-    final digits = priceStr.replaceAll(RegExp(r'[^\d]'), '');
-    return int.tryParse(digits) ?? 0;
-  }
+  num _parsePrice(String? priceStr) => parseMoney(priceStr);
 
   /// "All" is always present; API categories are appended once loaded.
   List<Map<String, dynamic>> subcategories = [
@@ -1126,23 +1155,15 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                                             _restaurantDiscount.isNotEmpty)
                                           const SizedBox(width: 14),
                                         if (_restaurantDiscount.isNotEmpty)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFFF5216),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            child: Text(
+                                          Flexible(
+                                            child: StoreOfferBadge(
                                               _restaurantDiscount,
-                                              style: AppFonts.outfit(
-                                                color: Colors.white,
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                              radius: 10,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 3,
+                                                  ),
                                             ),
                                           ),
                                       ],
@@ -2003,11 +2024,14 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(
-                                        Icons.shopping_cart_outlined,
-                                        color: Colors.white,
-                                        size: 11,
-                                      ),
+                                      if (identical(_openingFood, food))
+                                        const ButtonSpinner(size: 11)
+                                      else
+                                        const Icon(
+                                          Icons.shopping_cart_outlined,
+                                          color: Colors.white,
+                                          size: 11,
+                                        ),
                                       const SizedBox(width: 4),
                                       Text(
                                         _isTemporarilyClosed
@@ -2069,14 +2093,17 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           button(Icons.remove_rounded, () => _stepDown(food)),
-          Text(
-            '${_qtyOf(food)}',
-            style: AppFonts.outfit(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
+          if (identical(_steppingFood, food))
+            const ButtonSpinner(size: 12)
+          else
+            Text(
+              '${_qtyOf(food)}',
+              style: AppFonts.outfit(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
           button(Icons.add_rounded, () => _stepUp(context, food)),
         ],
       ),
@@ -2093,7 +2120,15 @@ class _RestaurantDetailsScreenState extends State<RestaurantDetailsScreen> {
       showAppToast(_notAcceptingMessage);
       return;
     }
-    final detailed = await _withMenuVariants(food);
+    if (_openingFood != null) return;
+    setState(() => _openingFood = food);
+    final Map<String, dynamic> detailed;
+    try {
+      detailed = await _withMenuVariants(food);
+    } finally {
+      _openingFood = null;
+      if (mounted) setState(() {});
+    }
     if (!mounted || !context.mounted) return;
     return showFoodItemCustomizeSheet(
       context: context,

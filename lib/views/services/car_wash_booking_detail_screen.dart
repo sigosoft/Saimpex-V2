@@ -105,6 +105,9 @@ class _CarWashBookingDetailScreenState
   List<Map<String, dynamic>> get _statusSteps {
     final detail = _detail!;
     final cancelled = detail.isCancelled;
+    // At home, workplace or another address the washer travels: no vehicle
+    // to receive or hand back.
+    if (detail.isCarWashVisit) return _visitSteps(detail);
     return [
       {
         'label': 'svc_step_booking_confirmed',
@@ -141,6 +144,36 @@ class _CarWashBookingDetailScreenState
         },
     ];
   }
+
+  List<Map<String, dynamic>> _visitSteps(ServiceBookingDetail detail) => [
+    for (final (status, label, icon) in const [
+      (1, 'svc_step_booking_confirmed', Icons.check_rounded),
+      (8, 'svc_step_on_the_way', Icons.directions_car_filled_rounded),
+      (6, 'svc_step_arrived', Icons.location_on_rounded),
+      (3, 'svc_step_washing', Icons.local_car_wash_rounded),
+    ])
+      {
+        'label': label,
+        'time': detail.timeOf(status),
+        'icon': icon,
+        'done': detail.visitStepDone(status),
+      },
+    if (detail.isCancelled)
+      {
+        'label': 'svc_step_cancelled',
+        'time': detail.timeOf(10),
+        'icon': Icons.close_rounded,
+        'done': true,
+        'cancelled': true,
+      }
+    else
+      {
+        'label': 'svc_step_completed',
+        'time': detail.timeOf(9),
+        'icon': Icons.check_rounded,
+        'done': detail.reached(9),
+      },
+  ];
 
   void _cancel() {
     showCancelBookingBottomSheet(

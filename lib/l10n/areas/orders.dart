@@ -50,6 +50,11 @@ const ordersStrings = <String, Map<String, String>>{
     'orders_my_schedules': 'My Schedules',
     'orders_scheduled': 'Scheduled',
     'orders_scheduled_for': 'Scheduled for @time',
+    'orders_modified_title': 'Order updated',
+    'orders_modified_subtitle': 'SAIMPEX changed this order on @time.',
+    'orders_modified_view': 'View changes',
+    'orders_modified_hide': 'Hide changes',
+    'orders_modified_default': 'The items or prices were updated.',
     'orders_reschedule': 'Reschedule',
     'orders_track_order': 'Track Order @code',
     'orders_tag_tasty_food': 'Tasty Food',
@@ -123,6 +128,7 @@ const ordersStrings = <String, Map<String, String>>{
     'orders_step_ready': 'Ready for pickup',
     'orders_step_on_the_way': 'On the way',
     'orders_step_delivered': 'Delivered',
+    'orders_step_arrived': 'Driver arrived',
     'orders_pickup_location': 'Pickup Location',
     'orders_get_directions': 'Get directions',
     'orders_directions_failed': 'Could not open maps.',
@@ -180,6 +186,8 @@ const ordersStrings = <String, Map<String, String>>{
         'Could not open the payment page. Tap Place Order to try again.',
     'orders_payment_failed_retry':
         'Payment failed. Tap Place Order to try again.',
+    'orders_checkout_timeout':
+        'The connection was slow, so we could not confirm your order. Check My Orders before ordering again.',
     'orders_payment_not_completed_retry':
         'Payment not completed. Tap Place Order to pay for this order.',
     'orders_addons': 'Add-ons: @addons',
@@ -287,6 +295,11 @@ const ordersStrings = <String, Map<String, String>>{
     'orders_my_schedules': 'Mes commandes programmées',
     'orders_scheduled': 'Programmée',
     'orders_scheduled_for': 'Programmée pour le @time',
+    'orders_modified_title': 'Commande modifiée',
+    'orders_modified_subtitle': 'SAIMPEX a modifié cette commande le @time.',
+    'orders_modified_view': 'Voir les modifications',
+    'orders_modified_hide': 'Masquer les modifications',
+    'orders_modified_default': 'Les articles ou les prix ont été mis à jour.',
     'orders_reschedule': 'Reprogrammer',
     'orders_track_order': 'Suivre la commande @code',
     'orders_tag_tasty_food': 'Plats savoureux',
@@ -362,6 +375,7 @@ const ordersStrings = <String, Map<String, String>>{
     'orders_step_ready': 'Prête à retirer',
     'orders_step_on_the_way': 'En route',
     'orders_step_delivered': 'Livrée',
+    'orders_step_arrived': 'Livreur arrivé',
     'orders_pickup_location': 'Lieu de retrait',
     'orders_get_directions': 'Itinéraire',
     'orders_directions_failed': 'Impossible d\'ouvrir les cartes.',
@@ -420,6 +434,8 @@ const ordersStrings = <String, Map<String, String>>{
         'Impossible d\'ouvrir la page de paiement. Appuyez sur Commander pour réessayer.',
     'orders_payment_failed_retry':
         'Le paiement a échoué. Appuyez sur Commander pour réessayer.',
+    'orders_checkout_timeout':
+        'La connexion était lente, nous n\'avons pas pu confirmer votre commande. Vérifiez Mes commandes avant de commander à nouveau.',
     'orders_payment_not_completed_retry':
         'Paiement non finalisé. Appuyez sur Commander pour payer cette commande.',
     'orders_addons': 'Suppléments : @addons',
@@ -524,6 +540,11 @@ const ordersStrings = <String, Map<String, String>>{
     'orders_my_schedules': 'طلباتي المجدولة',
     'orders_scheduled': 'مجدول',
     'orders_scheduled_for': 'مجدول في @time',
+    'orders_modified_title': 'تم تعديل الطلب',
+    'orders_modified_subtitle': 'عدّلت SAIMPEX هذا الطلب في \u2066@time\u2069.',
+    'orders_modified_view': 'عرض التعديلات',
+    'orders_modified_hide': 'إخفاء التعديلات',
+    'orders_modified_default': 'تم تحديث المنتجات أو الأسعار.',
     'orders_reschedule': 'إعادة الجدولة',
     'orders_track_order': 'تتبع الطلب \u2066@code\u2069',
     'orders_tag_tasty_food': 'طعام لذيذ',
@@ -597,6 +618,7 @@ const ordersStrings = <String, Map<String, String>>{
     'orders_step_ready': 'جاهز للاستلام',
     'orders_step_on_the_way': 'في الطريق',
     'orders_step_delivered': 'تم التوصيل',
+    'orders_step_arrived': 'وصل السائق',
     'orders_pickup_location': 'مكان الاستلام',
     'orders_get_directions': 'الاتجاهات',
     'orders_directions_failed': 'تعذر فتح الخرائط.',
@@ -652,6 +674,8 @@ const ordersStrings = <String, Map<String, String>>{
         'تعذّر فتح صفحة الدفع. اضغط على «اطلب الآن» للمحاولة مرة أخرى.',
     'orders_payment_failed_retry':
         'فشل الدفع. اضغط على «اطلب الآن» للمحاولة مرة أخرى.',
+    'orders_checkout_timeout':
+        'كان الاتصال بطيئًا ولم نتمكن من تأكيد طلبك. تحقق من طلباتي قبل الطلب مرة أخرى.',
     'orders_payment_not_completed_retry':
         'لم يكتمل الدفع. اضغط على «اطلب الآن» لدفع ثمن هذا الطلب.',
     'orders_addons': 'الإضافات: @addons',

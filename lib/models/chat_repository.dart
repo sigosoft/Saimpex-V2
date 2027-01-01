@@ -1,17 +1,42 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:get/get.dart' show Trans;
+import 'package:get/get.dart' hide FormData, MultipartFile, Response;
 
 import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/api_message.dart';
 import '../core/network/dio_client.dart';
+import '../core/storage/session_store.dart';
 
 class ChatRepository {
   ChatRepository(this._client);
 
   final DioClient _client;
+
+  /// The shared repository, created on first use (the Messages screen and the
+  /// Chat tab's unread badge both need it before either has run).
+  static ChatRepository ensure() {
+    if (Get.isRegistered<ChatRepository>()) return Get.find<ChatRepository>();
+    final session = Get.isRegistered<SessionStore>()
+        ? Get.find<SessionStore>()
+        : SessionStore();
+    final dio = Get.isRegistered<DioClient>()
+        ? Get.find<DioClient>()
+        : Get.put(DioClient(session), permanent: true);
+    return Get.put(ChatRepository(dio), permanent: true);
+  }
+
+  /// Unread messages over a list of conversations (each has `unread_count`).
+  static int unreadTotal(Iterable<Map<String, dynamic>> conversations) {
+    var total = 0;
+    for (final conv in conversations) {
+      total +=
+          int.tryParse('${conv['unread_count'] ?? conv['unreadCount'] ?? 0}') ??
+          0;
+    }
+    return total < 0 ? 0 : total;
+  }
 
   Future<List<Map<String, dynamic>>> getAllConversations({
     required String language,

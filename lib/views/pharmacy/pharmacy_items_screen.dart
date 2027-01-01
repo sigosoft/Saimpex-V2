@@ -1,6 +1,8 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:async';
+import '../widgets/rating_offer_badges.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/select_location_controller.dart';
 import '../../core/network/api_exception.dart';
@@ -21,6 +23,8 @@ import 'widgets/pharmacy_subcategory_icon.dart';
 import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
+import '../widgets/search_mic_button.dart';
+import '../../utils/currency.dart';
 
 class PharmacyItemsScreen extends StatefulWidget {
   final Map<String, dynamic> store;
@@ -204,7 +208,7 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
   }
 
   Future<void> _attachPrescription(int pharmacyId) async {
-    await showModalBottomSheet<bool>(
+    await showKeyboardAwareSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -330,10 +334,7 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
     }
   }
 
-  int parsePrice(String priceStr) {
-    final clean = priceStr.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(clean) ?? 0;
-  }
+  num parsePrice(String priceStr) => parseMoney(priceStr);
 
   Widget _buildSubcategoriesRow() {
     return Container(
@@ -504,25 +505,11 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
                 ),
               ),
             ),
-            Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF0EA),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: const Color(0xFFFF5216).withValues(alpha: 0.35),
-                  width: 1,
-                ),
-              ),
-              child: Center(
-                child: Image.asset(
-                  'lib/assets/images/Voice.png',
-                  width: 12,
-                  height: 12,
-                  color: const Color(0xFFFF5216),
-                ),
-              ),
+            SearchMicButton(
+              controller: searchController,
+              size: 26,
+              iconSize: 14,
+              idleColor: const Color(0xFFFFF0EA),
             ),
           ],
         ),
@@ -765,23 +752,14 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
                                         ],
                                         if (storeDiscount.isNotEmpty) ...[
                                           const SizedBox(width: 10),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 7,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFFF5216),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            child: Text(
+                                          Flexible(
+                                            child: StoreOfferBadge(
                                               storeDiscount,
-                                              style: AppFonts.outfit(
-                                                color: Colors.white,
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 7,
+                                                    vertical: 2,
+                                                  ),
                                             ),
                                           ),
                                         ],
@@ -844,6 +822,10 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
                                             },
                                             child: Container(
                                               height: 38,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                  ),
                                               decoration: BoxDecoration(
                                                 gradient: const LinearGradient(
                                                   colors: [
@@ -866,13 +848,19 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
                                                     width: 16,
                                                   ),
                                                   const SizedBox(width: 6),
-                                                  Text(
-                                                    'pw_chat_with_pharmacy'.tr,
-                                                    style: AppFonts.outfit(
-                                                      color: Colors.white,
-                                                      fontSize: 12,
-                                                      fontWeight:
-                                                          FontWeight.bold,
+                                                  Flexible(
+                                                    child: FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      child: Text(
+                                                        'pw_chat_with_pharmacy'
+                                                            .tr,
+                                                        style: AppFonts.outfit(
+                                                          color: Colors.white,
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
                                                     ),
                                                   ),
                                                 ],

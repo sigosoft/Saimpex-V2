@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../widgets/rating_offer_badges.dart';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/store_map_button.dart';
 import '../store_map_screen.dart';
@@ -15,6 +16,7 @@ import '../../utils/toast_helper.dart';
 import 'water_supplier_details_screen.dart';
 
 import '../../utils/app_fonts.dart';
+import '../widgets/search_mic_button.dart';
 
 class WaterNearbySuppliersScreen extends StatefulWidget {
   const WaterNearbySuppliersScreen({super.key});
@@ -260,26 +262,12 @@ class _WaterNearbySuppliersScreenState
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0EA),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Image.asset(
-                  'lib/assets/images/Voice.png',
-                  width: 15,
-                  height: 15,
-                  color: const Color(0xFFFF5216),
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.mic_none_rounded,
-                    color: Color(0xFFFF5216),
-                    size: 16,
-                  ),
-                ),
-              ),
+            SearchMicButton(
+              controller: searchController,
+              onSearch: (_) => setState(() {}),
+              size: 32,
+              iconSize: 17,
+              idleColor: const Color(0xFFFFF0EA),
             ),
           ],
         ),
@@ -361,23 +349,17 @@ class _WaterNearbySuppliersScreenState
                     PositionedDirectional(
                       top: 12,
                       start: 12,
+                      end: 52,
                       child: Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFF5216),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              item['discount'] as String,
-                              style: AppFonts.outfit(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
+                          Flexible(
+                            child: StoreOfferBadge(
+                              item['discount'],
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
                               ),
                             ),
                           ),

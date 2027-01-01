@@ -10,6 +10,7 @@ import '../widgets/app_back_button.dart';
 import 'widgets/language_selector.dart';
 
 import '../utils/app_fonts.dart';
+
 class AppPreferencesScreen extends StatefulWidget {
   const AppPreferencesScreen({super.key});
 
@@ -20,6 +21,7 @@ class AppPreferencesScreen extends StatefulWidget {
 class _AppPreferencesScreenState extends State<AppPreferencesScreen> {
   bool _pushNotifications = true;
   bool _whatsappNotifications = true;
+  bool _savingPush = false;
 
   @override
   void initState() {
@@ -41,6 +43,8 @@ class _AppPreferencesScreenState extends State<AppPreferencesScreen> {
 
   /// Saves a push change; the switch goes back if the server rejects it.
   Future<void> _setPushNotifications(bool enabled) async {
+    if (_savingPush) return; // the last change is still being saved
+    _savingPush = true;
     final previous = _pushNotifications;
     setState(() => _pushNotifications = enabled);
     try {
@@ -52,6 +56,8 @@ class _AppPreferencesScreenState extends State<AppPreferencesScreen> {
       if (!mounted) return;
       setState(() => _pushNotifications = previous);
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      _savingPush = false;
     }
   }
 

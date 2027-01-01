@@ -7,6 +7,7 @@ import '../core/network/api_constants.dart';
 import '../core/network/api_exception.dart';
 import '../core/network/dio_client.dart';
 import '../core/storage/session_store.dart';
+import '../controllers/home_controller.dart';
 import '../models/chat_repository.dart';
 import '../navigation/bottom_nav_router.dart';
 import '../utils/api_language.dart';
@@ -17,6 +18,8 @@ import '../widgets/home_background_blend.dart';
 
 import '../utils/app_fonts.dart';
 import 'package:saimpex_v2/utils/mauritania_time.dart';
+import '../widgets/button_spinner.dart';
+
 class MessagesScreen extends StatefulWidget {
   final Map<String, dynamic>? restaurant;
   final bool showBottomNav;
@@ -46,6 +49,16 @@ class _MessagesScreenState extends State<MessagesScreen> {
     return Get.put(ChatRepository(dio), permanent: true);
   }
 
+  /// The Chat tab's badge shows the same total as the conversations listed.
+  void _syncUnreadBadge() {
+    if (!Get.isRegistered<HomeController>()) return;
+    var total = 0;
+    for (final chat in _chats) {
+      total += (chat['unreadCount'] as int?) ?? 0;
+    }
+    Get.find<HomeController>().setChatUnread(total);
+  }
+
   String _formatTimestamp(dynamic raw) {
     if (raw == null) return '';
     try {
@@ -63,9 +76,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
     }
   }
 
+  /// The conversation being deleted: spinner in place of its bin.
+  Object? _deletingId;
+
   /// Asks first, then deletes the conversation on the server
   /// (chat/deleteConversation) and only then removes it from the list.
   Future<void> _deleteChat(Map<String, dynamic> chat) async {
+    if (_deletingId != null) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -82,7 +99,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _deletingId != null) return;
+    setState(() => _deletingId = chat['id']);
     try {
       await _getChatRepo().deleteConversation(
         conversationId: chat['id'],
@@ -90,9 +108,12 @@ class _MessagesScreenState extends State<MessagesScreen> {
       );
       if (!mounted) return;
       setState(() => _chats.removeWhere((c) => c['id'] == chat['id']));
+      _syncUnreadBadge();
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      if (mounted) setState(() => _deletingId = null);
     }
   }
 
@@ -199,6 +220,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
         _chats = parsedChats;
         _isLoading = false;
       });
+      _syncUnreadBadge();
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -362,6 +384,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                         );
                                         _loadConversations();
                                       },
+                                      deleting:
+                                          _deletingId != null &&
+                                          _deletingId == chat['id'],
                                       onDelete: () => _deleteChat(chat),
                                     );
                                   },
@@ -391,11 +416,13 @@ class _MessageCard extends StatelessWidget {
   final Map<String, dynamic> chat;
   final VoidCallback onTap;
   final VoidCallback onDelete;
+  final bool deleting;
 
   const _MessageCard({
     required this.chat,
     required this.onTap,
     required this.onDelete,
+    this.deleting = false,
   });
 
   @override
@@ -486,13 +513,21 @@ class _MessageCard extends StatelessWidget {
                 GestureDetector(
                   onTap: onDelete,
                   behavior: HitTestBehavior.opaque,
-                  child: const Padding(
-                    padding: EdgeInsetsDirectional.only(start: 8, bottom: 4),
-                    child: Icon(
-                      Icons.delete_outline_rounded,
-                      color: Color(0xFFFF5216),
-                      size: 18,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 8,
+                      bottom: 4,
                     ),
+                    child: deleting
+                        ? const ButtonSpinner(
+                            size: 18,
+                            color: Color(0xFFFF5216),
+                          )
+                        : const Icon(
+                            Icons.delete_outline_rounded,
+                            color: Color(0xFFFF5216),
+                            size: 18,
+                          ),
                   ),
                 ),
                 const SizedBox(height: 2),

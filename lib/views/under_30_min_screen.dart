@@ -1,3 +1,4 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/home_controller.dart';
@@ -5,16 +6,22 @@ import '../widgets/app_back_button.dart';
 import 'widgets/search_camera_button.dart';
 import '../widgets/filter_chip_style.dart';
 import 'coupons_screen.dart';
-import 'restaurant_details_screen.dart';
 import 'widgets/rating_offer_badges.dart';
 
 import '../utils/app_fonts.dart';
 import '../utils/store_labels.dart';
+import 'widgets/search_mic_button.dart';
+import '../utils/open_vendor_card.dart';
 
 class Under30MinScreen extends StatelessWidget {
   final String title;
 
-  const Under30MinScreen({super.key, this.title = 'Food'});
+  /// The stores to list. Home's Under 30 Minutes passes nothing and lists
+  /// every category (food, grocery, pharmacy, water); the Food screen passes
+  /// its restaurants so its See all stays restaurants only.
+  final List<Map<String, dynamic>>? items;
+
+  const Under30MinScreen({super.key, this.title = 'Food', this.items});
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +49,8 @@ class Under30MinScreen extends StatelessWidget {
 
     // Restaurants that deliver within 30 minutes, from homeHub's
     // under_30_minutes (loaded with Home).
-    final List<Map<String, dynamic>> items = controller.homeUnder30.toList();
+    final List<Map<String, dynamic>> items =
+        this.items ?? controller.homeUnder30.toList();
 
     return Container(
       decoration: const BoxDecoration(
@@ -152,20 +160,12 @@ class Under30MinScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFFF0E0),
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: Image.asset(
-                            "lib/assets/images/Voice.png",
-                            width: 16,
-                            height: 16,
-                            color: const Color(0xFFFF5216),
-                          ),
+                        SearchMicButton(
+                          controller: controller,
+                          onSearch: SearchMicButton.openGlobalSearch,
+                          size: 32,
+                          iconSize: 18,
+                          idleColor: const Color(0xFFFFF0E0),
                         ),
                       ],
                     ),
@@ -250,11 +250,7 @@ class Under30MinScreen extends StatelessWidget {
                             item['isTemporarilyClosed'] == true ||
                             item['isTemporarilyClosed'] == 'true';
                         return GestureDetector(
-                          onTap: () {
-                            Get.to(
-                              () => RestaurantDetailsScreen(restaurant: item),
-                            );
-                          },
+                          onTap: () => openVendorCard(item),
                           child: Container(
                             margin: const EdgeInsets.only(bottom: 16),
                             height: 220,
@@ -304,6 +300,7 @@ class Under30MinScreen extends StatelessWidget {
                                       PositionedDirectional(
                                         top: 10,
                                         start: 10,
+                                        end: 42,
                                         child: RatingOfferBadges.of(item),
                                       ),
                                       // Heart overlay
@@ -672,7 +669,7 @@ class Under30MinScreen extends StatelessWidget {
   }
 
   void _showFilterBottomSheet(BuildContext context) {
-    showModalBottomSheet(
+    showKeyboardAwareSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

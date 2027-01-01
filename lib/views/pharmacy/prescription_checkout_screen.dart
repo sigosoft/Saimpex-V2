@@ -1,3 +1,4 @@
+import '../../utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../widgets/app_back_button.dart';
@@ -30,11 +31,15 @@ class PrescriptionCheckoutScreen extends StatefulWidget {
   /// With it the screen asks the server for the delivery fee, tax and total.
   final int? prescriptionId;
 
+  /// The pharmacy's store id, to list its coupons.
+  final int? pharmacyId;
+
   const PrescriptionCheckoutScreen({
     super.key,
     required this.pharmacyName,
     required this.quoteAmount,
     this.prescriptionId,
+    this.pharmacyId,
   });
 
   @override
@@ -115,11 +120,10 @@ class _PrescriptionCheckoutScreenState
     super.dispose();
   }
 
-  int get _itemTotal => widget.quoteAmount.round();
+  num get _itemTotal => widget.quoteAmount;
 
   /// The amount charged is the quote from the pharmacy.
-  int get _toPay =>
-      _preview == null ? _itemTotal : _previewNum('grand_total').round();
+  num get _toPay => _preview == null ? _itemTotal : _previewNum('grand_total');
 
   String get _addressTitle => SelectLocationController.deliveryLabel.value;
 
@@ -536,7 +540,10 @@ class _PrescriptionCheckoutScreenState
         const Spacer(),
         GestureDetector(
           onTap: () async {
-            final code = await showCouponsSheet(context);
+            final code = await showCouponsSheet(
+              context,
+              vendorId: widget.pharmacyId,
+            );
             if (code == null || !mounted) return;
             setState(() => _couponController.text = code);
             _loadPreview();
@@ -678,10 +685,7 @@ class _PrescriptionCheckoutScreenState
             ),
           ),
           const SizedBox(height: 14),
-          _summaryRow(
-            'pw_item_total'.tr,
-            'mru'.trParams({'amount': '$_itemTotal'}),
-          ),
+          _summaryRow('pw_item_total'.tr, mruMoney(_itemTotal)),
           const SizedBox(height: 10),
           if (_preview == null)
             Text(
@@ -696,23 +700,18 @@ class _PrescriptionCheckoutScreenState
             if (isDelivery) ...[
               _summaryRow(
                 'pw_delivery_fee'.tr,
-                'mru'.trParams({
-                  'amount': '${_previewNum('delivery_charge').round()}',
-                }),
+                mruMoney(_previewNum('delivery_charge')),
               ),
               const SizedBox(height: 10),
             ],
             if (_previewNum('tax') > 0) ...[
-              _summaryRow(
-                'svc_tax'.tr,
-                'mru'.trParams({'amount': '${_previewNum('tax').round()}'}),
-              ),
+              _summaryRow('svc_tax'.tr, mruMoney(_previewNum('tax'))),
               const SizedBox(height: 10),
             ],
             if (_previewNum('coupon_discount') > 0)
               _summaryRow(
                 'orders_coupon_discount'.tr,
-                '- ${'mru'.trParams({'amount': '${_previewNum('coupon_discount').round()}'})}',
+                '- ${mruMoney(_previewNum('coupon_discount'))}',
                 valueColor: const Color(0xFF7DD87D),
               ),
           ],
@@ -732,7 +731,7 @@ class _PrescriptionCheckoutScreenState
               ),
               const Spacer(),
               Text(
-                'mru'.trParams({'amount': '$_toPay'}),
+                mruMoney(_toPay),
                 style: AppFonts.outfit(
                   color: Colors.white,
                   fontSize: 18,
@@ -805,7 +804,7 @@ class _PrescriptionCheckoutScreenState
         ),
         alignment: Alignment.center,
         child: Text(
-          'water_sub_pay'.trParams({'amount': '$_toPay'}),
+          'water_sub_pay'.trParams({'amount': moneyText(_toPay)}),
           style: AppFonts.outfit(
             color: Colors.white,
             fontSize: 15,

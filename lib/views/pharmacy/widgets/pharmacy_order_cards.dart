@@ -268,6 +268,7 @@ class _PharmacyQuotationReadyCardState
                         },
                         child: Container(
                           height: 42,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFF5216),
                             borderRadius: BorderRadius.circular(30),
@@ -282,12 +283,17 @@ class _PharmacyQuotationReadyCardState
                                 size: 15,
                               ),
                               const SizedBox(width: 6),
-                              Text(
-                                'pw_chat_with_pharmacy'.tr,
-                                style: AppFonts.outfit(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'pw_chat_with_pharmacy'.tr,
+                                    style: AppFonts.outfit(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -366,6 +372,11 @@ class _PharmacyQuotationReadyCardState
     );
   }
 }
+
+/// Prescription requests being withdrawn and orders being rated from a card,
+/// so a repeated tap sends nothing.
+final _withdrawing = <int>{};
+final _rating = <int>{};
 
 class PharmacyActiveOrderCard extends StatelessWidget {
   final String pharmacyName;
@@ -446,7 +457,7 @@ class PharmacyActiveOrderCard extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !_withdrawing.add(id)) return;
     try {
       final message = await Get.find<PharmacyRepository>().cancelPrescription(
         prescriptionId: id,
@@ -459,6 +470,8 @@ class PharmacyActiveOrderCard extends StatelessWidget {
       onChanged?.call();
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      _withdrawing.remove(id);
     }
   }
 
@@ -490,6 +503,7 @@ class PharmacyActiveOrderCard extends StatelessWidget {
           isDelivery: statusText != 'SELF PICKUP',
           pharmacyName: pharmacyName,
           prescriptionImageUrl: prescriptionUrl,
+          vendorId: vendorId,
         ),
       );
     } else {
@@ -498,6 +512,8 @@ class PharmacyActiveOrderCard extends StatelessWidget {
           orderId: orderId,
           apiOrderId: apiOrderId,
           isDelivery: statusText != 'SELF PICKUP',
+          vendorId: vendorId,
+          orderType: 3,
         ),
       );
     }
@@ -508,11 +524,14 @@ class PharmacyActiveOrderCard extends StatelessWidget {
     if (id == null || id < 1 || !Get.isRegistered<OrderRepository>()) return;
     final orders = Get.find<OrderRepository>();
     final language = apiLanguageCode();
+    if (!_rating.add(id)) return;
     try {
       await orders.rating(orderId: id, language: language);
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
       return;
+    } finally {
+      _rating.remove(id);
     }
     if (!context.mounted) return;
     var vendorRating = 5;
@@ -579,7 +598,7 @@ class PharmacyActiveOrderCard extends StatelessWidget {
     final driverText = driverComment.text.trim();
     vendorComment.dispose();
     driverComment.dispose();
-    if (submitted != true) return;
+    if (submitted != true || !_rating.add(id)) return;
     try {
       final message = await orders.submitRating(
         orderId: id,
@@ -593,6 +612,8 @@ class PharmacyActiveOrderCard extends StatelessWidget {
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
       return;
+    } finally {
+      _rating.remove(id);
     }
     final vendor = vendorId;
     if (vendor == null || vendor < 1 || !context.mounted) return;

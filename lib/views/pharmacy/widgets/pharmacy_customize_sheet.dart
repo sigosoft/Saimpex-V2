@@ -1,8 +1,11 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../utils/app_fonts.dart';
 import '../../../utils/currency.dart';
+import '../../widgets/search_mic_button.dart';
 void showPharmacyCustomizeSheet(
   BuildContext context, {
   required Map<String, dynamic> food,
@@ -37,7 +40,7 @@ void showPharmacyCustomizeSheet(
   final String qtyText1 = portion.isEmpty ? '1 Pack' : portion;
   final String qtyPrice1 = '${food['price'] ?? mruAmount(0)}';
 
-  showModalBottomSheet(
+  showKeyboardAwareSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -208,6 +211,9 @@ void showPharmacyCustomizeSheet(
                               child: TextField(
                                 controller: quantityController,
                                 keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
                                 style: AppFonts.outfit(
                                   fontSize: 12,
                                   color: const Color(0xFF2C2520),
@@ -288,18 +294,11 @@ void showPharmacyCustomizeSheet(
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  Container(
-                                    width: 28,
-                                    height: 28,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFFFF0EA),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.mic_none_rounded,
-                                      color: Color(0xFFFF5216),
-                                      size: 15,
-                                    ),
+                                  SearchMicButton(
+                                    controller: notesController,
+                                    append: true,
+                                    size: 28,
+                                    iconSize: 15,
                                   ),
                                 ],
                               ),

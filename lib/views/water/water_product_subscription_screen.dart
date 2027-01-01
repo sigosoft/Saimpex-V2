@@ -190,11 +190,6 @@ class _WaterProductSubscriptionScreenState
     return null;
   }
 
-  int parsePrice(String priceStr) {
-    final clean = priceStr.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(clean) ?? 0;
-  }
-
   String _formatDate(DateTime date) {
     const months = [
       'pw_month_jan',

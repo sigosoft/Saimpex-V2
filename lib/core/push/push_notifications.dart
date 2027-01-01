@@ -91,6 +91,10 @@ class PushNotifications {
           )) {
         return;
       }
+      if (message.data['type'] == 'chat' &&
+          Get.isRegistered<HomeController>()) {
+        unawaited(Get.find<HomeController>().loadChatUnread(force: true));
+      }
       _show(message);
     });
     FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(m.data));

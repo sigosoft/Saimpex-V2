@@ -1,3 +1,4 @@
+import '../../../utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -57,7 +58,7 @@ class _PharmacyOrderDetailLoaderState extends State<PharmacyOrderDetailLoader> {
 String orderMoneyText(dynamic value, {bool negative = false}) {
   final number = double.tryParse('${value ?? ''}');
   if (number == null) return 'mru'.trParams({'amount': '—'});
-  final amount = '${number.round()}';
+  final amount = moneyText(number);
   return 'mru'.trParams({
     'amount': negative && number > 0 ? '-$amount' : amount,
   });

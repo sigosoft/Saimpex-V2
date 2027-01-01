@@ -9,6 +9,7 @@ import '../core/network/api_exception.dart';
 import '../models/driver_chat_repository.dart';
 import '../utils/api_language.dart';
 import '../utils/app_fonts.dart';
+import '../utils/mauritania_time.dart';
 import '../utils/toast_helper.dart';
 import '../widgets/app_back_button.dart';
 
@@ -46,7 +47,8 @@ class DriverChatScreen extends StatefulWidget {
   State<DriverChatScreen> createState() => _DriverChatScreenState();
 }
 
-class _DriverChatScreenState extends State<DriverChatScreen> {
+class _DriverChatScreenState extends State<DriverChatScreen>
+    with WidgetsBindingObserver {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   List<Map<String, dynamic>> _messages = [];
@@ -56,19 +58,37 @@ class _DriverChatScreenState extends State<DriverChatScreen> {
   bool _loading = true;
   bool _sending = false;
   Timer? _poll;
+  bool _inFront = true;
+
+  /// Goes up with every send: a load that started before it is out of date
+  /// and would hide the message just sent.
+  int _sends = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     DriverChatScreen._openOrderId = widget.orderId;
     DriverChatScreen._refreshOpen = () => _load(quiet: true);
     _withName = widget.driverName;
     _load();
-    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _load(quiet: true));
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) {
+      // Loading marks the driver's messages read, so not while the app is in
+      // the background.
+      if (_inFront && !_sending) _load(quiet: true);
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final inFront = state == AppLifecycleState.resumed;
+    if (inFront && !_inFront) _load(quiet: true);
+    _inFront = inFront;
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     if (DriverChatScreen._openOrderId == widget.orderId) {
       DriverChatScreen._openOrderId = null;
@@ -80,12 +100,13 @@ class _DriverChatScreenState extends State<DriverChatScreen> {
   }
 
   Future<void> _load({bool quiet = false}) async {
+    final sends = _sends;
     try {
       final data = await DriverChatRepository.instance.thread(
         widget.orderId,
         apiLanguageCode(),
       );
-      if (!mounted) return;
+      if (!mounted || sends != _sends) return;
       final list = data['messages'];
       final before = _messages.length;
       setState(() {
@@ -126,6 +147,7 @@ class _DriverChatScreenState extends State<DriverChatScreen> {
     final text = _input.text.trim();
     if ((text.isEmpty && imagePath == null) || _sending) return;
     setState(() => _sending = true);
+    _sends++;
     try {
       final sent = await DriverChatRepository.instance.send(
         widget.orderId,
@@ -133,6 +155,7 @@ class _DriverChatScreenState extends State<DriverChatScreen> {
         text: imagePath == null ? text : null,
         imagePath: imagePath,
       );
+      _sends++;
       if (!mounted) return;
       if (imagePath == null) _input.clear();
       if (sent != null) {
@@ -143,6 +166,8 @@ class _DriverChatScreenState extends State<DriverChatScreen> {
       }
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+      // The order may have finished meanwhile: shows the closed bar.
+      if (mounted) await _load(quiet: true);
     } catch (_) {
       showAppToast(
         'driver_chat_send_failed'.tr,
@@ -184,7 +209,7 @@ class _DriverChatScreenState extends State<DriverChatScreen> {
   }
 
   String _time(String? iso) {
-    final at = DateTime.tryParse(iso ?? '')?.toLocal();
+    final at = parseMauritaniaTime(iso);
     if (at == null) return '';
     final h = at.hour.toString().padLeft(2, '0');
     final m = at.minute.toString().padLeft(2, '0');

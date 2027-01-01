@@ -1,3 +1,4 @@
+import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -20,15 +21,20 @@ import 'under_30_min_screen.dart';
 import '../utils/app_fonts.dart';
 import '../utils/delivery_time_sort.dart';
 import '../utils/store_labels.dart';
+import 'widgets/search_mic_button.dart';
 
 class CategoryScreen extends StatefulWidget {
   final String categoryName;
   final bool showUnder30Minutes;
 
+  /// Opens the food list with its Offers filter already on (tier benefit).
+  final bool offersOnly;
+
   const CategoryScreen({
     super.key,
     required this.categoryName,
     this.showUnder30Minutes = true,
+    this.offersOnly = false,
   });
 
   @override
@@ -58,6 +64,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
   List<Map<String, dynamic>> mapStores = const [];
   String trendingTitle = '';
   int? _activeCategoryId;
+
+  // Latest request wins: a slow answer for the previous category or search
+  // must not replace the current one.
+  int _restaurantsRequest = 0;
 
   /// Quick filters for the restaurant search (veg, offers, rating), keyed by API param.
   final Map<String, String> _searchFilters = {};
@@ -98,8 +108,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
     if (_isFoodCategory) {
       subcategories = const [];
       _foodCategoriesLoading = true;
+      if (widget.offersOnly) _searchFilters['offers'] = '1';
       _loadFoodCategories();
-      _loadRestaurantHome();
+      _loadRestaurantHome(filters: Map<String, String>.from(_searchFilters));
     }
   }
 
@@ -111,6 +122,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }) async {
     if (!Get.isRegistered<FoodRepository>()) return;
     if (!mounted) return;
+    final request = ++_restaurantsRequest;
     setState(() => _restaurantsLoading = true);
 
     // A keyword or quick filter goes through the search API; otherwise the home feed loads
@@ -126,15 +138,20 @@ class _CategoryScreenState extends State<CategoryScreen> {
           filters: filters,
           categoryId: categoryId,
         );
-        if (!mounted) return;
+        if (!mounted || request != _restaurantsRequest) return;
         setState(() {
           _restaurantsLoading = false;
           items = _shape(found.restaurants);
+          // Store Map shows the results too, not the home's pins.
+          mapStores = const [];
         });
       } on ApiException catch (error) {
-        if (!mounted) return;
+        if (!mounted || request != _restaurantsRequest) return;
         setState(() => _restaurantsLoading = false);
         showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+      } catch (_) {
+        if (!mounted || request != _restaurantsRequest) return;
+        setState(() => _restaurantsLoading = false);
       }
       return;
     }
@@ -147,7 +164,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
         categoryId: categoryId,
       );
 
-      if (!mounted) return;
+      if (!mounted || request != _restaurantsRequest) return;
       setState(() {
         _restaurantsLoading = false;
         items = _shape(
@@ -160,11 +177,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
         }
       });
     } on ApiException catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _restaurantsRequest) return;
       setState(() => _restaurantsLoading = false);
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _restaurantsRequest) return;
       setState(() => _restaurantsLoading = false);
     }
   }
@@ -371,20 +388,12 @@ class _CategoryScreenState extends State<CategoryScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF0E0),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Image.asset(
-                "lib/assets/images/Voice.png",
-                width: 16,
-                height: 16,
-                color: const Color(0xFFFF5216),
-              ),
+            SearchMicButton(
+              controller: _searchController,
+              onSearch: (_) => _reloadRestaurants(),
+              size: 32,
+              iconSize: 18,
+              idleColor: const Color(0xFFFFF0E0),
             ),
           ],
         ),
@@ -772,6 +781,30 @@ class _CategoryScreenState extends State<CategoryScreen> {
     );
   }
 
+  /// The map's pins, each with the full restaurant card (cuisine, reviews,
+  /// delivery time, fee, open status) when the lists above have it; the pin
+  /// list itself only carries the basics.
+  List<Map<String, dynamic>> get _mapCards {
+    if (mapStores.isEmpty) return items;
+    final cards = <String, Map<String, dynamic>>{};
+    for (final card in [...under30Restaurants, ...items]) {
+      final id = '${card['restaurant_id'] ?? card['id'] ?? ''}';
+      if (id.isNotEmpty) cards[id] = card;
+    }
+    return [
+      for (final pin in mapStores)
+        () {
+          final card = cards['${pin['restaurant_id'] ?? pin['id'] ?? ''}'];
+          if (card == null) return pin;
+          final merged = {...pin, ...card};
+          for (final key in const ['latitude', 'longitude']) {
+            if ('${card[key] ?? ''}'.isEmpty) merged[key] = pin[key];
+          }
+          return merged;
+        }(),
+    ];
+  }
+
   Widget _buildTrendingSectionHeader({
     required bool showSeeAll,
     VoidCallback? onSeeAll,
@@ -808,7 +841,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
               // The home's map pins, else the restaurants listed here.
               onTap: () => Get.to(
                 () => StoreMapScreen(
-                  stores: mapStores.isNotEmpty ? mapStores : items,
+                  stores: _mapCards,
+                  openLabelKey: 'core_store_map_view_menu',
                   onOpen: (store) =>
                       Get.to(() => RestaurantDetailsScreen(restaurant: store)),
                 ),
@@ -880,6 +914,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   PositionedDirectional(
                     top: 10,
                     start: 10,
+                    end: 42,
                     child: RatingOfferBadges.of(item),
                   ),
                   PositionedDirectional(
@@ -1112,7 +1147,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
               ),
               if (under30Restaurants.isNotEmpty)
                 SeeAllButton(
-                  onTap: () => Get.to(() => const Under30MinScreen()),
+                  onTap: () =>
+                      Get.to(() => Under30MinScreen(items: under30Restaurants)),
                 ),
             ],
           ),
@@ -1200,6 +1236,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   PositionedDirectional(
                     top: 10,
                     start: 10,
+                    end: 10,
                     child: RatingOfferBadges.of(item),
                   ),
                   PositionedDirectional(
@@ -1471,7 +1508,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   Future<void> _showFilterBottomSheet(BuildContext context) async {
-    final result = await showModalBottomSheet<Map<String, String>>(
+    final result = await showKeyboardAwareSheet<Map<String, String>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

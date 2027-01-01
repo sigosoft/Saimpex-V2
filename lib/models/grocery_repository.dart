@@ -7,6 +7,7 @@ import '../core/network/dio_client.dart';
 import '../utils/store_labels.dart';
 import '../utils/order_status_label.dart';
 import '../utils/currency.dart';
+import '../utils/variant_stock.dart';
 
 class GroceryHomeResult {
   final List<Map<String, dynamic>> sliders;
@@ -189,8 +190,9 @@ class GroceryRepository {
     String? offers,
     String? priceRange,
     String? tags,
-    int limit = 20,
-    int fastLimit = 20,
+    // The server's maximums, so no nearby store is cut from the list.
+    int limit = 50,
+    int fastLimit = 30,
     String city = '',
   }) async {
     final payload = <String, dynamic>{
@@ -411,10 +413,10 @@ class GroceryRepository {
         ? localizedStoreText(raw['offer_text'])
         : (raw['offer_percentage'] != null &&
                   _asInt(raw['offer_percentage']) > 0
-              ? offLabel(raw['offer_percentage'])
+              ? storeOffLabel(raw['offer_percentage'])
               : (raw['max_offer_percentage'] != null &&
                         _asInt(raw['max_offer_percentage']) > 0
-                    ? offLabel(raw['max_offer_percentage'])
+                    ? storeOffLabel(raw['max_offer_percentage'])
                     : ''));
 
     final points = raw['points_text']?.toString().trim().isNotEmpty == true
@@ -593,7 +595,7 @@ class GroceryRepository {
     String keyword = '',
     Map<String, String> filters = const {},
     int? categoryId,
-    int limit = 20,
+    int limit = 100,
   }) async {
     String field(String key) => filters[key]?.trim() ?? '';
     final envelope = await _send(
@@ -944,11 +946,9 @@ class GroceryRepository {
       'name': product['name']?.toString().trim() ?? '',
       'image': ApiConstants.mediaUrl(product['image']?.toString()) ?? '',
       'quantity': quantity,
-      'unitText': mruAmount(selling.round()),
-      'lineText': mruAmount((selling * quantity).round()),
-      'originalText': discount > 0 && price > discount
-          ? mruAmount(price.round())
-          : '',
+      'unitText': mruMoney(selling),
+      'lineText': mruMoney(selling * quantity),
+      'originalText': discount > 0 && price > discount ? mruMoney(price) : '',
     };
   }
 
@@ -1081,7 +1081,7 @@ class GroceryRepository {
         'sellingPrice': selling,
         'originalPrice': price > selling ? _moneyText(price) : '',
         'stock': stock,
-        'inStock': stock > 0,
+        'inStock': variantInStock(m),
         'raw': m,
       });
     }

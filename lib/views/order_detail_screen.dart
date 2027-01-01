@@ -16,6 +16,8 @@ import '../widgets/cancel_order_bottom_sheet.dart';
 import '../widgets/cancel_reason_note.dart';
 import '../utils/order_status_label.dart';
 import 'widgets/scheduled_for_banner.dart';
+import 'widgets/order_modified_notice.dart';
+import 'widgets/tracking_widgets.dart';
 
 import '../utils/app_fonts.dart';
 import '../utils/api_language.dart';
@@ -131,6 +133,7 @@ class OrderDetailScreen extends StatelessWidget {
                   children: [
                     const SizedBox(height: 8),
                     ScheduledForBanner(detail: detail),
+                    OrderModifiedNotice(detail: detail),
 
                     // 2. Order Status Stepper Card
                     Container(
@@ -204,21 +207,32 @@ class OrderDetailScreen extends StatelessWidget {
                                 // Connector Lines
                                 Positioned(
                                   top: 18,
-                                  left: 30,
-                                  right: 30,
-                                  // Orange only up to the reached step; it
-                                  // was fixed at "On the way" (CA-18).
+                                  left: 0,
+                                  right: 0,
+                                  // Five equal columns: the line runs from the
+                                  // centre of the first to the centre of the
+                                  // last, orange only up to the reached step
+                                  // (it was fixed at "On the way", CA-18).
                                   child: Row(
                                     children: [
-                                      for (var i = 1; i <= 3; i++)
-                                        Expanded(
-                                          child: Container(
-                                            height: 2,
-                                            color: _stage >= i
-                                                ? const Color(0xFFFF5216)
-                                                : const Color(0xFFEAD8C9),
-                                          ),
+                                      const Spacer(),
+                                      Expanded(
+                                        flex: (_stepCount - 1) * 2,
+                                        child: Row(
+                                          children: [
+                                            for (var i = 1; i < _stepCount; i++)
+                                              Expanded(
+                                                child: Container(
+                                                  height: 2,
+                                                  color: _stage >= i
+                                                      ? const Color(0xFFFF5216)
+                                                      : const Color(0xFFEAD8C9),
+                                                ),
+                                              ),
+                                          ],
                                         ),
+                                      ),
+                                      const Spacer(),
                                     ],
                                   ),
                                 ),
@@ -305,69 +319,72 @@ class OrderDetailScreen extends StatelessWidget {
                           ],
                         ),
                       )
-                    else ...[
-                      // Address Card
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.04),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 34,
-                              height: 34,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFFFF0EA),
-                                shape: BoxShape.circle,
+                    else
+                      // PIN, address and driver cards (PIN and driver come from trackOrder).
+                      _DeliveryTracking(
+                        orderId: apiOrderId,
+                        isCancelled: isCancelled,
+                        addressCard: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
                               ),
-                              child: const Icon(
-                                Icons.home_outlined,
-                                color: Color(0xFFFF5216),
-                                size: 18,
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFFFF0EA),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.home_outlined,
+                                  color: Color(0xFFFF5216),
+                                  size: 18,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _apiText('location', ''),
-                                    style: AppFonts.outfit(
-                                      color: const Color(0xFF2C2520),
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'orders_from_vendor'.trParams({
-                                      'name': _apiText(
-                                        'vendor_name',
-                                        'orders_the_restaurant'.tr,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _apiText('location', ''),
+                                      style: AppFonts.outfit(
+                                        color: const Color(0xFF2C2520),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
                                       ),
-                                    }),
-                                    style: AppFonts.outfit(
-                                      color: const Color(0xFF8C7D73),
-                                      fontSize: 11,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'orders_from_vendor'.trParams({
+                                        'name': _apiText(
+                                          'vendor_name',
+                                          'orders_the_restaurant'.tr,
+                                        ),
+                                      }),
+                                      style: AppFonts.outfit(
+                                        color: const Color(0xFF8C7D73),
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ],
 
                     const SizedBox(height: 18),
 
@@ -431,6 +448,27 @@ class OrderDetailScreen extends StatelessWidget {
                             'orders_item_total'.tr,
                             _amount('sub_total', ''),
                           ),
+                          // Coupon or goodwill discount; without it the lines
+                          // did not add up to the total.
+                          if (discountText(detail['discount'])
+                              case final discount?) ...[
+                            const SizedBox(height: 8),
+                            _buildPaymentRow(
+                              'st_discount'.tr,
+                              discount,
+                              isOrange: true,
+                            ),
+                          ],
+                          // Store points used on the order (LOY-01).
+                          if (discountText(detail['points_discount'])
+                              case final points?) ...[
+                            const SizedBox(height: 8),
+                            _buildPaymentRow(
+                              'cart_redeemed_points'.tr,
+                              points,
+                              isOrange: true,
+                            ),
+                          ],
                           if (!isSelfPickup) ...[
                             const SizedBox(height: 8),
                             _buildPaymentRow(
@@ -688,7 +726,11 @@ class OrderDetailScreen extends StatelessWidget {
     );
   }
 
-  /// 0 placed, 1 preparing, 2 on the way (or ready for pickup), 3 delivered.
+  /// Delivery orders show five steps: placed, preparing, on the way, driver
+  /// arrived, delivered.
+  static const int _stepCount = 5;
+
+  /// 0 placed, 1 preparing, 2 on the way, 3 driver arrived, 4 delivered.
   int get _stage {
     // The numeric status decides (the label text broke in French/Arabic and
     // left only "Order placed" ticked on an on-the-way order, BUG-011).
@@ -702,10 +744,10 @@ class OrderDetailScreen extends StatelessWidget {
       if (pickup) {
         return code >= 9 ? 3 : (code >= 4 ? 2 : (code >= 2 ? 1 : 0));
       }
-      return OrderTracking.fromJson(detail).stage;
+      return OrderTracking.fromJson(detail).deliveryStage;
     }
     final label = _apiText('status_label', '').toLowerCase();
-    if (label.contains('deliver') || label.contains('complete')) return 3;
+    if (label.contains('deliver') || label.contains('complete')) return 4;
     if (label.contains('way') || label.contains('ready')) return 2;
     if (label.contains('prepar') || label.contains('accept')) return 1;
     return 0;
@@ -727,12 +769,14 @@ class OrderDetailScreen extends StatelessWidget {
           : (tracking.timeOf(8).isNotEmpty
                 ? tracking.timeOf(8)
                 : tracking.timeOf(7)),
+      if (!pickup) tracking.driverArrivedTime,
       tracking.timeOf(9),
     ];
     final titles = [
       'orders_step_placed'.tr,
       'orders_step_preparing'.tr,
       pickup ? 'orders_step_ready'.tr : 'orders_step_on_the_way'.tr,
+      if (!pickup) 'orders_step_arrived'.tr,
       pickup ? 'core_status_9_pickup'.tr : 'orders_step_delivered'.tr,
     ];
     final assets = [
@@ -741,16 +785,20 @@ class OrderDetailScreen extends StatelessWidget {
       pickup
           ? 'lib/assets/images/readyforpickup.png'
           : 'lib/assets/images/ontheway.png',
+      if (!pickup) null,
       null,
     ];
     return [
       for (var i = 0; i < titles.length; i++)
-        _buildStepperNode(
-          isActive: i <= stage,
-          icon: Icons.check,
-          iconAsset: assets[i],
-          title: titles[i],
-          time: times[i],
+        // Equal columns so five steps fit a small screen.
+        Expanded(
+          child: _buildStepperNode(
+            isActive: i <= stage,
+            icon: !pickup && i == 3 ? Icons.location_on_outlined : Icons.check,
+            iconAsset: assets[i],
+            title: titles[i],
+            time: times[i],
+          ),
         ),
     ];
   }
@@ -801,8 +849,8 @@ class OrderDetailScreen extends StatelessWidget {
     String? iconAsset,
     bool showGlow = false,
   }) {
-    return SizedBox(
-      width: 76,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 1),
       child: Column(
         children: [
           Container(
@@ -1074,6 +1122,80 @@ class _PickupAddressState extends State<_PickupAddress> {
               ],
             ),
           ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Under Delivery Details: the Delivery PIN card (once a driver is assigned,
+/// until the order is delivered), the address card, and the driver card. The
+/// PIN and driver come from customer/trackOrder; until that answers (or if it
+/// fails) only the address card shows.
+class _DeliveryTracking extends StatefulWidget {
+  const _DeliveryTracking({
+    required this.orderId,
+    required this.isCancelled,
+    required this.addressCard,
+  });
+
+  final int? orderId;
+  final bool isCancelled;
+  final Widget addressCard;
+
+  @override
+  State<_DeliveryTracking> createState() => _DeliveryTrackingState();
+}
+
+class _DeliveryTrackingState extends State<_DeliveryTracking> {
+  OrderTracking? _tracking;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final id = widget.orderId;
+    if (id == null ||
+        widget.isCancelled ||
+        !Get.isRegistered<OrderRepository>()) {
+      return;
+    }
+    try {
+      final data = await Get.find<OrderRepository>().trackOrder(
+        orderId: id,
+        language: apiLanguageCode(),
+      );
+      if (!mounted) return;
+      setState(() => _tracking = OrderTracking.fromJson(data));
+    } on ApiException catch (_) {
+      // Keep the address card alone.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = _tracking;
+    // The PIN is for the door hand-over: needs a driver (or the trip under
+    // way) and is gone once the order is finished.
+    final showPin =
+        data != null &&
+        data.showsDeliveryPin &&
+        !data.isFinished &&
+        (data.hasDriver || data.stage >= 2);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showPin) ...[
+          TrackingSummary.pinCard(data.deliveryPin, orderCode: data.orderCode),
+          const SizedBox(height: 10),
+        ],
+        widget.addressCard,
+        if (data != null && data.hasDriver) ...[
+          const SizedBox(height: 10),
+          TrackingSummary.driverCard(context, data),
         ],
       ],
     );

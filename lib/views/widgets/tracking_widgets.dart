@@ -6,6 +6,7 @@ import '../../models/order_tracking.dart';
 import '../../utils/app_fonts.dart';
 import '../../widgets/call_driver_button.dart';
 import '../../widgets/chat_driver_button.dart';
+
 /// The info panel under the tracking map: status, order tag, the four-step
 /// progress and the driver card, all from customer/trackOrder.
 class TrackingSummary extends StatelessWidget {
@@ -94,6 +95,34 @@ class TrackingSummary extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
+        // Batch trip: the driver delivers another order first.
+        if (data.batchMessage.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  Icons.info_outline_rounded,
+                  color: Color(0xFFFF5216),
+                  size: 15,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  data.batchMessage,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF7A6A60),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
         if (tag.isNotEmpty) ...[
           const SizedBox(height: 6),
           Text(
@@ -112,7 +141,7 @@ class TrackingSummary extends StatelessWidget {
         // placed while Admin had the PIN off have none: no card at all.
         if (data.showsDeliveryPin && !data.isFinished) ...[
           const SizedBox(height: 16),
-          _pinCard(data.deliveryPin),
+          pinCard(data.deliveryPin, orderCode: code),
         ],
         const SizedBox(height: 20),
         // A self-pickup order has no driver: show where to collect it.
@@ -128,7 +157,7 @@ class TrackingSummary extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          _driverCard(context, data),
+          driverCard(context, data),
         ],
       ],
     );
@@ -138,7 +167,13 @@ class TrackingSummary extends StatelessWidget {
 
   Widget _progress(OrderTracking data) {
     final pickup = _pickup(data);
-    final stage = pickup ? data.pickupStage : data.stage;
+    // A delivery order has a "Driver arrived" step before "Delivered"; pickup
+    // and courier orders keep their four steps.
+    final arrivedStep = !pickup && !data.isCourier;
+    final steps = arrivedStep ? 5 : 4;
+    final stage = pickup
+        ? data.pickupStage
+        : (arrivedStep ? data.deliveryStage : data.stage);
     Widget line(bool done) => Expanded(
       child: Container(
         height: 2,
@@ -150,54 +185,86 @@ class TrackingSummary extends StatelessWidget {
       children: [
         Positioned(
           top: 18,
-          left: 30,
-          right: 30,
+          left: 0,
+          right: 0,
+          // Equal columns: the line runs from the centre of the first node to
+          // the centre of the last.
           child: Row(
-            children: [line(stage >= 1), line(stage >= 2), line(stage >= 3)],
+            children: [
+              const Spacer(),
+              Expanded(
+                flex: (steps - 1) * 2,
+                child: Row(
+                  children: [for (var i = 1; i < steps; i++) line(stage >= i)],
+                ),
+              ),
+              const Spacer(),
+            ],
           ),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _node(
-              stage >= 0,
-              Icons.check,
-              'core_tracking_placed'.tr,
-              data.placedAt,
+            Expanded(
+              child: _node(
+                stage >= 0,
+                Icons.check,
+                'core_tracking_placed'.tr,
+                data.placedAt,
+              ),
             ),
-            _node(
-              stage >= 1,
-              Icons.shopping_bag_outlined,
-              preparingLabel.tr,
-              data.timeOf(3).isNotEmpty ? data.timeOf(3) : data.timeOf(2),
+            Expanded(
+              child: _node(
+                stage >= 1,
+                Icons.shopping_bag_outlined,
+                preparingLabel.tr,
+                data.timeOf(3).isNotEmpty ? data.timeOf(3) : data.timeOf(2),
+              ),
             ),
             if (pickup) ...[
-              _node(
-                stage >= 2,
-                Icons.storefront_outlined,
-                'core_tracking_ready_pickup'.tr,
-                data.timeOf(4),
+              Expanded(
+                child: _node(
+                  stage >= 2,
+                  Icons.storefront_outlined,
+                  'core_tracking_ready_pickup'.tr,
+                  data.timeOf(4),
+                ),
               ),
-              _node(
-                stage >= 3,
-                Icons.check,
-                'core_tracking_picked_up'.tr,
-                data.timeOf(9).isNotEmpty ? data.timeOf(9) : data.timeOf(7),
+              Expanded(
+                child: _node(
+                  stage >= 3,
+                  Icons.check,
+                  'core_tracking_picked_up'.tr,
+                  data.timeOf(9).isNotEmpty ? data.timeOf(9) : data.timeOf(7),
+                ),
               ),
             ] else ...[
-              _node(
-                stage >= 2,
-                Icons.delivery_dining_rounded,
-                'core_tracking_on_the_way'.tr,
-                // When the driver started the delivery (8); picked up (7) until then.
-                data.timeOf(8).isNotEmpty ? data.timeOf(8) : data.timeOf(7),
+              Expanded(
+                child: _node(
+                  stage >= 2,
+                  Icons.delivery_dining_rounded,
+                  'core_tracking_on_the_way'.tr,
+                  // When the driver started the delivery (8); picked up (7) until then.
+                  data.timeOf(8).isNotEmpty ? data.timeOf(8) : data.timeOf(7),
+                ),
               ),
-              _node(
-                stage >= 3,
-                Icons.check,
-                'core_tracking_delivered'.tr,
-                data.timeOf(9),
+              if (arrivedStep)
+                Expanded(
+                  child: _node(
+                    stage >= 3,
+                    Icons.location_on_outlined,
+                    'core_tracking_arrived'.tr,
+                    data.driverArrivedTime,
+                  ),
+                ),
+              Expanded(
+                child: _node(
+                  stage >= steps - 1,
+                  Icons.check,
+                  'core_tracking_delivered'.tr,
+                  data.timeOf(9),
+                ),
               ),
             ],
           ],
@@ -291,8 +358,8 @@ class TrackingSummary extends StatelessWidget {
   }
 
   Widget _node(bool active, IconData icon, String title, String time) {
-    return SizedBox(
-      width: 70,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 1),
       child: Column(
         children: [
           Container(
@@ -343,7 +410,13 @@ class TrackingSummary extends StatelessWidget {
     );
   }
 
-  Widget _pinCard(String pin) {
+  /// Also used by the order details screen.
+  ///
+  /// [orderCode] (e.g. ORD-001890) is shown in the title and the hint tells the
+  /// customer to give the driver the PIN of the order they are receiving: with
+  /// several orders in one trip each order has its own PIN.
+  static Widget pinCard(String pin, {String orderCode = ''}) {
+    final code = orderCode.trim().replaceFirst(RegExp(r'^#'), '');
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -361,7 +434,9 @@ class TrackingSummary extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'core_tracking_pin_title'.tr,
+                  code.isEmpty
+                      ? 'core_tracking_pin_title'.tr
+                      : 'core_tracking_pin_for'.trParams({'code': code}),
                   style: AppFonts.outfit(
                     color: const Color(0xFF2C2520),
                     fontSize: 13,
@@ -370,7 +445,9 @@ class TrackingSummary extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'core_tracking_pin_hint'.tr,
+                  code.isEmpty
+                      ? 'core_tracking_pin_hint'.tr
+                      : 'core_tracking_pin_receiving'.tr,
                   style: AppFonts.outfit(
                     color: const Color(0xFF8C7D73),
                     fontSize: 11,
@@ -397,7 +474,8 @@ class TrackingSummary extends StatelessWidget {
     );
   }
 
-  Widget _driverCard(BuildContext context, OrderTracking data) {
+  /// Also used by the order details screen.
+  static Widget driverCard(BuildContext context, OrderTracking data) {
     final placeholder = Container(
       width: 64,
       height: 64,

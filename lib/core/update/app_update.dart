@@ -19,6 +19,22 @@ class AppUpdate {
 
   static bool _shown = false;
   static bool _downShown = false;
+  static DateTime? _lastResumeCheck;
+
+  /// Store link while a forced update is on, null otherwise. The app-level
+  /// [ForceUpdateGuard] covers every page with the Update screen while this
+  /// is set, so no screen or deep link can skip it.
+  static final forcedLink = Rxn<String>();
+
+  /// Locks the whole app on the Update screen (forced update).
+  static void _lock(String link) {
+    final first = forcedLink.value == null;
+    forcedLink.value = link;
+    // First time: drop the page stack too, so Back can't reach old pages.
+    if (first) {
+      Get.offAll(() => UpdateRequiredScreen(force: true, storeLink: link));
+    }
+  }
 
   static Future<Map<String, dynamic>?> _settings() async {
     final response = await Get.find<DioClient>().dio.get(
@@ -74,16 +90,46 @@ class AppUpdate {
       final current = (await PackageInfo.fromPlatform()).version;
       if (latest.isEmpty || !isNewer(latest, current)) return false;
       _shown = true;
-      final screen = UpdateRequiredScreen(force: force, storeLink: link);
       if (force) {
-        Get.offAll(() => screen);
+        _lock(link);
       } else {
-        Get.to(() => screen);
+        Get.to(() => UpdateRequiredScreen(force: false, storeLink: link));
       }
       return true;
     } catch (error) {
       debugPrint('Update check skipped: $error');
       return false;
+    }
+  }
+
+  /// The app came back to the foreground: look again, so a force update
+  /// switched on while it sat in the background blocks it at once. Looks at
+  /// Admin's settings at most every 15 seconds, and only acts on a forced
+  /// update or maintenance (an optional update was already offered once).
+  static Future<void> checkOnResume() async {
+    if (kIsWeb || !Get.isRegistered<DioClient>()) return;
+    if (forcedLink.value != null) return;
+    final now = DateTime.now();
+    final last = _lastResumeCheck;
+    if (last != null && now.difference(last) < const Duration(seconds: 15)) {
+      return;
+    }
+    _lastResumeCheck = now;
+    try {
+      final settings = await _settings();
+      if (settings == null) return;
+      if ('${settings['maintenance_$_platform'] ?? 0}' == '1') {
+        showServerDown('${settings['maintenance_reason_$_platform'] ?? ''}');
+        return;
+      }
+      final prefix = Platform.isIOS ? 'app_store' : 'play_store';
+      final latest = '${settings['${prefix}_version'] ?? ''}'.trim();
+      final force = '${settings['${prefix}_update'] ?? 0}' == '1';
+      final link = '${settings['${prefix}_link'] ?? ''}'.trim();
+      final current = (await PackageInfo.fromPlatform()).version;
+      if (force && latest.isNotEmpty && isNewer(latest, current)) _lock(link);
+    } catch (error) {
+      debugPrint('Resume update check skipped: $error');
     }
   }
 
@@ -100,11 +146,10 @@ class AppUpdate {
       final link = '${settings['${prefix}_link'] ?? ''}'.trim();
       final current = (await PackageInfo.fromPlatform()).version;
       if (latest.isEmpty || !isNewer(latest, current)) return false;
-      final screen = UpdateRequiredScreen(force: force, storeLink: link);
       if (force) {
-        Get.offAll(() => screen);
+        _lock(link);
       } else {
-        Get.to(() => screen);
+        Get.to(() => UpdateRequiredScreen(force: false, storeLink: link));
       }
       return true;
     } catch (error) {

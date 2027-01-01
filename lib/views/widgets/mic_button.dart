@@ -31,14 +31,18 @@ class _MicButtonState extends State<MicButton>
     with SingleTickerProviderStateMixin {
   static const Color _active = Color(0xFFFF5216);
 
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  );
+  // Created in initState, not on first use: a mic that was never used would
+  // otherwise create it inside dispose(), which throws and leaves the closing
+  // page half removed.
+  late final AnimationController _pulse;
 
   @override
   void initState() {
     super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
     if (widget.listening) _pulse.repeat();
   }
 

@@ -11,6 +11,7 @@ import '../controllers/select_location_controller.dart';
 import '../core/network/api_exception.dart';
 import '../models/chatbot_repository.dart';
 import '../utils/ai_assistant_consent.dart';
+import '../utils/speech_turn.dart';
 import '../widgets/app_back_button.dart';
 
 import '../utils/app_fonts.dart';
@@ -35,6 +36,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final List<_ChatItem> _messages = [];
   final SpeechToText _speech = SpeechToText();
+  final SpeechTurn _turn = SpeechTurn();
   final FlutterTts _tts = FlutterTts();
 
   late String _languageCode;
@@ -44,7 +46,6 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
   /// Returned by the first reply; sent with every later message.
   int? _conversationId;
   bool _sending = false;
-  bool _speechReady = false;
   bool _listening = false;
 
   static const _languages = [
@@ -64,6 +65,28 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
     super.initState();
     _languageCode = widget.languageCode;
     _resetIdleTimer();
+    _resumeLatest();
+  }
+
+  /// Reopening the assistant continues the latest conversation (the server
+  /// keeps them), so the customer sees where they left off. "New chat" in
+  /// the history sheet still starts a fresh one. Silent when there is none
+  /// or the customer has no session.
+  Future<void> _resumeLatest() async {
+    if (!Get.isRegistered<ChatbotRepository>()) return;
+    try {
+      final rows = await Get.find<ChatbotRepository>().conversations(
+        _apiLanguage,
+      );
+      if (!mounted || rows.isEmpty) return;
+      // The customer already typed or picked something while this loaded.
+      if (_conversationId != null || _messages.isNotEmpty || _sending) return;
+      final id = int.tryParse('${rows.first['id']}');
+      if (id == null) return;
+      await _openConversation(id, silent: true);
+    } on ApiException {
+      // No history to show; the empty chat is fine.
+    }
   }
 
   Future<void> _agree() async {
@@ -189,25 +212,27 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
       return;
     }
     unawaited(_tts.stop());
+    bool? ready;
     try {
-      if (!_speechReady) {
-        _speechReady = await _speech.initialize(
-          onError: (_) {
-            if (mounted) setState(() => _listening = false);
-          },
-          onStatus: (status) {
-            if (!mounted) return;
-            if (status == 'done' || status == 'notListening') {
-              setState(() => _listening = false);
-            }
-          },
-        );
-      }
+      ready = await _turn.start(
+        onTaken: () {
+          if (mounted) setState(() => _listening = false);
+        },
+        onError: (_) {
+          if (mounted) setState(() => _listening = false);
+        },
+        onStatus: (status) {
+          if (!mounted) return;
+          if (status == 'done' || status == 'notListening') {
+            setState(() => _listening = false);
+          }
+        },
+      );
     } catch (_) {
-      _speechReady = false;
+      ready = false;
     }
-    if (!mounted) return;
-    if (!_speechReady) {
+    if (!mounted || ready == null) return;
+    if (!ready) {
       _showSnack(_inChatLanguage('core_home_search_allow_mic'));
       return;
     }
@@ -408,7 +433,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
     await _openConversation(picked);
   }
 
-  Future<void> _openConversation(int id) async {
+  Future<void> _openConversation(int id, {bool silent = false}) async {
     setState(() => _sending = true);
     try {
       final rows = await Get.find<ChatbotRepository>().transcript(
@@ -431,7 +456,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
           ]);
       });
     } on ApiException catch (error) {
-      if (mounted) _showSnack(error.message);
+      if (mounted && !silent) _showSnack(error.message);
     } finally {
       if (mounted) setState(() => _sending = false);
       _scrollToBottom();
@@ -454,7 +479,7 @@ class _ChatBotAiChatScreenState extends State<ChatBotAiChatScreen> {
   @override
   void dispose() {
     _idleTimer?.cancel();
-    _speech.cancel();
+    _turn.dispose();
     _tts.stop();
     _messageController.dispose();
     _scrollController.dispose();

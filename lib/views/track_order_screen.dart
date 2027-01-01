@@ -52,17 +52,28 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
     final home = tracking.deliveryLocation ?? homeLoc;
     // Without a driver location the rider pin is hidden (the store pin shows);
     // the route still starts at the store.
-    final rider = tracking.driverLocation ?? store;
+    // A delivered or cancelled order has no live driver: the last position
+    // the driver app reported is where it was last heard from, and showing
+    // the scooter back at the store contradicts the "Delivered" status.
+    final live = !tracking.isFinished;
+    final rider = (live ? tracking.driverLocation : null) ?? store;
     setState(() {
       restaurantLoc = store;
       homeLoc = home;
       riderLoc = rider;
-      _hasDriverLocation = tracking.driverLocation != null;
+      _hasDriverLocation = live && tracking.driverLocation != null;
     });
     _initMapData();
   }
 
   bool _hasDriverLocation = false;
+
+  /// The status card covers the bottom of the map. Its real height (it
+  /// changes with the status, the PIN and driver cards, the language and the
+  /// screen) is measured so the route is fitted above it: a fixed 280 left
+  /// the home pin hidden behind the card.
+  final GlobalKey _panelKey = GlobalKey();
+  double _panelHeight = 280;
 
   Set<Polyline> _polylines = {};
   Offset? _storeScreen;
@@ -163,6 +174,17 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
     return points;
   }
 
+  void _measurePanel() {
+    if (!mounted) return;
+    final box = _panelKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final height = box.size.height;
+    if ((height - _panelHeight).abs() < 1) return;
+    setState(() => _panelHeight = height);
+    // Changing the map padding does not move the camera by itself.
+    _fitRouteInView().then((_) => _updateMarkerScreens());
+  }
+
   Future<void> _fitRouteInView() async {
     final controller = _mapController;
     if (controller == null) return;
@@ -227,6 +249,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measurePanel());
     return Scaffold(
       backgroundColor: const Color(0xFFFFFDF9),
       appBar: PreferredSize(
@@ -296,7 +319,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
                     onCameraIdle: _updateMarkerScreens,
                     style: lightMapStyle,
                     polylines: _polylines,
-                    padding: const EdgeInsets.only(bottom: 280, top: 8),
+                    padding: EdgeInsets.only(bottom: _panelHeight, top: 8),
                     zoomControlsEnabled: false,
                     myLocationButtonEnabled: false,
                     compassEnabled: false,
@@ -349,7 +372,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
                 // 2. Sliding bottom panel card overlay
                 Align(
                   alignment: Alignment.bottomCenter,
-                  child: _panel(context),
+                  child: KeyedSubtree(key: _panelKey, child: _panel(context)),
                 ),
               ],
             ),

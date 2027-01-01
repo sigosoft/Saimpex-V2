@@ -1,3 +1,4 @@
+import '../../utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -258,7 +259,7 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
 
   /// The provider's price before tax; the cart's own estimate until the
   /// server answers.
-  int get _subtotal => (_quoted('subtotal') ?? _estimate).round();
+  num get _subtotal => _quoted('subtotal') ?? _estimate;
 
   /// The cart's own estimate until the server answers, on the server's rule:
   /// priced lines when there are any, otherwise the service's own price.
@@ -267,8 +268,8 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
     return (lines > 0 ? lines : widget.basePrice) + _productsTotal;
   }
 
-  int? get _tax => _quoted('tax')?.round();
-  int get _toPay => (_quoted('total') ?? _subtotal).round();
+  num? get _tax => _quoted('tax');
+  num get _toPay => _quoted('total') ?? _subtotal;
 
   // Translation keys.
   static const _months = [
@@ -1101,13 +1102,10 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          _detailRow('svc_total'.tr, 'mru'.trParams({'amount': '$_subtotal'})),
+          _detailRow('svc_total'.tr, mruMoney(_subtotal)),
           const SizedBox(height: 10),
           // "…" until the server has priced the booking.
-          _detailRow(
-            'svc_tax'.tr,
-            _tax == null ? '…' : 'mru'.trParams({'amount': '$_tax'}),
-          ),
+          _detailRow('svc_tax'.tr, _tax == null ? '…' : mruMoney(_tax!)),
           if (_quoteError != null) ...[
             const SizedBox(height: 10),
             Text(
@@ -1134,7 +1132,7 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
               ),
               const Spacer(),
               Text(
-                'mru'.trParams({'amount': '$_toPay'}),
+                mruMoney(_toPay),
                 style: AppFonts.outfit(
                   color: Colors.white,
                   fontSize: 18,
@@ -1201,7 +1199,7 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
           ),
           const SizedBox(height: 2),
           Text(
-            'mru'.trParams({'amount': '$_toPay'}),
+            mruMoney(_toPay),
             style: AppFonts.outfit(
               color: const Color(0xFFFF5216),
               fontSize: 20,
@@ -1233,7 +1231,7 @@ class _HomeCleaningCartScreenState extends State<HomeCleaningCartScreen> {
               child: Text(
                 _booking
                     ? 'svc_booking_in_progress'.tr
-                    : 'svc_pay_amount'.trParams({'amount': '$_toPay'}),
+                    : 'svc_pay_amount'.trParams({'amount': moneyText(_toPay)}),
                 style: AppFonts.outfit(
                   color: Colors.white,
                   fontSize: 16,

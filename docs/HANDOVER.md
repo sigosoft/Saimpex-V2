@@ -958,7 +958,7 @@ Compared the first screen of every module with Figma (`ZCYkkdqmKm6Hn5Hcm12Mxg`) 
 - **Empty band above embedded grids:** a `GridView` with no padding adds the status-bar height above itself. It showed as a gap under Home's categories, Account "Quick Actions", Pharmacy/Local Store categories, grocery and pharmacy store items, water supplier items, home-cleaning options and water subscriptions. Those nine grids now have `padding: EdgeInsets.zero` (`top: 10` for the pharmacy items).
 - **Pharmacy store header** lost the delivery time and discount the list card had: the store response sends them empty for some pharmacies and overwrote the card. Empty API fields no longer replace card values.
 - Checked, no change: grocery item ratings show only when the API has one (dev items have 0), as decided earlier.
-- Open, needs a decision: Grocery "SAIMPEX AI · Predictive" cards (Figma, no API); Local Store search has QR + filter where Figma has camera + mic; bottom bar 7 vs 5 items (PR #38).
+- Open, needs a decision: Grocery "SAIMPEX AI · Predictive" cards (Figma, no API); bottom bar 7 vs 5 items (PR #38).
 
 ### Phone-time order steps and laundry windows (11 Nov) ✅ in code
 Uses two backend fields from the 7 Nov changelog.
@@ -1086,7 +1086,183 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - **Helper:** `lib/utils/mauritania_time.dart` (`toMauritaniaTime`, `parseMauritaniaTime`, `mauritaniaNow`, `mauritaniaToday`). Its `mauritaniaNow` has the same fields as the one in `service_booking_submit.dart`; a file importing both must use only one.
 - **Checks:** `flutter analyze --no-pub` shows the same 5 issues as `main`. `test/mauritania_time_test.dart` has 3 tests, all passing. Not yet checked on a phone.
 
+### Batch trip: message and PIN order number (24 Dec) (`feature/batch-trip-pin-message`)
+- **Tracking:** `GET customer/trackOrder` now has `batch_delivery` (null for a normal order and before pickup). When `stops_before_you` is above 0 the tracking panel shows the message for the app language under the status (English if that language is missing); with 0 stops, or null, nothing shows. It refreshes with every tracking refresh. Nothing about other customers is shown.
+- **PIN card:** the title is now "PIN for ORD-001890" (FR "Code pour …", AR "رمز الطلب …") with the hint "Give the driver the PIN of the order you are receiving." It replaces the old "Give this code to the driver at the door." line; an order with no number keeps the old card. Used in the tracking panel (food, pharmacy, water, courier) and under Delivery Details in the order screen.
+- **Checks:** `flutter analyze --no-pub` is clean on the changed files; `test/batch_trip_test.dart` (message in en/fr/ar, 0 stops, missing language, PIN card text in en/fr/ar) passes. Not yet checked on a phone or with a real batch trip on dev.
+
+### Home cleaning: "ADD" no longer opens a blank screen (HOME-02, 28 Dec) (`fix/home-cleaning-add-blank`)
+- **Cause 1 (the blank screen):** the configure screen read a `display` name from each space, add-on and pest row, but the code that builds those rows only sets `label`. The null cast to String threw, so the screen failed (red box in debug, blank in release). It now uses `homeCleaningLabelText(label)`, which keeps custom provider names as they are.
+- **Cause 2:** `_isPestControl` ended with `|| _pestIssues.isNotEmpty`, a fixed non-empty list, so every service counted as pest control. Add-ons and the cleaning-products choice were hidden, and add-ons were priced at 0 and left out of the booking. That condition is removed.
+- **Checked on a phone (dev):** Nettoyage Pro Arafat Deep clean (2 bedrooms + 1 kitchen + 1 bathroom = 800 MRU), Maison Propre Deep Clean (4000, shows the products line) and Disinfection (3500, opens, reaches the cart with a slot). `flutter analyze --no-pub` is clean on the file.
+- **Not checked:** a service that has add-ons (none on dev right now), French/Arabic, iOS, paying for the booking.
+
+### "Chat with pharmacy" button in French (29 Dec) (`fix/pharmacy-chat-button-overflow`)
+
+- "Discuter avec la pharmacie" was wider than its button. The text now shrinks to fit, on the My Orders quote card, the quotation page and the pharmacy page.
+
+### Discount line in order payment details (29 Dec) (`fix/order-discount-line`)
+
+- An order with a coupon or an Admin goodwill discount showed a lower total with nothing explaining it. Food, grocery and both pharmacy order screens now show a Discount line when it is above 0 (water and courier already did).
+- Food and grocery read `discount` from `catalog/orderDetail`, new in the backend (API_CHANGELOG 29 Dec); until it is deployed the line stays hidden.
+
+### Edited orders: "Order updated" notice and history (FIN-06, 29 Dec) (`feature/order-modified-marker`)
+- **Backend (PR praveensigo/saimpex-backend-new#411):** `orderDetails`, `trackOrder` and `catalog/orderDetail` return `is_modified` and `modifications[]` (`at`, `at_iso`, `remark`). Needs `php artisan migrate` (`order_status_logs.is_edit`). Edits made before the migration are not marked, and the old totals are not stored, so there are no before/after amounts.
+- **App:** `OrderModifiedNotice` (`lib/views/widgets/order_modified_notice.dart`) shows an amber "Order updated" card with the latest edit time and a "View changes" list (newest first). It sits under the pre-order banner on the food/grocery/water order screen and the pharmacy order screen. Missing keys mean nothing is shown, so it is safe before the backend is deployed. The server's default English summary is shown translated. Strings are in `orders.dart` (en/fr/ar).
+- **Checks:** `flutter analyze --no-pub` is clean on the changed files; `test/order_modified_notice_test.dart` (7 tests: parsing, hidden for an unedited order, marker and history, French, Arabic) passes. **Not checked on a phone:** needs #411 merged, deployed and migrated on dev, then an order edited in the admin panel.
+
+### Red error screen after closing pages with a mic or photo (29 Dec) (`fix/mic-button-dispose`)
+- **Cause:** `MicButton` and `NetImage` created their animation on first use. When it was never used, `dispose()` created it, which throws ("Looking up a deactivated widget's ancestor is unsafe") and leaves the closing page half removed. Later frames then fail with `_elements.contains(element)`.
+- **Fix:** the mic creates it in `initState`; `NetImage` only disposes it if it was created. Test: `test/dispose_unused_animation_test.dart`.
+- **Rule:** don't use `late final x = AnimationController(...)` unless every path uses it before `dispose()`.
+- **Logs:** debug builds send Flutter errors to DevTools, not logcat. Run with `--dart-define=flutter.inspector.structuredErrors=false` to see them in logcat.
+
+### Coupon list shows the store's coupons (COUPON-02, 29 Dec) (`fix/coupon-list-store`)
+- **Bug:** "View Coupons" said no coupon was available on a restaurant cart although typing the code worked. `GET coupons` found the store from the general cart only, never from the food (catalog) cart, and a prescription checkout has no cart at all.
+- **App:** the cart and the prescription checkout send `vendor_id` to `GET coupons`. The empty text says a code can still be typed, and "Valid until" is translated (en/fr/ar).
+- **Backend:** needs the COUPON-02 PR in praveensigo/saimpex-backend-new (§6.16) deployed; an older server ignores `vendor_id`.
+- **Not built:** private codes (usable but not listed). There is no such field; it needs Praveen's decision.
+
+### Water suppliers and products that did not show (WAT-03, 29 Dec) (`fix/water-suppliers-products-visible`)
+- **Products missing:** the app asked `waterHome` for 10 products. They come nearest supplier first, so the two nearest suppliers filled the list and Test Water (43), Source Tevragh Zeina (68) and Aqua Ksar (69) had none, also in See All. It now asks for 100 (home, search and category).
+- **"Appeared after reopening":** changing the address from the water page did not reload its lists; it does now. Plans were also remembered until the app restarted; they are read again on each screen.
+- **Plan with no product:** a plan whose product was deleted ("Weekly Once", supplier 68) is ignored, so it can't be subscribed to and doesn't put a supplier in Find Supplier by itself. The backend side is a separate PR in the backend repo.
+- **Not changed:** a supplier outside its delivery radius stays hidden, on purpose.
+
+### Price texts are read with their decimals (follow-up to FIN-07, 29 Dec) (`fix/price-text-decimals`)
+- **Bug from #236:** grocery and water price texts now carry decimals, but the screens read them back by keeping only the digits, so "374.50 MRU" became 37450 as the cart's placeholder price until the server cart loaded. Nothing was charged wrongly; the order total comes from the server.
+- **Fix:** one `parseMoney` in `lib/utils/currency.dart`, used by the grocery, pharmacy, restaurant and water screens, the cart and `HomeController.setCartItem`. Tested in `test/currency_test.dart` (EN/FR/AR). Not seen on a phone: no dev product has a decimal price.
+
+### Amounts keep their decimals (FIN-07, 29 Dec) (`fix/amount-decimals`)
+- **Cause:** carts and order screens turned the server's amounts into whole numbers (`.round()`), so 374.50 showed as 375 and a 41.50 tax as 42, while the order was charged exactly.
+- **Fix:** payable amounts now use `moneyText` / `mruMoney` (whole amounts have no decimals, others show two). Covers the cart summary (sub-total, fee, tax, coupon, points, total, Pay button, split wallet text, minimum order), the car wash, home cleaning and laundry carts, gas, the pharmacy prescription checkout, the pharmacy, water and courier order details, my bookings, grocery and water product prices and the store delivery fee. The coupon check and the booking price-change check compare to the cent.
+- **Not changed:** price-range sliders and filters (whole numbers on purpose), and the admin order-edit screen that is briefly empty while loading (that is in the admin panel, not this app).
+- **Checks:** `flutter analyze --no-pub` on `lib` is clean; `test/currency_test.dart` has new tests for 374.50 and 41.50 in English and Arabic. Phone check: see the PR.
+
+### 29 Dec 2026: Car wash at the customer's place
+
+- Booking details of a car wash at home, workplace or another address show Booking Confirmed > On the Way (8) > Arrived (6) > Washing (3) > Completed (9) instead of Vehicle Received / Ready for Pickup. A skipped step counts as done once a later one is reached. The wash station is unchanged.
+- Needs backend branch `feature/car-wash-at-home` (new steps and the pushes "Washer is on the way", "Washer has arrived"). Tests: `test/car_wash_visit_steps_test.dart`.
+
+### Stores hard to find or blank, category and location filters (CAT-02, 29 Dec) (`fix/stores-hard-to-find`)
+
+- **Blank menu:** a restaurant with dishes but no categories of its own (dev: CRÊPE SHOP, Test Restaurant) opened empty, and dishes filed under none of its categories were never shown (Majlis: 5 of 19). "All" now also takes the whole menu (`restaurant/items/search` without a category).
+- **Cut lists:** food and grocery store lists, their search and store menus asked for the first 20 and now ask for the server's maximum (50 or 100); the pharmacy page asks for 30 instead of 10. Home still shows 10 trending restaurants (See All has the rest), service providers 20. Épicerie Dar Naim has 23 products and showed 20.
+- **Wrong location used as the filter:** backing out of the map picker kept the last spot looked at while the old address stayed on screen, and after Continue home could put the previous address back because it loaded before the new one was saved. Open the picker with `pickDeliveryLocation()`, never `Get.to(SelectLocationScreen)`: it restores the location when nothing is chosen.
+- **Old stores after an address change:** local stores, express, laundry, car wash and home cleaning reload now. The address on the laundry, car wash and home cleaning pages follows the change too. A list that loads itself can listen to `SelectLocationController.locationRevision`.
+- **Categories:** a slow answer for the previous category can't replace the current one. The selected category is kept by id; if it isn't sold near the new address, the list goes back to "All".
+- **Also:** the food Store Map shows the search results while searching, and an empty pharmacy list says so instead of staying blank.
+- **Backend (praveensigo/saimpex-backend-new#427):** a store was dropped for a customer at its exact coordinates (dev: Pharmacie Nour); food, grocery and local store categories list only what a store delivering to the address sells; `expressHome` sends the coordinates the express store map needs.
+- **Not a bug:** Testing Restaurant (86) and Testing Grocery (87) have no products on dev, so their pages are empty. Stores outside their delivery radius stay hidden, on purpose.
+- **Empty area:** Local Stores hides its empty "Local Stores Nearby" row, which pushed the "No local stores near you yet" message off the screen.
+- **Checks:** `flutter analyze --no-pub` is clean and all tests pass (new: `test/store_location_filters_test.dart`, `test/service_provider_list_test.dart`). The raised limits were called on dev. **On a phone (dev):** Test Restaurant, CRÊPE SHOP and Majlis show their whole menu; "manthi" (Majlis, hidden before) was added to the cart and removed; fast category taps; backing out of the map; Nouakchott to Nouadhibou and back on Local Stores, Home and Express. Laundry, car wash and home cleaning reloading is covered by the test only.
+- **Backend checked on dev after the deploy (29 Dec):** Pharmacie Nour shows at its own coordinates; no food, grocery or local store category opens an empty list in Nouakchott or Nouadhibou, and a place with no stores gives none; `expressHome` sends coordinates for every vendor. #427 is in the backend's `main`.
+- **Not checked:** French and Arabic, iOS, and on a phone: the Express store map pins and the address on the laundry, car wash and home cleaning pages.
+
+### Zero-stock items could still be ordered (LOCAL-01, 29 Dec) (`fix/zero-stock-ordering`)
+
+Local stores and groceries share one store page, so both are fixed.
+
+- **Sold-out item:** the card and the item page show a grey SOLD OUT button that only says "Out of stock". Before, the card kept its orange button and opened the size sheet, and the item page still said ADD TO CART.
+- **Sizes:** the sheet opens on the first size in stock, a sold-out size can't be picked, and an item that sold out since the page loaded doesn't open the sheet.
+- **Marked out of stock:** a size the vendor marked out of stock (`available_status` 2) keeps its stock number, so it looked available. The app reads the mark when the server sends it.
+- **Quantity:** stops at the stock left, or at the item's maximum when the server sends one and it is lower.
+- **Cart:** a line that ran out after it was added says "Out of stock" (`is_out_of_stock` from `cart/list`). Checkout already refused it by name.
+- **Backend (praveensigo/saimpex-backend-new#430):** the add-to-cart calls refuse a product with no stock or marked out of stock, and a first add above the stock left; the sizes carry `available_status`. No migration. Checkout already refused these.
+- **Checks:** `flutter analyze --no-pub` is clean and all tests pass (new: `test/zero_stock_test.dart`). On dev before the deploy, a guest cart took 10 of a grocery item with 9 in stock.
+- **On a phone (dev, 30 Dec):** in Super Market, juice shows SOLD OUT on the card and the item page and doesn't open the sheet; Lait rio 0.5l opens on the size in stock and its sold-out size can't be picked; Dragon Fruit (9 left, maximum 10) stops at 9 in the sheet and in the cart. Local store items in stock still open normally.
+- **On dev after the deploy (30 Dec, guest cart, straight to the server):** a local store item at stock 0 and one marked out of stock with 20 in stock are both refused with "Out of stock"; with 3 in stock, 4 at once is refused, 3 are accepted and a 4th is refused ("Only 3 items in stock"). A grocery item at stock 0 and one above its stock are refused too; items in stock are accepted.
+- **Test data:** the local store checks used "LOCAL-01 Test Store" (vendor 94), made for this in the dev admin and blocked afterwards.
+- **Not checked:** a grocery item marked out of stock (dev has none; it uses the same server check), the "Out of stock" label in the cart, French, Arabic and iOS.
+
+### Reward baskets show their products and real value (LOY-02, 30 Dec) (`fix/reward-basket-contents`)
+
+- **Was:** the reward sheet showed the nominal price the admin typed (basket #23: 1,000 MRU for 500 MRU of pizzas) and never said what was in the basket. A product with no French or Arabic name came out blank.
+- **Now:** "What's inside" lists the products with their quantity, in English when a name isn't translated, and the value is that of the products (`items_value`). When the server can't work it out (a product is deleted, or the basket's store doesn't sell it), no value is shown.
+- **Backend (praveensigo/saimpex-backend-new#435):** `items[]` and `items_value` on `rewardList` and `basketDetails`, English names as fallback in baskets and basket orders. Until it is deployed the sheet looks as before.
+- **Pictures:** the admin's basket form sent pictures through the background remover (almost blank, "Photoroom" watermark on dev). Fixed in the admin panel; existing baskets have to be made again (no edit form). Basket #23 also holds a Margherita its restaurant doesn't sell (290 instead of 253), so it shows no value until then; the form now offers only the chosen store's products.
+- **Checked 30 Dec** on a phone against dev, in French and Arabic: a new basket shows 500 MRU, its product names and its picture; #23 shows no value. Both are now blocked on dev.
+- **Still to check:** redeeming a basket, iOS.
+
+### Store points on a restaurant cart (LOY-01, 30 Dec) (`feature/food-cart-points`)
+
+- **Was:** restaurants give points, but the restaurant cart never offered "Use points": the food checkout on the server had no redemption.
+- **Now:** the cart shows "Use X points = Y MRU off" when the store has rewards on and the customer has enough points there. X is what this cart can take, in whole units; the server decides the amount. Order details show a "Redeemed points" line.
+- **Backend:** praveensigo/saimpex-backend-new#432, on dev since 30 Dec (`use_points` on `catalog/checkoutSummary` and `catalog/checkout`, a migration, points freed on every cancel).
+- **Checked 30 Dec:** the backend tests `CatalogRedeemPointsTest` and `CustomerTaxAfterDiscountTest` pass (10 tests, run locally). On dev the cart returns the points fields; on a phone, a Pizzeria Atlantique cart (the only restaurant found with rewards on) with a customer who has 0 points shows no points option and the right total.
+- **Discount checked on a phone against dev, 30 Dec:** 100 points at Pizzeria Atlantique = 50 MRU off (350 - 50 + 17.50 delivery = 317.50). Cash order ORD-001965 kept the discount and its "Redeemed points" line, the balance went 100 → 0 while it was open, and back to 100 when it was cancelled.
+- **Completed and fully covered orders checked on a phone against dev, 30 Dec (test store #93):** pickup order ORD-001974 (10 MRU, wallet) gave 100 points when it was handed over. ORD-001975 used them: total 0 MRU, wallet untouched, balance 0 while open. Handing it over logged -100 and +100 points, once each.
+- **Failed online payment:** only checked in backend tests (`StorePointsPaymentRetryTest`, praveensigo/saimpex-backend-new#438), because online payment is off on dev. The points are freed, and a second try or a switch to cash takes them once.
+- **Points cover the whole order and Online is picked:** the server refuses online payment for 0 MRU, so the app sends the order as Wallet (0 MRU taken), or Cash if Wallet is off (`PaymentMethods.forTotal`). Checked by unit tests only: online payment is off on dev.
+- **Still to check:** a real failed Masrvi payment, a driver-delivered order with points, French, Arabic and iOS.
+
+### Tier benefits do something (LOY-07, 30 Dec) (`feature/tier-benefits`)
+
+- **Was:** the benefits under the tier bar (Rewards & Referral) were labels only; tapping "Offers" did nothing. Icons were matched on the English text, so French and Arabic always got the % icon, and four benefits (Gold) were cut off in one row.
+- **Now:** **Offers** opens Food with its Offers filter on, **Pay After Delivery** opens Pay Later, **Free Delivery** says how it works. Two benefits to a row. The wording is recognised in EN / FR / AR (`lib/utils/tier_benefits.dart`) and shown in the app's language.
+- **Backend:** no change. Free delivery is already taken off in every store checkout (prescriptions too), and Pay After Delivery is allowed from the tier.
+- **Open question for Praveen:** what "Priority" (Gold, Platinum) gives. No rule in the scope and nothing on the server uses it, so it stays a plain label.
+- **Dev data:** the Bronze benefit is saved in French ("Offres") as its English text; correct it in Admin.
+- **Checked on a phone against dev, 30 Dec (Bronze):** the button reads "Offers", opens Food with the Offers filter on and only discounted restaurants, and Back returns to Rewards.
+- **Still to check:** Gold's benefits with a real Gold customer; French and Arabic on a phone (covered by `test/tier_benefits_test.dart`); iOS.
+
+### Every save, cancel, delete and pay button shows it is working (31 Dec)
+
+- **Rule for a button that sends a request:** it shows it is working, and it ignores a second tap until the request ends (also when it fails). `RequestLoader` (full-screen spinner after 250 ms) covers POSTs only, not GETs or the paths in its skip list, and does not stop a fast double tap. So keep a busy flag in the handler, and use `ButtonSpinner` (`lib/widgets/button_spinner.dart`) where the loader does not show.
+- **Had no indicator, now a spinner:** cart Pay (the online payment steps and the wait after a timeout), Apply coupon, Delete account (the sheet now stays open until the server answers), delete a chat, Review & Pay on a quotation, Reorder (first step), the restaurant card's − / +, and ADD on food and grocery cards while the sizes load.
+- **Could be sent twice, now once:** Apply coupon, Redeem basket, referral code, cancel order (My Orders, My Schedules), Reschedule, Decline quotation, cancel a prescription request, rate a pharmacy order, push notification switch, Reorder, delete a chat, Delete account, Send on a voice note.
+- **Left as they are:** cart quantity and favourites change on screen at once and go back if refused; chat messages show at once.
+- **Tests:** `test/busy_buttons_test.dart` (8 screens against a fake server that holds its answers).
+- **Still to check:** none of this was tried on a phone.
+
+### Local Stores: camera and mic in the search box, dead or wrong buttons (31 Dec)
+
+Asana "Local Stores – Category Selection, Search, Navigation, Filters, and Button Functionality Issues". Screen: `lib/views/local_store/local_store_screen.dart`.
+
+- **Search box as in Figma (camera + mic):** it had a QR icon and an orange filter circle that did nothing. It now has the camera icon and the working mic of the Grocery page. The filter button is gone (owner's choice: match Figma, no filter sheet).
+- **Spoken words filter the stores** by name or category while they are heard, like typed ones. The page follows the text itself (`_handleSearchText`): the mic sets the controller, which doesn't fire `onChanged`.
+- **Pinned search bar:** when a search made the list shorter, the bar stayed pinned over the top of the page. It goes back to its place now, and the mic keeps listening and the keyboard stays open while it moves (one bar, moved by a `GlobalKey`).
+- **Wallet chip:** it shows the wallet balance but opened Rewards. It opens the Wallet, after login for a guest, like on Home.
+- **Banner:** its "Shop Local Now" button did nothing; it goes to Browse All Stores. That jump (also See All) now stops below the pinned search bar, which hid the title and the Store Map button.
+- **A search with no match** says "No results for …" (existing EN/FR/AR text) instead of "No local stores near you yet".
+- **Open questions:** the Water chip also opens Rewards, and the Grocery, Pharmacy and Express chips do nothing; the banner is one English picture shown three times; Store Map shows every loaded store, also during a search; the search hint is "What do you need today?" but only store names and categories are searched.
+- **Mic that stayed in its recording look:** it was a real fault in every mic; see "A mic that hears nothing stops its recording look" below.
+- **Tests:** `test/local_store_search_test.dart` (the real mic button on a fake speech channel, English and Arabic).
+- **Still to check:** on a phone only the mic was tried, with silence (Vivo V2239, 31 Dec). Not tried: spoken words, the camera, Arabic, iOS. The Figma frame was not opened; the icons follow the Grocery page.
+
+### A reward-only cart can be ordered (LOY-03, 31 Dec) (`fix/reward-only-cart`)
+
+- **Was:** a cart with only a reward basket was stopped by the store's minimum order. The server already exempts it at checkout, but its summary still sends `min_order_shortfall`, and a delivery fee it never charges.
+- **Now:** when every line comes from `basket_items`, the cart shows 0 MRU and free delivery, as the server places it, and the minimum order doesn't apply. Online is swapped for Wallet or Cash, because the server refuses it for a reward (`rewardOnlySummary` in `lib/utils/reward_basket.dart`).
+- **Carts with a paid item** keep the minimum and the fee.
+- **Tests:** `test/reward_only_cart_test.dart`.
+- **Still to check:** not tried on a phone or against dev. The client also asked for the conditions to be shown before redeeming, and could not add a paid item next to a reward: restaurant food and rewards are two separate carts on the server. Neither is changed here.
+
+### Store badges say "Up to 14% OFF" (31 Dec)
+
+Asana BUG-057 (and the same report in BUG-036): a store showed "14% OFF" but the cart had no discount.
+
+- **Why:** a store's badge is the biggest discount among its items that have a `discount_price`. There is no store-wide discount, so the cart was right and the badge misled. Wording chosen by the owner.
+- **Store badges** now read "Up to 14% OFF" / "Jusqu'à -14 %" / "خصم حتى 14%" on every store card and store page header (`storeOffLabel`, key `core_store_percent_off`). **Items and coupons** keep "14% OFF" (`offLabel`), where the percentage is exact.
+- **`localizedStoreText` is for stores only:** it turns the API's "9% OFF" into the store wording. Favourites saved with the old text, in any language, also show the new one.
+- **Fit:** `StoreOfferBadge` (`lib/views/widgets/rating_offer_badges.dart`) stays on one line and gets smaller when there is no room. On cards it stops before the heart. On the two Grocery rows the rating now follows the badge (it was at a fixed place the longer text would cover).
+- **No store badge:** Express cards, the Store Map popup and app search results show no discount.
+- **Tests:** `test/store_offer_badge_test.dart` (EN / FR / AR).
+- **Still to check:** not tried on a phone. The French and Arabic wording should be read by a native speaker.
+
+### A mic that hears nothing stops its recording look (31 Dec)
+
+- **Was:** the speech plugin is one object for the whole app and kept the status and error listeners of the first mic used since the app opened. On any later page, a mic that heard nothing kept its recording look until it was tapped.
+- **Now:** `SpeechTurn` (`lib/utils/speech_turn.dart`) gives the listeners to the mic that is tapped. Every mic goes through it: `VoiceInput` (all page search bars and notes boxes), the Home search box and the assistant chat. A new mic must use it too, not `SpeechToText.initialize`.
+- **Also:** tapping a second mic while the first one listens stops the first; a page that closes no longer stops the mic of another page.
+- **A mic tapped just after another recording ended waits for the phone:** Android sends one last error after it answered `cancel()` or `stop()`. When the next recording had started by then, the plugin took the error for that one: the second mic lost its recording look, "Voice search isn't available right now." appeared and the phone recorded on until silence. `SpeechTurn.start` now waits for that last message, at most 0.6 s after the recording ended; with nothing recorded just before there is no wait. It reads the plugin's messages one level lower (`speech_to_text_platform_interface`, now a direct dependency), because the plugin hides this error.
+- **`SpeechTurn.start` can return null:** another mic was tapped, the same one was tapped again, or the page closed while it waited. Do nothing then.
+- **Tests:** `test/voice_input_test.dart` (real mic buttons, Home and the assistant chat in turn, on a fake speech channel that answers like Android, with the late error).
+- **Checked on a phone (31 Dec, Vivo V2239, Android, debug build 22, English, silence only):** Home mic, then the Grocery mic about 1.6 s later (3 runs): it kept its recording look until silence, then showed only "Didn't catch that. Try again.". The same start with the Grocery mic tapped again (2 runs): it stopped and the phone's mic sign went off. Home, Grocery and Local Stores mics with silence: each stopped by itself with that message. Grocery mic stopped and tapped again about 0.25 s later (2 runs): it recorded normally.
+- **Still to check:** iOS; spoken words after switching mics; the assistant chat mic, the notes boxes and the other pages' search bars; French and Arabic; other Android phones.
 
 ## Driver chat (18 Dec 2026, `feature/driver-chat`)
 
-Client ticket: in-app chat with the order's driver. A green Chat button next to the Call button on the driver card (tracking, courier and water order screens) opens `DriverChatScreen` (`customer/orderChat?with=driver`, `customer/orderChat/send`: text, photos, times, read ticks; backend praveensigo/saimpex-backend-new#348). Push `order_chat`: refreshes the chat if it is open, otherwise a notification that opens it. EN/FR/AR (`lib/l10n/areas/orders.dart`, keys `driver_chat_*`). No Figma frame: built in the style of the support thread screen. Not tested on a phone until #348 is deployed on dev.
+Client ticket: in-app chat with the order's driver. A green Chat button next to the Call button on the driver card (tracking, courier and water order screens) opens `DriverChatScreen` (`customer/orderChat?with=driver`, `customer/orderChat/send`: text, photos, times, read ticks; backend praveensigo/saimpex-backend-new#348). Push `order_chat`: refreshes the chat if it is open, otherwise a notification that opens it. EN/FR/AR (`lib/l10n/areas/orders.dart`, keys `driver_chat_*`). No Figma frame: built in the style of the support thread screen. Backend #348 is on dev.
+
+Updated 1 Jan 2027 with the latest `main`, plus: times in Mauritania time; no refresh while the app is in the background (a refresh marks messages read); a refresh that started before a send no longer hides the new message; the chat closes at once when the order finishes while writing. `test/driver_chat_test.dart`: 8 tests. Still to do: one chat between two phones (customer and driver) on dev.

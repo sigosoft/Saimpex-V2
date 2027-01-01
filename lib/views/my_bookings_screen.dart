@@ -1,3 +1,4 @@
+import '../utils/currency.dart';
 import '../widgets/motion.dart';
 import '../utils/store_labels.dart';
 import 'package:flutter/material.dart';
@@ -182,7 +183,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     // Laundry by kg: the vendor's re-weigh can leave an extra amount to pay.
     double? number(dynamic value) => double.tryParse(text(value));
     String kg(double value) => value.toStringAsFixed(1);
-    String mru(double value) => 'mru'.trParams({'amount': '${value.round()}'});
+    String mru(double value) => mruMoney(value);
     final rate = number(row['rate_per_kg']) ?? number(row['rate']) ?? 0;
     final estimateKg = number(row['estimate_kg']);
     final actualKg = number(row['actual_kg']);
@@ -228,6 +229,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
       'statusLabel': switch (status) {
         9 => 'orders_status_completed'.tr,
         10 => 'core_status_10'.tr,
+        // Car wash at the customer's place.
+        8 when text(row['vertical']) == 'car_wash' =>
+          'svc_status_on_the_way'.tr,
+        6 when text(row['vertical']) == 'car_wash' => 'svc_status_arrived'.tr,
         _ => text(row['status_label']),
       },
       'datetime': slot,
@@ -237,7 +242,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
       'location': location,
       'locationTitle': location,
       'rooms': text(row['summary']),
-      'price': 'mru'.trParams({'amount': '${total.round()}'}),
+      'price': mruMoney(total),
       'canCancel': row['can_cancel'] == true,
       'canReschedule': row['can_reschedule'] == true,
       // Rated on any phone (backend #265), besides RatedOrders on this one.

@@ -30,6 +30,9 @@ class PrescriptionSuccessScreen extends StatelessWidget {
     this.prescriptionId,
   });
 
+  /// Requests being withdrawn now, so a repeated tap sends nothing.
+  static final _withdrawing = <int>{};
+
   /// Withdraws the request after a confirmation. Cancel only reopened the
   /// filled form and the request stayed "uploaded" (CA-30).
   Future<void> _cancelRequest(BuildContext context) async {
@@ -54,19 +57,22 @@ class PrescriptionSuccessScreen extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !_withdrawing.add(id)) return;
     try {
       final message = await Get.find<PharmacyRepository>().cancelPrescription(
         prescriptionId: id,
         language: apiLanguageCode(),
       );
-      Get.back();
+      // Left the screen meanwhile: there is nothing to close.
+      if (context.mounted) Navigator.pop(context);
       showAppToast(
         message.isEmpty ? 'pw_cancel_request_done'.tr : message,
         backgroundColor: const Color(0xFFFF5216),
       );
     } on ApiException catch (error) {
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      _withdrawing.remove(id);
     }
   }
 

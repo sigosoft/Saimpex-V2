@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'select_location_controller.dart';
 import '../core/network/api_exception.dart';
 import '../core/storage/session_store.dart';
+import '../models/chat_repository.dart';
 import '../models/general_repository.dart';
 import '../models/profile_repository.dart';
 import '../utils/api_language.dart';
@@ -57,6 +58,40 @@ class HomeController extends GetxController {
   /// Active cart items count for bottom navigation badge.
   final cartItemCount = 0.obs;
 
+  /// Unread chat messages over all conversations, for the Chat tab's badge.
+  final chatUnreadCount = 0.obs;
+  DateTime? _chatUnreadAt;
+
+  /// Reloads [chatUnreadCount] from the conversation list. Throttled to once
+  /// every 15 s unless [force]; a failed call keeps the number shown.
+  Future<void> loadChatUnread({bool force = false}) async {
+    if (!_signedIn) {
+      chatUnreadCount.value = 0;
+      return;
+    }
+    final last = _chatUnreadAt;
+    if (!force &&
+        last != null &&
+        DateTime.now().difference(last) < const Duration(seconds: 15)) {
+      return;
+    }
+    _chatUnreadAt = DateTime.now();
+    try {
+      final list = await ChatRepository.ensure().getAllConversations(
+        language: apiLanguageCode(),
+      );
+      chatUnreadCount.value = ChatRepository.unreadTotal(list);
+    } catch (_) {
+      // Keep whatever is shown; the next trigger retries.
+    }
+  }
+
+  /// The Messages screen already has the list: use its total.
+  void setChatUnread(int count) {
+    chatUnreadCount.value = count < 0 ? 0 : count;
+    _chatUnreadAt = DateTime.now();
+  }
+
   /// Total amount of the active cart, shown beside the count in the cart bar.
   final cartAmount = 0.0.obs;
 
@@ -80,12 +115,11 @@ class HomeController extends GetxController {
     String? itemImage,
     int quantity = 1,
   }) {
-    int parsedPrice = 50;
+    num parsedPrice = 50;
     if (basePrice is num) {
-      parsedPrice = basePrice.toInt();
+      parsedPrice = basePrice;
     } else if (basePrice is String) {
-      parsedPrice =
-          int.tryParse(basePrice.replaceAll(RegExp(r'[^0-9]'), '')) ?? 50;
+      parsedPrice = parseMoney(basePrice, orElse: 50);
     }
 
     final count = quantity < 1 ? 1 : quantity;
@@ -120,6 +154,7 @@ class HomeController extends GetxController {
     if (index == navHome) {
       loadHome();
     }
+    unawaited(loadChatUnread());
   }
 
   void goToOrdersTab({int categoryIndex = 0}) {
@@ -252,6 +287,8 @@ class HomeController extends GetxController {
     walletBalance.value = '';
     walletCurrency.value = '';
     unreadNotifications.value = 0;
+    chatUnreadCount.value = 0;
+    _chatUnreadAt = null;
     profileImage.value = '';
   }
 
@@ -368,6 +405,7 @@ class HomeController extends GetxController {
   Future<void> loadHome() async {
     if (!Get.isRegistered<GeneralRepository>()) return;
     unawaited(loadFavourites());
+    unawaited(loadChatUnread(force: true));
     final request = ++_homeRequest;
     homeLoading.value = true;
     try {
@@ -383,7 +421,6 @@ class HomeController extends GetxController {
         language: apiLanguageCode(),
       );
       if (request != _homeRequest) return;
-      _applyHomeLocation(home);
       walletBalance.value = home['walletBalance']?.toString() ?? '';
       walletCurrency.value = home['walletCurrency']?.toString() ?? '';
       unreadNotifications.value = home['unreadNotifications'] as int? ?? 0;
@@ -434,24 +471,6 @@ class HomeController extends GetxController {
     } finally {
       if (request == _homeRequest) homeLoading.value = false;
     }
-  }
-
-  void _applyHomeLocation(Map<String, dynamic> home) {
-    final address = home['locationAddress']?.toString().trim() ?? '';
-    final city = home['locationCity']?.toString().trim() ?? '';
-    final latitude = home['locationLatitude'] as double?;
-    final longitude = home['locationLongitude'] as double?;
-    final label = address.isNotEmpty
-        ? address
-        : city.isNotEmpty
-        ? city
-        : '';
-    if (label.isEmpty && latitude == null && longitude == null) return;
-    SelectLocationController.applyFetchedLocation(
-      address: label,
-      latitude: latitude,
-      longitude: longitude,
-    );
   }
 
   List<Map<String, dynamic>> _maps(dynamic raw) {

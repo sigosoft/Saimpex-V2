@@ -1,3 +1,4 @@
+import '../../utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -15,6 +16,7 @@ import 'service_booking_submit.dart';
 
 import '../../utils/app_fonts.dart';
 import 'package:saimpex_v2/utils/mauritania_time.dart';
+
 /// Orders gas from the supplier and product picked on [GasProviderScreen]
 /// (ServiceBookingDraft). Gas is booked through customer/service/book with
 /// vertical gas: `quantity` is the number of cylinders, and the customer must
@@ -122,7 +124,7 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
   }
 
   Future<void> _pickAddress() async {
-    await Get.to(() => const SelectLocationScreen());
+    await pickDeliveryLocation();
     if (mounted) setState(() {});
   }
 
@@ -157,8 +159,7 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
     Get.off(() => const HomeCleaningBookingSuccessScreen());
   }
 
-  String _mru(num? amount) =>
-      amount == null ? '…' : 'mru'.trParams({'amount': '${amount.round()}'});
+  String _mru(num? amount) => amount == null ? '…' : mruMoney(amount);
 
   @override
   Widget build(BuildContext context) {
@@ -551,7 +552,7 @@ class _GasOrderScreenState extends State<GasOrderScreen> {
             _booking
                 ? 'svc_booking_in_progress'.tr
                 : 'svc_pay_amount'.trParams({
-                    'amount': '${(_quoted('total') ?? 0).round()}',
+                    'amount': moneyText(_quoted('total') ?? 0),
                   }),
             style: _style(15.5, FontWeight.w700, Colors.white),
           ),

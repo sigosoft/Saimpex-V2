@@ -9,6 +9,7 @@ import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
 import 'service_booking_submit.dart';
+import '../widgets/search_mic_button.dart';
 
 class HomeCleaningServiceConfigureScreen extends StatefulWidget {
   final Map<String, String> service;
@@ -141,8 +142,7 @@ class _HomeCleaningServiceConfigureScreenState
   bool get _isPestControl =>
       _texts('issues').isNotEmpty ||
       _title.toLowerCase().contains('pest') ||
-      _title.toLowerCase().contains('disinfection') ||
-      _pestIssues.isNotEmpty;
+      _title.toLowerCase().contains('disinfection');
 
   /// The service's own price, charged when no space or add-on is chosen.
   int get _basePrice {
@@ -679,7 +679,7 @@ class _HomeCleaningServiceConfigureScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  room['display'] as String,
+                  homeCleaningLabelText(room['label'] as String),
                   style: AppFonts.outfit(
                     color: const Color(0xFF1B2B4A),
                     fontSize: 14.5,
@@ -851,7 +851,7 @@ class _HomeCleaningServiceConfigureScreenState
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      item['display'] as String,
+                      homeCleaningLabelText(item['label'] as String),
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -892,7 +892,7 @@ class _HomeCleaningServiceConfigureScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  room['display'] as String,
+                  homeCleaningLabelText(room['label'] as String),
                   style: AppFonts.outfit(
                     color: const Color(0xFF1B2B4A),
                     fontSize: 14.5,
@@ -1196,25 +1196,12 @@ class _HomeCleaningServiceConfigureScreenState
               PositionedDirectional(
                 top: 10,
                 end: 10,
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFF0E6),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Image.asset(
-                    'lib/assets/images/Voice.png',
-                    width: 15,
-                    height: 15,
-                    color: const Color(0xFFFF5216),
-                    errorBuilder: (_, _, _) => const Icon(
-                      Icons.settings_voice_rounded,
-                      color: Color(0xFFFF5216),
-                      size: 16,
-                    ),
-                  ),
+                child: SearchMicButton(
+                  controller: _notesController,
+                  append: true,
+                  size: 34,
+                  iconSize: 17,
+                  idleColor: const Color(0xFFFFF0E6),
                 ),
               ),
             ],
@@ -1281,7 +1268,7 @@ class _HomeCleaningServiceConfigureScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item['display'] as String,
+                  homeCleaningLabelText(item['label'] as String),
                   style: AppFonts.outfit(
                     color: const Color(0xFF1A1A1A),
                     fontSize: 14,
