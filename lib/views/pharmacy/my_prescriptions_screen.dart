@@ -20,7 +20,8 @@ class MyPrescriptionsScreen extends StatefulWidget {
   State<MyPrescriptionsScreen> createState() => _MyPrescriptionsScreenState();
 }
 
-class _MyPrescriptionsScreenState extends State<MyPrescriptionsScreen> {
+class _MyPrescriptionsScreenState extends State<MyPrescriptionsScreen>
+    with WidgetsBindingObserver {
   static const _filters = <(String, String?)>[
     ('pw_filter_all', null),
     ('pw_filter_under_review', 'uploaded'),
@@ -38,13 +39,27 @@ class _MyPrescriptionsScreenState extends State<MyPrescriptionsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back in the app: the quotation may have arrived meanwhile.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _load(quiet: true);
+  }
+
+  /// [quiet] keeps the list on screen and shows no error.
+  Future<void> _load({bool quiet = false}) async {
     if (!Get.isRegistered<PharmacyRepository>()) return;
     final requestId = ++_requestId;
-    setState(() => _loading = true);
+    if (!quiet) setState(() => _loading = true);
     try {
       final result = await Get.find<PharmacyRepository>()
           .fetchPrescriptionsList(
@@ -55,7 +70,7 @@ class _MyPrescriptionsScreenState extends State<MyPrescriptionsScreen> {
       if (!mounted || requestId != _requestId) return;
       setState(() => _items = result.prescriptions);
     } on ApiException catch (error) {
-      if (!mounted || requestId != _requestId) return;
+      if (!mounted || quiet || requestId != _requestId) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
     } finally {
       if (mounted && requestId == _requestId) {

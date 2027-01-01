@@ -89,7 +89,11 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_select_reason': 'Please select a reason to cancel',
     'core_cancelled_back_home': 'Back to Home',
     'core_cancelled_message':
-        'Your booking has been cancelled successfully.\nThe paid amount has been refunded to your\nSAIMPEX Wallet.',
+        'Your booking has been cancelled successfully.',
+    'core_cancelled_refunded':
+        '@amount has been refunded to your SAIMPEX Wallet.',
+    'core_cancelled_refund_rule':
+        'Anything you already paid is refunded to your SAIMPEX Wallet.',
     'core_cancelled_title': 'Booking Cancelled',
     'core_category_all': 'All',
     'core_category_apply': 'Apply',
@@ -652,7 +656,11 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_select_reason': 'Veuillez choisir un motif d\'annulation',
     'core_cancelled_back_home': 'Retour à l\'accueil',
     'core_cancelled_message':
-        'Votre réservation a bien été annulée.\nLe montant payé a été remboursé sur votre\nportefeuille SAIMPEX.',
+        'Votre réservation a bien été annulée.',
+    'core_cancelled_refunded':
+        '@amount ont été remboursés sur votre portefeuille SAIMPEX.',
+    'core_cancelled_refund_rule':
+        'Tout montant déjà payé est remboursé sur votre portefeuille SAIMPEX.',
     'core_cancelled_title': 'Réservation annulée',
     'core_category_all': 'Tout',
     'core_category_apply': 'Appliquer',
@@ -1229,7 +1237,10 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_select_reason': 'يرجى اختيار سبب الإلغاء',
     'core_cancelled_back_home': 'العودة إلى الرئيسية',
     'core_cancelled_message':
-        'تم إلغاء حجزك بنجاح.\nتمت إعادة المبلغ المدفوع إلى\nمحفظة SAIMPEX الخاصة بك.',
+        'تم إلغاء حجزك بنجاح.',
+    'core_cancelled_refunded': 'تمت إعادة @amount إلى محفظة SAIMPEX الخاصة بك.',
+    'core_cancelled_refund_rule':
+        'يُعاد أي مبلغ دفعته إلى محفظة SAIMPEX الخاصة بك.',
     'core_cancelled_title': 'تم إلغاء الحجز',
     'core_category_all': 'الكل',
     'core_category_apply': 'تطبيق',

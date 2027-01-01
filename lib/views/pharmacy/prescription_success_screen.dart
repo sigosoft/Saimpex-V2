@@ -8,7 +8,7 @@ import '../../core/network/api_exception.dart';
 import '../../models/pharmacy_repository.dart';
 import '../../utils/api_language.dart';
 import '../../utils/toast_helper.dart';
-import '../my_orders_screen.dart';
+import 'my_prescriptions_screen.dart';
 import 'widgets/pharmacy_background.dart';
 
 import '../../utils/app_fonts.dart';
@@ -171,7 +171,10 @@ class PrescriptionSuccessScreen extends StatelessWidget {
                         Expanded(
                           flex: 2,
                           child: GestureDetector(
-                            onTap: () => Get.to(() => const MyOrdersScreen()),
+                            // The request is not an order yet: My Prescriptions is
+                            // where it and its quotation show.
+                            onTap: () =>
+                                Get.to(() => const MyPrescriptionsScreen()),
                             child: Container(
                               height: 50,
                               alignment: Alignment.center,

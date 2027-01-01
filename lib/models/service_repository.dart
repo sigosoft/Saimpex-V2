@@ -233,7 +233,9 @@ class ServiceRepository {
     return envelope.message;
   }
 
-  Future<String> cancelBooking({
+  /// Cancels a booking. `refunded` is what went back to the wallet: 0 for a
+  /// cash booking, null when the server does not say.
+  Future<({String message, num? refunded})> cancelBooking({
     required int orderId,
     required String reason,
     required String language,
@@ -246,7 +248,11 @@ class ServiceRepository {
       ),
       language,
     );
-    return envelope.message;
+    final data = asJsonMap(envelope.data);
+    return (
+      message: envelope.message,
+      refunded: num.tryParse('${data?['refunded_amount'] ?? ''}'),
+    );
   }
 
   /// Provider row shaped like the existing provider cards. Laundry cards also

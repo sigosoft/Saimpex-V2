@@ -20,6 +20,7 @@ import 'restaurant_details_screen.dart';
 import 'water/water_supplier_details_screen.dart';
 
 import '../utils/app_fonts.dart';
+import 'package:saimpex_v2/utils/selling_price.dart';
 
 /// Home search across every category: typed or voice text with GET
 /// customer/search, or a photo with image-recognition/analyze. Stores that
@@ -250,9 +251,11 @@ class _AllSearchScreenState extends State<AllSearchScreen> {
             : <String, dynamic>{};
         final vertical = '${store['vertical'] ?? product['vertical'] ?? ''}';
         if (!_verticals.contains(vertical) || !_enabled(vertical)) continue;
-        final price = num.tryParse(
-          '${product['discount_price'] ?? product['price'] ?? ''}',
+        final selling = sellingPriceOf(
+          product['price'],
+          product['discount_price'],
         );
+        final num? price = selling > 0 ? selling : null;
         products.add({
           'title': _localName(product, 'name'),
           'image': ApiConstants.mediaUrl('${product['image'] ?? ''}') ?? '',

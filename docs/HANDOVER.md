@@ -1266,3 +1266,12 @@ Asana BUG-057 (and the same report in BUG-036): a store showed "14% OFF" but the
 Client ticket: in-app chat with the order's driver. A green Chat button next to the Call button on the driver card (tracking, courier and water order screens) opens `DriverChatScreen` (`customer/orderChat?with=driver`, `customer/orderChat/send`: text, photos, times, read ticks; backend praveensigo/saimpex-backend-new#348). Push `order_chat`: refreshes the chat if it is open, otherwise a notification that opens it. EN/FR/AR (`lib/l10n/areas/orders.dart`, keys `driver_chat_*`). No Figma frame: built in the style of the support thread screen. Backend #348 is on dev.
 
 Updated 1 Jan 2027 with the latest `main`, plus: times in Mauritania time; no refresh while the app is in the background (a refresh marks messages read); a refresh that started before a send no longer hides the new message; the chat closes at once when the order finishes while writing. `test/driver_chat_test.dart`: 10 tests. Phone (build 24, dev): the chat of a delivered order opens read-only. Build 26 on dev, customer and driver apps on one phone (ORD-002010): text and photos both ways, the push opens the chat from a closed app, read ticks, opens at the newest photo, and the chat closes by itself when the order is delivered (messages kept). Not checked on the phone in French or Arabic.
+
+## Vendor and kitchen test fixes (1 Jan 2027, `fix/customer-test-bugs-jan`)
+
+- A substitution request waiting for an answer shows on the order details and tracking pages (`PendingChangesNotice`, looks every 30 s and on return to the app), not only in My Orders.
+- A cancelled booking mentions a refund only when money came back (`refunded_amount` from `customer/service/cancel`, backend #448); a cash booking said "refunded to your SAIMPEX Wallet". On a server without the field the general rule is shown.
+- "View Order" after sending a prescription opens My Prescriptions.
+- The food list reloads when the customer returns to the app after 30 s or more.
+- Notifications shown while the app is open reuse the server's `tag`, so they never reach Android's limit of uncleared notifications.
+- The grocery "Order placed" page shows the order number once backend #448 is deployed (`order_code` was missing in the cash and wallet reply).
