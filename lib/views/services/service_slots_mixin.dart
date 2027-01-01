@@ -6,6 +6,7 @@ import '../../core/network/api_message.dart';
 import '../../models/service_repository.dart';
 import '../../utils/api_language.dart';
 import '../../utils/app_fonts.dart';
+import 'service_booking_submit.dart' show mauritaniaNow;
 
 /// One bookable time window of a provider on a day.
 class ServiceSlot {
@@ -31,6 +32,11 @@ String serviceSlotLabel(DateTime start, DateTime end) {
 
   return '${part(start)}-${part(end)} ${end.hour >= 12 ? 'PM' : 'AM'}';
 }
+
+/// True when a slot starting at [start] has not begun yet. Slots are on the
+/// server's clock (Mauritania), so a phone in another time zone must not close
+/// them by its own clock.
+bool serviceSlotStillAhead(DateTime start) => start.isAfter(mauritaniaNow());
 
 /// The day's slots of the provider being booked (ServiceBookingDraft),
 /// from `customer/serviceSlots`: the provider's own windows, which are full,
@@ -78,7 +84,6 @@ mixin ServiceSlotsMixin<T extends StatefulWidget> on State<T> {
       );
       if (!mounted || request != _request) return;
       final data = asJsonMap(raw) ?? const <String, dynamic>{};
-      final now = DateTime.now();
       final loaded = <ServiceSlot>[];
       final list = data['slots'];
       if (list is List) {
@@ -90,7 +95,8 @@ mixin ServiceSlotsMixin<T extends StatefulWidget> on State<T> {
           loaded.add(
             ServiceSlot(
               label: serviceSlotLabel(start, end),
-              available: row['available'] != false && start.isAfter(now),
+              available:
+                  row['available'] != false && serviceSlotStillAhead(start),
             ),
           );
         }
