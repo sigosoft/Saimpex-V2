@@ -208,6 +208,22 @@ class ServiceRepository {
     return asJsonMap(envelope.data) ?? <String, dynamic>{};
   }
 
+  /// The PIN the customer gives the driver at the door, '' when the order
+  /// needs none (or is finished).
+  Future<String> fetchDeliveryPin({
+    required int orderId,
+    required String language,
+  }) async {
+    final envelope = await _send(
+      () => _client.dio.get(ApiConstants.orderDeliveryPin(orderId)),
+      language,
+    );
+    final data = asJsonMap(envelope.data) ?? <String, dynamic>{};
+    return data['required'] == true
+        ? '${data['delivery_pin'] ?? ''}'.trim()
+        : '';
+  }
+
   /// Moves a pending booking to another slot (R2-BUG-014). [start] and [end]
   /// are "yyyy-MM-dd HH:mm:ss"; the server re-checks the slot.
   Future<String> rescheduleBooking({

@@ -85,6 +85,14 @@ class ServiceBookingDetail {
       int.tryParse(_text('empty_cylinders_to_collect')) ?? 0;
   int get quantity => int.tryParse(_text('quantity')) ?? 1;
 
+  /// A driver is on this booking and it is not finished: the customer needs
+  /// the delivery PIN. Same rule as the food and grocery order page.
+  bool get needsDeliveryPin {
+    if (const {0, 9, 10}.contains(status)) return false;
+    final driver = int.tryParse(_text('delivery_boy_id')) ?? 0;
+    return driver > 0 || const {6, 7, 8}.contains(status);
+  }
+
   /// Booked lines of one kind: space, addon, vehicle, garment, supply,
   /// distance, issue or property.
   List<ServiceBookingLine> lines(String kind) => [
@@ -195,6 +203,18 @@ Future<ServiceBookingDetail?> loadServiceBooking(int? orderId) async {
     language: apiLanguageCode(),
   );
   return ServiceBookingDetail.fromJson(data);
+}
+
+/// The delivery PIN of [detail], or '' while the customer needs none. Throws
+/// ApiException when the server can't be reached.
+Future<String> loadDeliveryPin(ServiceBookingDetail detail) async {
+  final orderId = detail.orderId;
+  if (orderId == null || !detail.needsDeliveryPin) return '';
+  if (!Get.isRegistered<ServiceRepository>()) return '';
+  return Get.find<ServiceRepository>().fetchDeliveryPin(
+    orderId: orderId,
+    language: apiLanguageCode(),
+  );
 }
 
 /// The cleaner's photo as a full URL, or ''.

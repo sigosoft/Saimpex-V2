@@ -20,6 +20,9 @@ class ApiConstants {
   static String call(int id) => 'customer/calls/$id';
   static String callAction(int id, String action) =>
       'customer/calls/$id/$action';
+  /// The delivery PIN of one order the customer owns, any type.
+  static String orderDeliveryPin(int orderId) =>
+      'customer/orders/$orderId/deliveryPin';
   static String orderCalls(int orderId) => 'customer/orders/$orderId/calls';
   static const String profile = 'customer/profile';
   static const String updateProfile = 'customer/updateProfile';
