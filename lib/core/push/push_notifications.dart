@@ -1,3 +1,4 @@
+import '../network/app_environment.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -56,6 +57,10 @@ class PushNotifications {
       return;
     }
     _ready = true;
+    await AppEnvironment.resetPushTokenIfSwitched(
+      // ignore: deprecated_member_use
+      FirebaseMessaging.instance.deleteToken,
+    );
     FirebaseMessaging.onBackgroundMessage(_onBackgroundMessage);
     // In-app calls with the driver: system call screens and their events.
     await CallSystem.init();
@@ -310,6 +315,7 @@ bool _handleCallPush(Map<String, dynamic> data, {required bool foreground}) {
 /// `notification` part and are handled here (Android full-screen ring).
 @pragma('vm:entry-point')
 Future<void> _onBackgroundMessage(RemoteMessage message) async {
+  await AppEnvironment.loadForBackground();
   // Awaited: Android may stop this isolate as soon as the handler returns,
   // before the system call screen is shown.
   switch (message.data['type']) {
