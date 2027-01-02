@@ -968,6 +968,7 @@ class GroceryRepository {
       'address': data['address']?.toString() ?? '',
       'rating_count': _asInt(data['rating_count']),
       'delivery_radius_km': data['delivery_radius_km'],
+      'min_order_value': data['min_order_value'],
       'raw': data,
     };
   }

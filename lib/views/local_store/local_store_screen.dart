@@ -1051,34 +1051,35 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                 ),
 
                 // Points Badge Bottom Left on Image
-                PositionedDirectional(
-                  bottom: 8,
-                  start: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      children: [
-                        const Text('🪙', style: TextStyle(fontSize: 10)),
-                        const SizedBox(width: 4),
-                        Text(
-                          store['points'],
-                          style: AppFonts.outfit(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w600,
+                if ('${store['points'] ?? ''}'.trim().isNotEmpty)
+                  PositionedDirectional(
+                    bottom: 8,
+                    start: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text('🪙', style: TextStyle(fontSize: 10)),
+                          const SizedBox(width: 4),
+                          Text(
+                            store['points'],
+                            style: AppFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
 
                 if (isClosed)
                   Positioned.fill(child: _buildClosedOverlay(opensAt)),
@@ -1317,34 +1318,35 @@ class _LocalStoreScreenState extends State<LocalStoreScreen> {
                 ),
 
                 // Points Badge Bottom Left on Image
-                PositionedDirectional(
-                  bottom: 10,
-                  start: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        const Text('🪙', style: TextStyle(fontSize: 11)),
-                        const SizedBox(width: 5),
-                        Text(
-                          store['points'],
-                          style: AppFonts.outfit(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
+                if ('${store['points'] ?? ''}'.trim().isNotEmpty)
+                  PositionedDirectional(
+                    bottom: 10,
+                    start: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text('🪙', style: TextStyle(fontSize: 11)),
+                          const SizedBox(width: 5),
+                          Text(
+                            store['points'],
+                            style: AppFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
 

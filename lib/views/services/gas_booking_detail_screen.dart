@@ -185,7 +185,7 @@ class _GasBookingDetailScreenState extends State<GasBookingDetailScreen> {
     final cancelled = detail?.isCancelled ?? false;
     final statusLabel = detail?.statusLabel.isNotEmpty == true
         ? detail!.statusLabel
-        : _fromList('status');
+        : _fromList('statusLabel');
     final quantity = detail?.quantity ?? 1;
     final name = detail?.serviceName ?? '';
     final empties = detail?.emptyCylinders ?? 0;
@@ -360,6 +360,7 @@ class _GasBookingDetailScreenState extends State<GasBookingDetailScreen> {
               const SizedBox(height: 12),
               RescheduleBookingButton(
                 apiOrderId: widget.booking['apiOrderId'] as int?,
+                vendorId: widget.booking['vendorId'] as int?,
                 onDone: () => Get.back(result: true),
               ),
             ],

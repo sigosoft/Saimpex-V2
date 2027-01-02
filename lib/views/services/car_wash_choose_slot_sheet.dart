@@ -6,15 +6,21 @@ import '../../utils/app_fonts.dart';
 import 'service_booking_submit.dart';
 
 class CarWashChooseSlotSheet extends StatefulWidget {
-  const CarWashChooseSlotSheet({super.key});
+  const CarWashChooseSlotSheet({super.key, this.vendorId});
 
-  static Future<Map<String, dynamic>?> show(BuildContext context) {
+  /// The provider of a booking being moved; else the one being booked.
+  final int? vendorId;
+
+  static Future<Map<String, dynamic>?> show(
+    BuildContext context, {
+    int? vendorId,
+  }) {
     return showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.45),
-      builder: (_) => const CarWashChooseSlotSheet(),
+      builder: (_) => CarWashChooseSlotSheet(vendorId: vendorId),
     );
   }
 
@@ -24,6 +30,9 @@ class CarWashChooseSlotSheet extends StatefulWidget {
 
 class _CarWashChooseSlotSheetState extends State<CarWashChooseSlotSheet>
     with ServiceSlotsMixin<CarWashChooseSlotSheet> {
+  @override
+  int? get slotsVendorId => widget.vendorId ?? super.slotsVendorId;
+
   late final List<DateTime> _dates;
   int _selectedDateIndex = 0;
   int? _selectedSlotIndex;

@@ -16,15 +16,15 @@ void main() {
   test('order timeline times use the app month', () {
     expect(
       readableServerTime('03 Nov 2026 10:00 AM'),
-      '\u206603 svc_month_11\u200E 2026, 10:00 pw_am\u2069',
+      '\u206703 svc_month_11 2026, 10:00 pw_am\u2069',
     );
     expect(
       readableServerTime('02 Nov 2026, 09:22 PM'),
-      '\u206602 svc_month_11\u200E 2026, 09:22 pw_pm\u2069',
+      '\u206702 svc_month_11 2026, 09:22 pw_pm\u2069',
     );
     expect(
       readableServerTime('01 Jan 2026 12:05 AM'),
-      '\u206601 svc_month_1\u200E 2026, 12:05 pw_am\u2069',
+      '\u206701 svc_month_1 2026, 12:05 pw_am\u2069',
     );
     expect(readableServerTime('yesterday'), 'yesterday');
     expect(readableServerTime(null), '');

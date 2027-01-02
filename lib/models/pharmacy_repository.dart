@@ -328,6 +328,7 @@ class PharmacyRepository {
     header['longitude'] = double.tryParse('${item['longitude']}');
     header['deliveryRadius'] = item['delivery_radius_km'];
     header['ratingCount'] = _asInt(item['rating_count']);
+    header['minOrder'] = item['min_order_value'];
     return header;
   }
 

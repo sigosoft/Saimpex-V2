@@ -26,34 +26,36 @@ class RatingOfferBadges extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.9),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.star_rounded,
-                color: Color(0xFFFFAE00),
-                size: 10,
-              ),
-              const SizedBox(width: 2),
-              Text(
-                rating,
-                style: AppFonts.outfit(
-                  color: Colors.black,
-                  fontSize: 9,
-                  fontWeight: FontWeight.bold,
+        // Not rated yet: no star with nothing beside it.
+        if (rating.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.star_rounded,
+                  color: Color(0xFFFFAE00),
+                  size: 10,
                 ),
-              ),
-            ],
+                const SizedBox(width: 2),
+                Text(
+                  rating,
+                  style: AppFonts.outfit(
+                    color: Colors.black,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
         if (discount.isNotEmpty) ...[
-          const SizedBox(width: 8),
+          if (rating.isNotEmpty) const SizedBox(width: 8),
           Flexible(
             child: StoreOfferBadge(
               discount,

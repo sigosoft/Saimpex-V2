@@ -288,7 +288,18 @@ class _CourierScreenState extends State<CourierScreen> {
       latitude,
       longitude,
     );
-    if (!_insideCity(stop)) {
+    // The city follows the pickup: a Nouakchott request went to the Atar
+    // dispatcher, because Atar was the city used last.
+    final found = pickup
+        ? courierCityOf(_cities, _city, latitude, longitude)
+        : null;
+    if (found != null && found.id != _city?.id) {
+      _setCity(found);
+      showAppToast(
+        'cd_city_changed'.trParams({'city': _cityName}),
+        backgroundColor: const Color(0xFFFF5216),
+      );
+    } else if (!_insideCity(stop)) {
       showAppToast(
         'cd_outside_area'.trParams({'city': _cityName}),
         backgroundColor: _red,
@@ -314,21 +325,8 @@ class _CourierScreenState extends State<CourierScreen> {
   /// Same rule as the server: the city's polygon, else its radius, else no limit.
   bool _insideCity(_Stop stop) {
     final city = _city;
-    if (city == null) return true;
-    if (city.serviceArea.length >= 3) {
-      return _pointInPolygon(stop.latitude, stop.longitude, city.serviceArea);
-    }
-    final radius = city.serviceRadiusKm ?? 0;
-    if (radius > 0 && city.latitude != null && city.longitude != null) {
-      return _distanceKm(
-            city.latitude!,
-            city.longitude!,
-            stop.latitude,
-            stop.longitude,
-          ) <=
-          radius;
-    }
-    return true;
+    return city == null ||
+        (_insideArea(city, stop.latitude, stop.longitude) ?? true);
   }
 
   Future<void> _loadQuote() async {
@@ -1190,6 +1188,48 @@ class _Stop {
 
   CourierStop toStop() =>
       CourierStop(address: address, latitude: latitude, longitude: longitude);
+}
+
+/// Whether the point is in the city's service area; null when it has none.
+bool? _insideArea(CourierCity city, double lat, double lng) {
+  if (city.serviceArea.length >= 3) {
+    return _pointInPolygon(lat, lng, city.serviceArea);
+  }
+  final radius = city.serviceRadiusKm ?? 0;
+  if (radius <= 0 || city.latitude == null || city.longitude == null) {
+    return null;
+  }
+  return _distanceKm(city.latitude!, city.longitude!, lat, lng) <= radius;
+}
+
+/// The city a pickup belongs to: one whose service area contains it, else the
+/// nearest when [current] has no area either. [current] when it can't be told
+/// (same rule as the server, which refuses the wrong city).
+CourierCity? courierCityOf(
+  List<CourierCity> cities,
+  CourierCity? current,
+  double lat,
+  double lng,
+) {
+  final inCurrent = current == null ? null : _insideArea(current, lat, lng);
+  if (inCurrent == true) return current;
+  CourierCity? inside;
+  CourierCity? nearest;
+  var best = double.infinity;
+  for (final city in cities) {
+    if (_insideArea(city, lat, lng) == true) inside ??= city;
+    if (city.latitude == null || city.longitude == null) continue;
+    final km = _distanceKm(city.latitude!, city.longitude!, lat, lng);
+    if (km < best) {
+      best = km;
+      nearest = city;
+    }
+  }
+  if (inside != null) return inside;
+  if (current == null || inCurrent == false || current.latitude == null) {
+    return current;
+  }
+  return nearest ?? current;
 }
 
 double _distanceKm(double lat1, double lon1, double lat2, double lon2) {

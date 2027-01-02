@@ -2,6 +2,7 @@ import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:async';
+import '../widgets/min_order_row.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/select_location_controller.dart';
@@ -765,6 +766,7 @@ class _PharmacyItemsScreenState extends State<PharmacyItemsScreen> {
                                         ],
                                       ],
                                     ),
+                                    MinOrderRow(_store['minOrder']),
                                     if (isNotAccepting) ...[
                                       const SizedBox(height: 8),
                                       Container(

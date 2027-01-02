@@ -2,6 +2,7 @@ import 'package:saimpex_v2/widgets/keyboard_aware_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../utils/currency.dart';
 import 'order_success_screen.dart';
@@ -1639,8 +1640,18 @@ class _CartScreenState extends State<CartScreen> {
     });
   }
 
+  // Dark status bar icons: the page before (water supplier) leaves white ones.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+    ),
+    child: _buildCart(context),
+  );
+
+  Widget _buildCart(BuildContext context) {
     return Obx(() {
       final controller = Get.isRegistered<HomeController>()
           ? Get.find<HomeController>()
@@ -2547,7 +2558,10 @@ class _CartScreenState extends State<CartScreen> {
                                       const SizedBox(height: 2),
                                       Text(
                                         _scheduledFor == null
-                                            ? 'preorder_pick'.tr
+                                            ? (isDelivery
+                                                      ? 'preorder_pick'
+                                                      : 'preorder_pick_pickup')
+                                                  .tr
                                             : scheduleText,
                                         style: AppFonts.outfit(
                                           color: const Color(0xFF3BA162),
@@ -3632,6 +3646,8 @@ class _CartScreenState extends State<CartScreen> {
 
   /// Pre-order time for this cart (shared slot sheet).
   Future<void> _showScheduleBottomSheet(BuildContext context) async {
+    // Else the keyboard comes back when the sheet closes.
+    FocusManager.instance.primaryFocus?.unfocus();
     // Only times inside the server's pre-order window can be picked.
     final ({DateTime earliest, DateTime latest}) window;
     try {

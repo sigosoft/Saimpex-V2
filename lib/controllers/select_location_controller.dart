@@ -102,6 +102,23 @@ class SelectLocationController extends GetxController {
 
   Future<void> onContinuePressed() async {
     if (isUpdatingLocation.value) return;
+    // The address is still being looked up: wait for it, it was saved as
+    // 'Selected Location'.
+    if (_addressPending) {
+      isUpdatingLocation.value = true;
+      for (var i = 0; i < 40 && _addressPending && !_isDisposed; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+      if (_isDisposed) return;
+      isUpdatingLocation.value = false;
+      if (_addressPending) {
+        showAppToast(
+          'core_location_address_wait'.tr,
+          backgroundColor: const Color(0xFFEF4444),
+        );
+        return;
+      }
+    }
     // A pin with no address (in the sea, say) was saved as 'Selected Location'
     // and became the delivery location without a word (R2-BUG-018/043).
     if (_noAddressFound && _pickedLabel == null) {
@@ -704,6 +721,12 @@ class SelectLocationController extends GetxController {
 
   void hideSearchResults() {
     showSearchResults.value = false;
+  }
+
+  bool get _addressPending {
+    final title = addressTitle.value.trim();
+    return _pickedLabel == null &&
+        (title.startsWith('Loading') || title.startsWith('Fetching'));
   }
 
   bool get hasValidAddress {
