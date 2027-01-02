@@ -592,7 +592,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       order['vendorId'] is int &&
       (order['vendorId'] as int) > 0 &&
       order['orderType'] is int &&
-      (order['orderType'] as int) > 0 &&
+      isReorderableType(order['orderType'] as int) &&
       _orderId(order) != null;
 
   /// Puts the order's items back in the cart (utils/reorder.dart).
@@ -812,6 +812,26 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       apiOrderId: orderId,
       onCancelled: _loadRestaurantOrders,
     );
+    if (confirmed != true || !mounted || _cancellingId != null) return;
+    setState(() => _cancellingId = orderId);
+    try {
+      final message = await Get.find<OrderRepository>().cancelOrder(
+        orderId: orderId,
+        language: apiLanguageCode(),
+      );
+      if (!mounted) return;
+      showAppToast(
+        message.isEmpty ? 'orders_cancelled_title'.tr : message,
+        backgroundColor: const Color(0xFFFF5216),
+      );
+      // Grocery and local store orders cancel here too.
+      _reloadOrders();
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    } finally {
+      if (mounted) setState(() => _cancellingId = null);
+    }
   }
 
   /// Grocery orders are general orders, so the shared order-detail screen loads them.

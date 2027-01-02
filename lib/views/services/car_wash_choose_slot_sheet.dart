@@ -399,18 +399,7 @@ class _CarWashChooseSlotSheetState extends State<CarWashChooseSlotSheet>
                 size: 16,
               ),
               const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  slots[index].label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.outfit(
-                    color: const Color(0xFF1A1A1A),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
+              Flexible(child: buildSlotText(index)),
             ],
           ),
         ),

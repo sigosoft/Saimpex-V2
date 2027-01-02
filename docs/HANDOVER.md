@@ -1065,7 +1065,8 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - The Home button shows only when the order has `can_reorder = 1` (delivered or cancelled). Uses `reorder_order_id`, `order_type`, `vendor_id` from `homeHub` `recent_orders`.
 - Grocery screen's button uses the same helper, but `groceryHomeV2` sends no recent orders today, so that list stays empty.
 - My Bookings → Reorder (services) unchanged: it opens the service's screen to book again; service bookings have no cart to refill.
-- Order types other than food, grocery, pharmacy and water (courier, express, local store, services) show "This order can't be reordered".
+- Local store orders (type 11) reorder too since 2 Jan 2027, through `cart/localStore/add`; before, the button was there but always refused. The other types (courier, express, gas, services) have no cart to refill, so Home and My Orders hide the button for them (`isReorderableType`), although the server sends `can_reorder = 1`. Checked by `test/reorder_local_store_test.dart` with a stub server, and on an Android phone against dev (ORD-002054: 2 + 1 items came back with the same quantities).
+- Cancelling in My Orders reloads every list (2 Jan 2027); before, only the restaurant list, so a cancelled grocery or local store order kept saying Placed until a pull to refresh. Checked by `test/orders_refresh_after_cancel_test.dart` and on an Android phone against dev (ORD-002055).
 - Strings: `core_reorder_done`, `core_reorder_partial`, `core_reorder_none`, `core_reorder_unsupported` (EN/FR/AR).
 
 ### Shorebird code push (3 Dec)
@@ -1290,3 +1291,17 @@ Updated 1 Jan 2027 with the latest `main`, plus: times in Mauritania time; no re
 - Local stores: no empty points badge, no star without a rating. Back button not stretched. Status bar icons dark on light pages. Self pickup says "Pick a pickup time". The keyboard no longer reopens after the cart sheets.
 - Needs the server branch `fix/customer-checklist-bugs` for: express fee, minimum order, booking notifications.
 - Waiting for Praveen: is a water plan's price for one delivery or for the whole period (prepaid deliveries are marked paid)?
+## Server environment (2 Jan 2027, replaces any hard-coded base URL notes above)
+
+The app asks `https://api.saimpexenterprise.com/api/appConfig` at startup which server to use (Admin → Settings → App environment). Order: that answer, then the last saved answer, then the build default. A change applies at the next cold start. Each server keeps its own saved login on the phone.
+
+| Build | Flag |
+|---|---|
+| Follows Admin (test builds) | none |
+| Store build | `--dart-define=SAIMPEX_DEFAULT_ENV=live` |
+| Pinned to one server, ignores Admin (local work, QA) | `--dart-define=SAIMPEX_ENV=dev\|staging\|live` |
+
+**Updating phones that already have the app:** their saved login is treated as `dev`. If those installs used another server, add `--dart-define=SAIMPEX_PREVIOUS_ENV=<dev|staging|live>`.
+
+Code: `app_environment.dart`; tests: `test/app_environment_test.dart`. A new preference that belongs to the phone, not the account, must be added to `_deviceKeys`.
+Native code changed nowhere, but startup did: ship as a store build.

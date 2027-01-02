@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'controllers/home_controller.dart';
 import 'core/app_dependencies.dart';
 import 'core/crash/crash_reporting.dart';
+import 'core/network/app_environment.dart';
 import 'core/network/dio_client.dart';
 import 'core/update/app_update.dart';
 import 'core/push/push_notifications.dart';
@@ -26,6 +27,8 @@ import 'widgets/no_internet_guard.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await CrashReporting.init();
+  // First: which server, and that server's saved session.
+  await AppEnvironment.init();
   await AppLocale.load();
   await OnboardingController.loadSeen();
   await AppDependencies.init();

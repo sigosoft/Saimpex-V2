@@ -1,7 +1,9 @@
+import 'app_environment.dart';
+
 class ApiConstants {
-  static const String baseUrl = 'https://dev.saimpexenterprise.com/api/';
-  static const String mediaBaseUrl =
-      'https://dev.saimpexenterprise.com/storage/';
+  /// The server chosen at startup (see [AppEnvironment]).
+  static String get baseUrl => '${AppEnvironment.origin}/api/';
+  static String get mediaBaseUrl => '${AppEnvironment.origin}/storage/';
 
   static const String splash = 'customer/splash';
   static const String search = 'customer/search';
