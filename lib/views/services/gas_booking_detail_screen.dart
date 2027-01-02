@@ -12,6 +12,7 @@ import '../../widgets/reschedule_booking.dart';
 import '../../widgets/cancel_booking_bottom_sheet.dart';
 import '../../widgets/help_sheet.dart';
 import '../chat_screen.dart';
+import '../widgets/tracking_widgets.dart';
 
 /// Gas Booking Details (Figma V2 Additions → Gas Booking Details), from
 /// customer/service/booking: cylinders, empties to hand over, status, payment.
@@ -29,6 +30,7 @@ class _GasBookingDetailScreenState extends State<GasBookingDetailScreen> {
   static const _ink = Color(0xFF1A1A1A);
   static const _muted = Color(0xFF7A6A60);
   ServiceBookingDetail? _detail;
+  String _pin = '';
 
   @override
   void initState() {
@@ -43,9 +45,20 @@ class _GasBookingDetailScreenState extends State<GasBookingDetailScreen> {
       );
       if (!mounted || detail == null) return;
       setState(() => _detail = detail);
+      await _loadPin(detail);
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+    }
+  }
+
+  /// The booking stays usable without the PIN: the arrival message has it too.
+  Future<void> _loadPin(ServiceBookingDetail detail) async {
+    try {
+      final pin = await loadDeliveryPin(detail);
+      if (mounted) setState(() => _pin = pin);
+    } on ApiException catch (_) {
+      // Keep the PIN already shown, if any.
     }
   }
 
@@ -245,6 +258,10 @@ class _GasBookingDetailScreenState extends State<GasBookingDetailScreen> {
               _row('svc_gas_slot'.tr, detail?.slot ?? _fromList('slot')),
             ]),
             const SizedBox(height: 12),
+            if (_pin.isNotEmpty && (detail?.needsDeliveryPin ?? false)) ...[
+              TrackingSummary.pinCard(_pin, orderCode: _code),
+              const SizedBox(height: 12),
+            ],
             _card([
               Text(
                 'svc_gas_items'.tr,
