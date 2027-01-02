@@ -7,6 +7,7 @@ import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../network/app_environment.dart';
 import '../network/api_constants.dart';
 import 'call_manager.dart';
 import 'call_models.dart';
@@ -357,6 +358,7 @@ Future<void> callSystemBackgroundHandler(CallEvent event) async {
   final id = int.tryParse('${event.callKitParams.extra?['call_id'] ?? ''}');
   if (id == null) return;
   try {
+    if (!await AppEnvironment.loadForBackground()) return;
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
     if (token == null || token.isEmpty) return;

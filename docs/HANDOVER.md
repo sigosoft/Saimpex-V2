@@ -1277,8 +1277,17 @@ Updated 1 Jan 2027 with the latest `main`, plus: times in Mauritania time; no re
 - Notifications shown while the app is open reuse the server's `tag`, so they never reach Android's limit of uncleared notifications.
 - The grocery "Order placed" page shows the order number once backend #448 is deployed (`order_code` was missing in the cash and wallet reply).
 
-### Service slot picker: AM and PM (2 Jan 2027)
-- The pickers (car wash, home cleaning, laundry, gas, reschedule) showed "10-12 PM" for 10:00 to 12:00. Now "10 AM-12 PM" (EN), "10h-12h" (FR), "10 ص-12 م" (AR); before it was English in every language.
-- `ServiceSlot.text` is for the screen; `ServiceSlot.label` stays English and is what the carts and `service/book` read.
-- A slot that ends at midnight ("10 PM-12 AM") used to be read as starting at 10 AM; its end is now the next day.
-- Checked by `test/service_slot_label_test.dart`: every half-hour start with 1 to 3 hour slots books the times it was made from.
+## Server environment (2 Jan 2027, replaces any hard-coded base URL notes above)
+
+The app asks `https://api.saimpexenterprise.com/api/appConfig` at startup which server to use (Admin → Settings → App environment). Order: that answer, then the last saved answer, then the build default. A change applies at the next cold start. Each server keeps its own saved login on the phone.
+
+| Build | Flag |
+|---|---|
+| Follows Admin (test builds) | none |
+| Store build | `--dart-define=SAIMPEX_DEFAULT_ENV=live` |
+| Pinned to one server, ignores Admin (local work, QA) | `--dart-define=SAIMPEX_ENV=dev\|staging\|live` |
+
+**Updating phones that already have the app:** their saved login is treated as `dev`. If those installs used another server, add `--dart-define=SAIMPEX_PREVIOUS_ENV=<dev|staging|live>`.
+
+Code: `app_environment.dart`; tests: `test/app_environment_test.dart`. A new preference that belongs to the phone, not the account, must be added to `_deviceKeys`.
+Native code changed nowhere, but startup did: ship as a store build.
