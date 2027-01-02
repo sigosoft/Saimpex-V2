@@ -1134,24 +1134,28 @@ class HomeScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Text(
-                title,
-                style: AppFonts.outfit(
-                  color: const Color(0xFF2C2520),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    style: AppFonts.outfit(
+                      color: const Color(0xFF2C2520),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              if (showTrendingIcon)
-                const Icon(
-                  Icons.trending_up_rounded,
-                  color: Color(0xFFFF5216),
-                  size: 18,
-                ),
-            ],
+                const SizedBox(width: 6),
+                if (showTrendingIcon)
+                  const Icon(
+                    Icons.trending_up_rounded,
+                    color: Color(0xFFFF5216),
+                    size: 18,
+                  ),
+              ],
+            ),
           ),
           if (onSeeAll != null) SeeAllButton(onTap: onSeeAll),
         ],

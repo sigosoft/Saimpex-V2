@@ -418,12 +418,14 @@ class HomeCleaningScreen extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'svc_cleaning_near_you'.tr,
-              style: AppFonts.outfit(
-                color: const Color(0xFF2C2520),
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
+            Expanded(
+              child: Text(
+                'svc_cleaning_near_you'.tr,
+                style: AppFonts.outfit(
+                  color: const Color(0xFF2C2520),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             const SeeAllButton(),

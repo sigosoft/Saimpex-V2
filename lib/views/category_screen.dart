@@ -830,25 +830,29 @@ class _CategoryScreenState extends State<CategoryScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Text(
-                trendingTitle.isNotEmpty
-                    ? trendingTitle
-                    : 'core_category_trending_in_city'.tr,
-                style: AppFonts.outfit(
-                  color: const Color(0xFF2C2520),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    trendingTitle.isNotEmpty
+                        ? trendingTitle
+                        : 'core_category_trending_in_city'.tr,
+                    style: AppFonts.outfit(
+                      color: const Color(0xFF2C2520),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              const Icon(
-                Icons.trending_up_rounded,
-                color: Color(0xFFFF5216),
-                size: 18,
-              ),
-            ],
+                const SizedBox(width: 6),
+                const Icon(
+                  Icons.trending_up_rounded,
+                  color: Color(0xFFFF5216),
+                  size: 18,
+                ),
+              ],
+            ),
           ),
           if (showSeeAll)
             SeeAllButton(onTap: onSeeAll)
@@ -1153,12 +1157,14 @@ class _CategoryScreenState extends State<CategoryScreen>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'core_category_under_30'.tr,
-                style: AppFonts.outfit(
-                  color: const Color(0xFF2C2520),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  'core_category_under_30'.tr,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF2C2520),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               if (under30Restaurants.isNotEmpty)
