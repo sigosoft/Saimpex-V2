@@ -906,6 +906,7 @@ class _HomeCleaningBookingDetailScreenState
           if (_detail?.canReschedule ?? booking['canReschedule'] == true) ...[
             RescheduleBookingButton(
               apiOrderId: booking['apiOrderId'] as int?,
+              vendorId: booking['vendorId'] as int?,
               onDone: () => Get.back(result: true),
             ),
             const SizedBox(height: 10),

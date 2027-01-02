@@ -164,7 +164,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     final total = double.tryParse(text(row['total'])) ?? 0;
     final location = text(row['location']).isEmpty
         ? text(row['address'])
-        : text(row['location']);
+        : bookingPlaceLabel(text(row['location']));
     // The server's slot text is English ("09 Nov 2026, 2:00 PM – 4:00 PM");
     // built from the raw start / end instead, in the app language.
     String iso(String raw) =>
@@ -214,27 +214,19 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
           row['can_pay_balance'] == true || row['can_pay_balance'] == 1,
       'id': code.isEmpty ? text(row['id']) : code,
       'apiOrderId': int.tryParse(text(row['id'])),
+      'vendorId': int.tryParse(text(row['vendor_id'])),
       'provider': text(row['provider_name']).isEmpty
           ? 'orders_service_provider'.tr
           : text(row['provider_name']),
       'category': category.$1,
       'categoryColor': category.$2,
-      'service': text(row['service_name_en']).isEmpty
+      'service': localizedName(row, 'service_name').isEmpty
           ? category.$1
-          : text(row['service_name_en']),
+          : localizedName(row, 'service_name'),
       // 9 is delivered/completed in the order status codes.
       'status': status == 9 ? 'Completed' : text(row['status_label']),
-      // Shown on the badge: completed and cancelled in the app language; other
-      // labels depend on the service type, so the server's text stays.
-      'statusLabel': switch (status) {
-        9 => 'orders_status_completed'.tr,
-        10 => 'core_status_10'.tr,
-        // Car wash at the customer's place.
-        8 when text(row['vertical']) == 'car_wash' =>
-          'svc_status_on_the_way'.tr,
-        6 when text(row['vertical']) == 'car_wash' => 'svc_status_arrived'.tr,
-        _ => text(row['status_label']),
-      },
+      // Shown on the badge, in the app language.
+      'statusLabel': bookingStatusLabel(status, text(row['status_label'])),
       'datetime': slot,
       'slot': window.isNotEmpty || text(row['slot_window']).isEmpty
           ? slot
@@ -885,6 +877,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                 if (booking['canReschedule'] == true) ...[
                   RescheduleBookingButton(
                     apiOrderId: booking['apiOrderId'] as int?,
+                    vendorId: booking['vendorId'] as int?,
                     onDone: _load,
                   ),
                   const SizedBox(height: 10),

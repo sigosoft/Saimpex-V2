@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../widgets/banner_status_bar.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../controllers/home_controller.dart';
 import '../../core/network/api_exception.dart';
@@ -226,13 +226,7 @@ class _WaterSupplierDetailsScreenState
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: Color(0xFFFAF6F0),
-        systemNavigationBarIconBrightness: Brightness.dark,
-      ),
+    return BannerStatusBar(
       child: Scaffold(
         backgroundColor: const Color(0xFFFAF6F0),
         body: Stack(

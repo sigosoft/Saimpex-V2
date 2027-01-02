@@ -50,6 +50,10 @@ mixin ServiceSlotsMixin<T extends StatefulWidget> on State<T> {
   int _request = 0;
   DateTime? _slotsDate;
 
+  /// Whose slots to load. A booking being moved has its own provider; the
+  /// draft holds the one last browsed, or none after the app is reopened.
+  int? get slotsVendorId => ServiceBookingDraft.vendorId;
+
   /// Call from build with the selected day: loads its slots once per day.
   void ensureSlotsFor(DateTime date) {
     if (_slotsDate == date) return;
@@ -61,7 +65,7 @@ mixin ServiceSlotsMixin<T extends StatefulWidget> on State<T> {
 
   Future<void> loadSlots(DateTime date) async {
     final request = ++_request;
-    final vendorId = ServiceBookingDraft.vendorId;
+    final vendorId = slotsVendorId;
     setState(() {
       slots = const [];
       slotsLoading = true;

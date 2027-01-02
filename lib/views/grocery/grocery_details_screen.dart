@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../widgets/min_order_row.dart';
 import '../widgets/rating_offer_badges.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/select_location_controller.dart';
@@ -857,6 +858,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                     ],
                                   ),
 
+                                  MinOrderRow(currentStore['min_order_value']),
                                   // Closed / Temporarily closed message banner
                                   if (isNotAccepting) ...[
                                     const SizedBox(height: 14),
@@ -1024,7 +1026,8 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                   ],
                                 ),
                                 child: SizedBox(
-                                  height: 86,
+                                  // Two lines for long names ("Phones & Accessories").
+                                  height: 98,
                                   child: ListView.builder(
                                     scrollDirection: Axis.horizontal,
                                     itemCount: subcategories.length,
@@ -1054,7 +1057,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                                 : 10,
                                           ),
                                           child: SizedBox(
-                                            width: 62,
+                                            width: 72,
                                             child: Stack(
                                               alignment: Alignment.topCenter,
                                               children: [
@@ -1144,9 +1147,9 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                                                 .toString(),
                                                       textAlign:
                                                           TextAlign.center,
-                                                      maxLines: 1,
+                                                      maxLines: 2,
                                                       overflow:
-                                                          TextOverflow.visible,
+                                                          TextOverflow.ellipsis,
                                                       style: AppFonts.outfit(
                                                         color: isSelected
                                                             ? const Color(
@@ -1156,6 +1159,7 @@ class _GroceryDetailsScreenState extends State<GroceryDetailsScreen> {
                                                                 0xFF3A312C,
                                                               ),
                                                         fontSize: 11,
+                                                        height: 1.15,
                                                         fontWeight: isSelected
                                                             ? FontWeight.w700
                                                             : FontWeight.w600,

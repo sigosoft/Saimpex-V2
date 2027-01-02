@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../widgets/banner_status_bar.dart';
 import '../chat_screen.dart';
 import '../../widgets/bottom_chat_icon.dart';
 import 'laundry_dry_cleaning_screen.dart';
@@ -60,14 +60,7 @@ class _LaundryProviderDetailScreenState
     final topInset = MediaQuery.viewPaddingOf(context).top;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Color(0xFFFAF6F0),
-        systemNavigationBarIconBrightness: Brightness.dark,
-      ),
+    return BannerStatusBar(
       child: Scaffold(
         backgroundColor: const Color(0xFFFAF6F0),
         body: SingleChildScrollView(

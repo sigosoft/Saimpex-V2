@@ -34,6 +34,7 @@ import '../utils/app_fonts.dart';
 import '../utils/store_labels.dart';
 import 'widgets/scheduled_for_banner.dart';
 import '../widgets/button_spinner.dart';
+import '../widgets/cancel_order_bottom_sheet.dart';
 
 class MyOrdersScreen extends StatefulWidget {
   final bool showBottomNav;
@@ -557,7 +558,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
           else if (order['canCancel'] != false)
             _buildOrderButton(
               text: 'cancel'.tr,
-              busy: _isCancelling(order),
               onTap: () => _cancelRestaurantOrder(order),
             ),
           if ((_groceryChanges.containsKey(order['numericOrderId']) ||
@@ -759,7 +759,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
           if (order['canCancel'] != false) ...[
             _buildOrderButton(
               text: 'cancel'.tr,
-              busy: _isCancelling(order),
               onTap: () => _cancelRestaurantOrder(order),
             ),
             if (order['isSelfPickup'] != true) const SizedBox(width: 12),
@@ -800,55 +799,20 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
     );
   }
 
-  /// The order being cancelled: spinner on its Cancel, no second request.
-  int? _cancellingId;
-
-  Future<void> _cancelRestaurantOrder(Map<String, dynamic> order) async {
-    if (_cancellingId != null) return;
+  void _cancelRestaurantOrder(Map<String, dynamic> order) {
     final orderId = _restaurantOrderId(order);
     if (orderId == null) {
       showAppToast('orders_cannot_cancel'.tr);
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('orders_cancel_confirm'.tr),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text('orders_no'.tr),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text('orders_yes_cancel'.tr),
-          ),
-        ],
-      ),
+    // Same sheet as the details page, so the reason is asked here too.
+    showCancelOrderBottomSheet(
+      context,
+      orderId: '${order['orderId'] ?? ''}',
+      apiOrderId: orderId,
+      onCancelled: _loadRestaurantOrders,
     );
-    if (confirmed != true || !mounted || _cancellingId != null) return;
-    setState(() => _cancellingId = orderId);
-    try {
-      final message = await Get.find<OrderRepository>().cancelOrder(
-        orderId: orderId,
-        language: apiLanguageCode(),
-      );
-      if (!mounted) return;
-      showAppToast(
-        message.isEmpty ? 'orders_cancelled_title'.tr : message,
-        backgroundColor: const Color(0xFFFF5216),
-      );
-      _loadRestaurantOrders();
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
-    } finally {
-      if (mounted) setState(() => _cancellingId = null);
-    }
   }
-
-  bool _isCancelling(Map<String, dynamic> order) =>
-      _cancellingId != null && _cancellingId == _restaurantOrderId(order);
 
   /// Grocery orders are general orders, so the shared order-detail screen loads them.
   void _showGroceryOrderDetail(Map<String, dynamic> order) {

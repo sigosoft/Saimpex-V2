@@ -1275,3 +1275,18 @@ Updated 1 Jan 2027 with the latest `main`, plus: times in Mauritania time; no re
 - The food list reloads when the customer returns to the app after 30 s or more.
 - Notifications shown while the app is open reuse the server's `tag`, so they never reach Android's limit of uncleared notifications.
 - The grocery "Order placed" page shows the order number once backend #448 is deployed (`order_code` was missing in the cash and wallet reply).
+
+## Customer checklist fixes (2 Jan 2027, `fix/checklist-bugs`, LP-3890)
+
+- Reschedule loads the times of the booking's own provider, also after the app is reopened.
+- Courier: the city follows the pickup point (`courierCityOf`, same rule as the server).
+- Select location: Continue waits for "Fetching address…"; it was saved as "Selected Location".
+- Water subscription with cash: "Pay the driver at each delivery" (the server charges each delivery).
+- Express cards show the cart's delivery fee (`delivery_fee` in `expressHome`).
+- Minimum order on the grocery, local store and pharmacy pages (`min_order_value`).
+- Cancelling from My Orders and My Schedules asks the reason.
+- Booking status, place and service name in the app language; Arabic dates read right to left.
+- Grocery and local store categories show long names on two lines.
+- Local stores: no empty points badge, no star without a rating. Back button not stretched. Status bar icons dark on light pages. Self pickup says "Pick a pickup time". The keyboard no longer reopens after the cart sheets.
+- Needs the server branch `fix/customer-checklist-bugs` for: express fee, minimum order, booking notifications.
+- Waiting for Praveen: is a water plan's price for one delivery or for the whole period (prepaid deliveries are marked paid)?

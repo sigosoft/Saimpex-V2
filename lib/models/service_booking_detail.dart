@@ -37,14 +37,14 @@ class ServiceBookingDetail {
   // 8 on the way, 6 arrived (car wash at the customer's place),
   // 9 completed/delivered, 10 cancelled.
   int get status => int.tryParse(_text('status')) ?? 0;
-  String get statusLabel => _text('status_label');
+  String get statusLabel => bookingStatusLabel(status, _text('status_label'));
   bool get isCancelled => status == 10;
   bool get canCancel => _data['can_cancel'] == true;
   bool get canReschedule => _data['can_reschedule'] == true;
 
-  String get serviceName => _text('service_name_en');
+  String get serviceName => localizedName(_data, 'service_name');
   String get providerName => _text('provider_name');
-  String get location => _text('location');
+  String get location => bookingPlaceLabel(_text('location'));
   String get address => _text('address');
   String get addressLabel => _text('address_label');
   String get slot =>
@@ -150,7 +150,7 @@ class ServiceBookingDetail {
     if (place.isNotEmpty) {
       return const {'home', 'workplace', 'other'}.contains(place);
     }
-    return location == 'At Home/Workplace';
+    return _text('location') == 'At Home/Workplace';
   }
 
   /// A step of [isCarWashVisit]: on the way (8), arrived (6), washing (3).

@@ -181,7 +181,7 @@ String readableDateTime(Object? raw) {
   );
   if (parsed == null) return text;
   // Mauritania time (UTC): a UTC DateTime's fields are the Nouakchott clock.
-  return '$_lri${_dateTimeText(parsed)}$_pdi';
+  return '$_dateIsolate${_dateTimeText(parsed)}$_pdi';
 }
 
 final _serverUtc = RegExp(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$');
@@ -191,10 +191,7 @@ final _serverUtc = RegExp(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$');
 String _dateTimeText(DateTime time) {
   String two(int n) => n.toString().padLeft(2, '0');
   final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
-  // A left-to-right mark after the month: an Arabic month name otherwise
-  // pulled the year and time after it into right-to-left order
-  // ("06 11:23 ,2026 نوفمبر AM").
-  final month = 'svc_month_${time.month}'.tr + String.fromCharCode(0x200E);
+  final month = 'svc_month_${time.month}'.tr;
   final date = '${two(time.day)} $month ${time.year}, ';
   // French writes the 24-hour clock ("15:56"), not "03:56 PM".
   if (apiLanguageCode() == 'fr') {
@@ -308,15 +305,21 @@ String opensAtLabel(Object? raw, {DateTime? now}) {
       time.year == today.year &&
       time.month == today.month &&
       time.day == today.day;
-  if (sameDay) return '$_lri$clock$_pdi';
+  if (sameDay) return '$_dateIsolate$clock$_pdi';
   // "14 Nov 2026, 10:00 AM" without the year.
   final day = full.split(', ').first.replaceFirst(' ${time.year}', '');
-  return '$_lri$day, $clock$_pdi';
+  return '$_dateIsolate$day, $clock$_pdi';
 }
 
 // Left-to-right isolate around a time range (U+2066 … U+2069).
 final _lri = String.fromCharCode(0x2066);
 final _pdi = String.fromCharCode(0x2069);
+
+/// Opens the isolate around a date or time: right to left in Arabic (U+2067),
+/// where the month and the AM/PM are Arabic words. Forced left to right, the
+/// year and the time changed places.
+String get _dateIsolate =>
+    apiLanguageCode() == 'ar' ? String.fromCharCode(0x2067) : _lri;
 
 /// A booking window from the API (`{start_iso, end_iso, …}`, #169) in
 /// Mauritania time (UTC): "12 Nov 2026, 08:00 AM – 10:00 AM" (the end date is
@@ -329,16 +332,15 @@ String readableWindow(Object? window) {
   final localStart = start.toUtc();
   final from = _dateTimeText(localStart);
   final end = DateTime.tryParse('${window['end_iso'] ?? ''}'.trim());
-  if (end == null) return '$_lri$from$_pdi';
+  if (end == null) return '$_dateIsolate$from$_pdi';
   final localEnd = end.toUtc();
   final sameDay =
       localStart.year == localEnd.year &&
       localStart.month == localEnd.month &&
       localStart.day == localEnd.day;
   final to = _dateTimeText(localEnd);
-  // Kept left to right (Unicode isolate): in Arabic the times and "–" were
-  // reordered ("PM – 04:00 PM 02:00").
-  return '$_lri$from – ${sameDay ? to.split(', ').last : to}$_pdi';
+  // Isolated, so the text around it can't reorder the times and the "–".
+  return '$_dateIsolate$from – ${sameDay ? to.split(', ').last : to}$_pdi';
 }
 
 const _englishMonths = [
@@ -384,6 +386,39 @@ String localizedName(Map row, [String key = 'name']) {
   final local = '${row['${key}_${apiLanguageCode()}'] ?? ''}'.trim();
   return local.isNotEmpty ? local : '${row['${key}_en'] ?? ''}'.trim();
 }
+
+/// The server writes a booking's status in English ("In Progress"): the same
+/// in the app language. An unknown one is returned as it is.
+String bookingStatusLabel(int status, String label) {
+  if (status == 9) return 'orders_status_completed'.tr;
+  if (status == 10) return 'core_status_10'.tr;
+  return switch (label.trim().toLowerCase()) {
+    'new' || 'new bookings' || 'new orders' => 'core_status_1'.tr,
+    'accepted' => 'core_status_2'.tr,
+    'preparing' => 'core_status_3'.tr,
+    'ready' => 'core_status_4'.tr,
+    'arrived' => 'svc_status_arrived'.tr,
+    'on the way' => 'svc_status_on_the_way'.tr,
+    'waiting for pickup' => 'svc_status_waiting_pickup'.tr,
+    'waiting for vehicle' => 'svc_status_waiting_vehicle'.tr,
+    'in progress' => 'svc_status_in_progress'.tr,
+    'ready for delivery' => 'svc_status_ready_delivery'.tr,
+    'ready for pickup' => 'svc_status_ready_pickup'.tr,
+    _ => label,
+  };
+}
+
+/// Where a car is washed, from the server's English text ("At Home"); an
+/// address is returned as it is.
+String bookingPlaceLabel(String place) => switch (place.trim()) {
+  'At Home' => 'car_wash_at_home'.tr,
+  'At Workplace' => 'car_wash_at_workplace'.tr,
+  'At Another Address' => 'car_wash_at_other'.tr,
+  'At Wash Station' => 'car_wash_at_station'.tr,
+  'At Home/Workplace' =>
+    '${'car_wash_at_home'.tr} / ${'car_wash_at_workplace'.tr}',
+  _ => place,
+};
 
 /// The delivery charge a store row carries (client meeting 7 Dec 2026):
 /// "Free delivery", "50 MRU" or "5% delivery"; '' when the server sent

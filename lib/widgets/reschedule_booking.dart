@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../core/network/api_exception.dart';
+import '../models/service_booking_detail.dart';
 import '../models/service_repository.dart';
 import '../utils/api_language.dart';
 import '../utils/app_fonts.dart';
@@ -16,6 +17,7 @@ import 'button_spinner.dart';
 Future<bool> rescheduleBooking(
   BuildContext context,
   int? apiOrderId, {
+  int? vendorId,
   VoidCallback? onSending,
 }) async {
   if (apiOrderId == null || !Get.isRegistered<ServiceRepository>()) {
@@ -25,7 +27,19 @@ Future<bool> rescheduleBooking(
     );
     return false;
   }
-  final picked = await CarWashChooseSlotSheet.show(context);
+  // The times are the booking's own provider's, whatever was browsed last.
+  var provider = vendorId;
+  if (provider == null || provider < 1) {
+    try {
+      final detail = await loadServiceBooking(apiOrderId);
+      provider = int.tryParse('${detail?['vendor_id'] ?? ''}');
+    } on ApiException catch (error) {
+      showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
+      return false;
+    }
+    if (!context.mounted) return false;
+  }
+  final picked = await CarWashChooseSlotSheet.show(context, vendorId: provider);
   if (picked == null) return false;
   final day = picked['date'] as DateTime;
   final label = formatServiceSlotLabel(picked['slot'] as String);
@@ -56,10 +70,14 @@ class RescheduleBookingButton extends StatefulWidget {
   const RescheduleBookingButton({
     super.key,
     required this.apiOrderId,
+    this.vendorId,
     required this.onDone,
   });
 
   final int? apiOrderId;
+
+  /// The booking's provider; loaded from the booking when not given.
+  final int? vendorId;
 
   /// Called after the server moved the booking (refresh the screen).
   final VoidCallback onDone;
@@ -79,6 +97,7 @@ class _RescheduleBookingButtonState extends State<RescheduleBookingButton> {
       moved = await rescheduleBooking(
         context,
         widget.apiOrderId,
+        vendorId: widget.vendorId,
         onSending: () {
           if (mounted) setState(() => _sending = true);
         },

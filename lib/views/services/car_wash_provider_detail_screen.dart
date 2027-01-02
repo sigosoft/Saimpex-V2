@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/banner_status_bar.dart';
 import '../chat_screen.dart';
 import '../../models/service_repository.dart';
 import 'car_wash_service_location_screen.dart';
@@ -11,6 +11,7 @@ import '../../widgets/app_back_button.dart';
 
 import '../../utils/app_fonts.dart';
 import '../../utils/toast_helper.dart';
+
 class CarWashProviderDetailScreen extends StatefulWidget {
   final Map<String, String> provider;
 
@@ -58,14 +59,7 @@ class _CarWashProviderDetailScreenState
     final topInset = MediaQuery.viewPaddingOf(context).top;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Color(0xFFFAF6F0),
-        systemNavigationBarIconBrightness: Brightness.dark,
-      ),
+    return BannerStatusBar(
       child: Scaffold(
         backgroundColor: const Color(0xFFFAF6F0),
         body: SingleChildScrollView(
@@ -263,31 +257,31 @@ class _CarWashProviderDetailScreenState
     return GestureDetector(
       onTap: _openDirections,
       child: Container(
-      height: 46,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: const Color(0xFFFF5216), width: 1.4),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.location_on_outlined,
-            color: Color(0xFFFF5216),
-            size: 18,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            'svc_get_directions'.tr,
-            style: AppFonts.outfit(
-              color: const Color(0xFFFF5216),
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+        height: 46,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: const Color(0xFFFF5216), width: 1.4),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.location_on_outlined,
+              color: Color(0xFFFF5216),
+              size: 18,
             ),
-          ),
-        ],
-      ),
+            const SizedBox(width: 6),
+            Text(
+              'svc_get_directions'.tr,
+              style: AppFonts.outfit(
+                color: const Color(0xFFFF5216),
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -98,7 +98,7 @@ class _LaundryBookingDetailScreenState
 
   String get _status {
     final label = _detail?.statusLabel ?? '';
-    return label.isNotEmpty ? label : _bookingText('status');
+    return label.isNotEmpty ? label : _bookingText('statusLabel');
   }
 
   String get _image => _raw('service_image');
@@ -1271,6 +1271,7 @@ class _LaundryBookingDetailScreenState
             Expanded(
               child: RescheduleBookingButton(
                 apiOrderId: booking['apiOrderId'] as int?,
+                vendorId: booking['vendorId'] as int?,
                 onDone: () => Navigator.of(context).pop(true),
               ),
             ),

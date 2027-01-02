@@ -6,9 +6,12 @@ import '../../models/order_repository.dart';
 import '../../utils/api_language.dart';
 
 import '../../utils/app_fonts.dart';
+
 /// Lists the coupons the customer can use at [vendorId], the store being
 /// ordered from (customer/coupons), and returns the code they pick.
 Future<String?> showCouponsSheet(BuildContext context, {int? vendorId}) {
+  // Else the keyboard comes back when the sheet closes.
+  FocusManager.instance.primaryFocus?.unfocus();
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,

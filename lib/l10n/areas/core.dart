@@ -88,8 +88,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_other_required': 'Please write a few words about the reason',
     'core_cancel_select_reason': 'Please select a reason to cancel',
     'core_cancelled_back_home': 'Back to Home',
-    'core_cancelled_message':
-        'Your booking has been cancelled successfully.',
+    'core_cancelled_message': 'Your booking has been cancelled successfully.',
     'core_cancelled_refunded':
         '@amount has been refunded to your SAIMPEX Wallet.',
     'core_cancelled_refund_rule':
@@ -278,6 +277,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_location_current_location': 'Current Location',
     'core_location_fetch_error': 'Error fetching current location: @error',
     'core_location_fetching_address': 'Fetching address...',
+    'core_location_address_wait':
+        'Still finding the address. Please try again in a moment.',
     'core_location_fetching_gps': 'Fetching GPS coordinates...',
     'core_location_loading_current': 'Loading current location...',
     'core_location_permission_denied': 'Location permission denied.',
@@ -331,7 +332,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_next': 'Next',
     'core_notifications_empty': 'No notifications',
     'core_notifications_title': 'Notifications',
-    'core_offline_message': 'Please check your internet connection and try again.',
+    'core_offline_message':
+        'Please check your internet connection and try again.',
     'core_offline_retry': 'Try Again',
     'core_offline_title': 'No Internet Connection',
     'core_onboarding_desc_1':
@@ -550,7 +552,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_tracking_picked_up': 'Picked up',
     'core_tracking_pickup_from': 'Pick up from',
     'core_tracking_pickup_ready_msg': 'Your order is ready for pickup.',
-    'core_tracking_pickup_wait_msg': 'We will tell you when it is ready to collect.',
+    'core_tracking_pickup_wait_msg':
+        'We will tell you when it is ready to collect.',
     'core_tracking_ready_pickup': 'Ready for pickup',
     'core_tracking_placed': 'Order placed',
     'core_tracking_preparing': 'Preparing',
@@ -582,7 +585,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_account_app_preferences': 'Préférences de l\'application',
     'core_account_check_update': 'Rechercher une mise à jour',
     'core_account_up_to_date': 'Vous avez la dernière version',
-    'core_account_update_failed': 'Impossible de vérifier les mises à jour. Réessayez.',
+    'core_account_update_failed':
+        'Impossible de vérifier les mises à jour. Réessayez.',
     'core_account_delete_account': 'Supprimer le compte',
     'core_account_delete_confirm':
         'Voulez-vous vraiment supprimer votre compte ?',
@@ -655,8 +659,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_other_required': 'Veuillez écrire quelques mots sur le motif',
     'core_cancel_select_reason': 'Veuillez choisir un motif d\'annulation',
     'core_cancelled_back_home': 'Retour à l\'accueil',
-    'core_cancelled_message':
-        'Votre réservation a bien été annulée.',
+    'core_cancelled_message': 'Votre réservation a bien été annulée.',
     'core_cancelled_refunded':
         '@amount ont été remboursés sur votre portefeuille SAIMPEX.',
     'core_cancelled_refund_rule':
@@ -855,6 +858,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_location_fetch_error':
         'Erreur lors de la récupération de votre position : @error',
     'core_location_fetching_address': 'Recherche de l\'adresse...',
+    'core_location_address_wait':
+        'Recherche de l\'adresse en cours. Réessayez dans un instant.',
     'core_location_fetching_gps': 'Récupération des coordonnées GPS...',
     'core_location_loading_current': 'Chargement de votre position...',
     'core_location_permission_denied': 'Autorisation de localisation refusée.',
@@ -909,7 +914,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_next': 'Suivant',
     'core_notifications_empty': 'Aucune notification',
     'core_notifications_title': 'Notifications',
-    'core_offline_message': 'Veuillez vérifier votre connexion Internet et réessayer.',
+    'core_offline_message':
+        'Veuillez vérifier votre connexion Internet et réessayer.',
     'core_offline_retry': 'Réessayer',
     'core_offline_title': 'Pas de connexion Internet',
     'core_onboarding_desc_1':
@@ -1139,8 +1145,10 @@ const coreStrings = <String, Map<String, String>>{
     'core_tracking_pin_title': 'Code de livraison',
     'core_tracking_picked_up': 'Retirée',
     'core_tracking_pickup_from': 'À retirer chez',
-    'core_tracking_pickup_ready_msg': 'Votre commande est prête à être retirée.',
-    'core_tracking_pickup_wait_msg': 'Nous vous préviendrons quand elle sera prête à être retirée.',
+    'core_tracking_pickup_ready_msg':
+        'Votre commande est prête à être retirée.',
+    'core_tracking_pickup_wait_msg':
+        'Nous vous préviendrons quand elle sera prête à être retirée.',
     'core_tracking_ready_pickup': 'Prête à retirer',
     'core_tracking_placed': 'Commande passée',
     'core_tracking_preparing': 'En préparation',
@@ -1236,8 +1244,7 @@ const coreStrings = <String, Map<String, String>>{
     'core_cancel_other_required': 'يرجى كتابة بضع كلمات عن السبب',
     'core_cancel_select_reason': 'يرجى اختيار سبب الإلغاء',
     'core_cancelled_back_home': 'العودة إلى الرئيسية',
-    'core_cancelled_message':
-        'تم إلغاء حجزك بنجاح.',
+    'core_cancelled_message': 'تم إلغاء حجزك بنجاح.',
     'core_cancelled_refunded': 'تمت إعادة @amount إلى محفظة SAIMPEX الخاصة بك.',
     'core_cancelled_refund_rule':
         'يُعاد أي مبلغ دفعته إلى محفظة SAIMPEX الخاصة بك.',
@@ -1420,6 +1427,8 @@ const coreStrings = <String, Map<String, String>>{
     'core_location_current_location': 'الموقع الحالي',
     'core_location_fetch_error': 'حدث خطأ أثناء جلب موقعك الحالي: @error',
     'core_location_fetching_address': 'جارٍ جلب العنوان...',
+    'core_location_address_wait':
+        'ما زلنا نبحث عن العنوان. حاول مرة أخرى بعد لحظة.',
     'core_location_fetching_gps': 'جارٍ جلب إحداثيات GPS...',
     'core_location_loading_current': 'جارٍ تحميل موقعك الحالي...',
     'core_location_permission_denied': 'تم رفض إذن الموقع.',

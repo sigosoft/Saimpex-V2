@@ -80,13 +80,13 @@ const _en = {
   'car_wash_at_station_of': 'At @provider wash station',
   'water_sub_payment': 'Payment',
   'water_sub_pay_cash': 'Cash',
-  'water_sub_pay_cash_hint': 'Pay the driver on the first delivery',
+  'water_sub_pay_cash_hint': 'Pay the driver at each delivery',
   'water_sub_pay_online': 'Online payment',
   'water_sub_plan_price': 'Plan price',
   'water_sub_quantity': 'Quantity',
   'water_sub_total': 'Total',
   'water_sub_note_cash':
-      'Your subscription starts now; pay the total in cash on the first delivery.',
+      'Your subscription starts now; pay the driver in cash at each delivery.',
   'water_sub_note_online':
       'Pay the total online now; the subscription starts once the payment is confirmed.',
   'water_sub_note_wallet': 'The total is paid from your wallet now.',
@@ -127,6 +127,7 @@ const _en = {
   'subs_pay_due_online': 'Pay online now',
   'preorder_title': 'Schedule for later',
   'preorder_pick': 'Pick a delivery time',
+  'preorder_pick_pickup': 'Pick a pickup time',
   'preorder_sheet_title': 'Schedule Delivery',
   'preorder_sheet_subtitle': 'Choose your preferred delivery date and time',
   'preorder_select_date': 'Select Date',
@@ -243,13 +244,13 @@ const _fr = {
   'car_wash_at_station_of': 'À la station de lavage @provider',
   'water_sub_payment': 'Paiement',
   'water_sub_pay_cash': 'Espèces',
-  'water_sub_pay_cash_hint': 'Payez le livreur à la première livraison',
+  'water_sub_pay_cash_hint': 'Payez le livreur à chaque livraison',
   'water_sub_pay_online': 'Paiement en ligne',
   'water_sub_plan_price': 'Prix du forfait',
   'water_sub_quantity': 'Quantité',
   'water_sub_total': 'Total',
   'water_sub_note_cash':
-      "Votre abonnement commence maintenant ; payez le total en espèces à la première livraison.",
+      "Votre abonnement commence maintenant ; payez le livreur en espèces à chaque livraison.",
   'water_sub_note_online':
       "Payez le total en ligne maintenant ; l'abonnement commence une fois le paiement confirmé.",
   'water_sub_note_wallet':
@@ -263,7 +264,8 @@ const _fr = {
   'subs_review': 'Voir les modifications',
   'subs_notice':
       'Le magasin souhaite modifier cette commande et attend votre réponse.',
-  'subs_notice_due': 'Une modification de cette commande laisse un montant à payer.',
+  'subs_notice_due':
+      'Une modification de cette commande laisse un montant à payer.',
   'subs_order': 'Commande @code',
   'subs_help': 'Aide',
   'subs_changes': 'Modifications de la commande',
@@ -291,6 +293,7 @@ const _fr = {
   'subs_pay_due_online': 'Payer en ligne maintenant',
   'preorder_title': 'Planifier pour plus tard',
   'preorder_pick': 'Choisir une heure de livraison',
+  'preorder_pick_pickup': 'Choisir une heure de retrait',
   'preorder_sheet_title': 'Planifier la livraison',
   'preorder_sheet_subtitle': 'Choisissez la date et l’heure de livraison',
   'preorder_select_date': 'Choisir la date',
@@ -405,13 +408,12 @@ const _ar = {
   'car_wash_at_station_of': 'في محطة غسيل @provider',
   'water_sub_payment': 'الدفع',
   'water_sub_pay_cash': 'نقدًا',
-  'water_sub_pay_cash_hint': 'ادفع للسائق عند أول توصيل',
+  'water_sub_pay_cash_hint': 'ادفع للسائق عند كل توصيل',
   'water_sub_pay_online': 'الدفع عبر الإنترنت',
   'water_sub_plan_price': 'سعر الخطة',
   'water_sub_quantity': 'الكمية',
   'water_sub_total': 'الإجمالي',
-  'water_sub_note_cash':
-      'يبدأ اشتراكك الآن؛ ادفع الإجمالي نقدًا عند أول توصيل.',
+  'water_sub_note_cash': 'يبدأ اشتراكك الآن؛ ادفع للسائق نقدًا عند كل توصيل.',
   'water_sub_note_online':
       'ادفع الإجمالي عبر الإنترنت الآن؛ يبدأ الاشتراك بعد تأكيد الدفع.',
   'water_sub_note_wallet': 'يُدفع الإجمالي من محفظتك الآن.',
@@ -451,6 +453,7 @@ const _ar = {
   'subs_pay_due_online': 'ادفع عبر الإنترنت الآن',
   'preorder_title': 'جدولة لوقت لاحق',
   'preorder_pick': 'اختر وقت التوصيل',
+  'preorder_pick_pickup': 'اختر وقت الاستلام',
   'preorder_sheet_title': 'جدولة التوصيل',
   'preorder_sheet_subtitle': 'اختر تاريخ ووقت التوصيل المفضلين',
   'preorder_select_date': 'اختر التاريخ',

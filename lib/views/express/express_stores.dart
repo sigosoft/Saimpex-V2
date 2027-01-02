@@ -112,6 +112,8 @@ class ExpressStores {
     final name = text(row['name_en']).isEmpty
         ? text(row['name'])
         : text(row['name_en']);
+    // What the cart will charge; an older server only has its own price.
+    final charge = deliveryFeeLabel(row);
     final fee = text(row['delivery_price']);
     return {
       'id': text(row['id']),
@@ -123,7 +125,9 @@ class ExpressStores {
       'dist': 'st_km'.trParams({'km': km.toStringAsFixed(1)}),
       'time': 'st_express'.tr,
       'badgeTime': 'st_express'.tr,
-      'points': fee.isEmpty
+      'points': charge.isNotEmpty
+          ? charge
+          : fee.isEmpty
           ? category
           : 'st_delivery_amount'.trParams({'amount': fee}),
       'image': ApiConstants.mediaUrl(text(row['image'])) ?? '',

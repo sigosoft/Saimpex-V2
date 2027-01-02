@@ -978,6 +978,7 @@ class _CarWashBookingDetailScreenState
           if (_detail?.canReschedule ?? _booking['canReschedule'] == true) ...[
             RescheduleBookingButton(
               apiOrderId: _booking['apiOrderId'] as int?,
+              vendorId: _booking['vendorId'] as int?,
               onDone: () {
                 if (mounted) Navigator.of(context).pop(true);
               },
