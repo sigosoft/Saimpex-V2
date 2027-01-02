@@ -476,6 +476,8 @@ List<Map<String, dynamic>> _catalogRows(
     final asEnd = to24(startHour, endMeridiem);
     startHour = asEnd > endHour ? to24(startHour, 'AM') : asEnd;
   }
+  // "10 PM - 12 AM" ends at midnight, on the next day.
+  if (startMeridiem != null && endHour < startHour) endHour += 24;
   String format(int hour, int minute) {
     final date = DateTime(day.year, day.month, day.day, hour, minute);
     String two(int value) => value.toString().padLeft(2, '0');
@@ -487,24 +489,26 @@ List<Map<String, dynamic>> _catalogRows(
 }
 
 /// Display form of a slot label: "10:00-12:00 PM" → "10:00 AM - 12:00 PM".
-/// One AM/PM suffix covers the whole range, so a start hour later than the
-/// end (or any start before a 12 o'clock end) is in the morning.
+/// A start with its own AM/PM keeps it. Without one the suffix covers the whole
+/// range, so a start hour later than the end (or any start before a 12 o'clock
+/// end) is in the morning.
 String formatServiceSlotLabel(String label) {
   final match = RegExp(
-    r'(\d{1,2})(?::(\d{2}))?\s*[-–]\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)',
+    r'(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\s*[-–]\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)',
     caseSensitive: false,
   ).firstMatch(label);
   if (match == null) return label;
   final startHour = int.parse(match.group(1)!);
-  final endHour = int.parse(match.group(3)!);
-  final period = match.group(5)!.toUpperCase();
+  final endHour = int.parse(match.group(4)!);
+  final period = match.group(6)!.toUpperCase();
   final startIsMorning =
       period == 'PM' &&
       startHour != 12 &&
       (startHour > endHour || endHour == 12);
-  final startPeriod = startIsMorning ? 'AM' : period;
+  final startPeriod =
+      match.group(3)?.toUpperCase() ?? (startIsMorning ? 'AM' : period);
   final startMinute = match.group(2) ?? '00';
-  final endMinute = match.group(4) ?? '00';
+  final endMinute = match.group(5) ?? '00';
   return '$startHour:$startMinute $startPeriod - $endHour:$endMinute $period';
 }
 
