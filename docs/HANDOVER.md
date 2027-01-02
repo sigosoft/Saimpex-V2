@@ -1311,3 +1311,7 @@ Native code changed nowhere, but startup did: ship as a store build.
 - `ServiceSlot.text` is for the screen; `ServiceSlot.label` stays English and is what the carts and `service/book` read.
 - A slot that ends at midnight ("10 PM-12 AM") used to be read as starting at 10 AM; its end is now the next day.
 - Checked by `test/service_slot_label_test.dart`: every half-hour start with 1 to 3 hour slots books the times it was made from. On an Android phone against dev: laundry (EN, AR) and home cleaning (FR) pickers, and the laundry summary; nothing was booked.
+
+### Cancel sheet and section headings (2 Jan 2027)
+- Cancel in My Orders opens the sheet that asks for a reason, then reloads every order list. Checked on an Android phone against dev with a grocery order (ORD-002057): no reason is refused; with one the order shows "Cancelled" without a manual refresh.
+- Section headings next to "See All" wrap to a second line when they are too long (Home Cleaning in French overflowed). Put the heading in `Expanded` in new ones.

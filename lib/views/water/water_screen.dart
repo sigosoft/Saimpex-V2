@@ -757,12 +757,14 @@ class _WaterScreenState extends State<WaterScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'pw_top_rated_suppliers'.tr,
-                style: AppFonts.outfit(
-                  color: const Color(0xFF1A1A1A),
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  'pw_top_rated_suppliers'.tr,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF1A1A1A),
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               SeeAllButton(
@@ -1225,12 +1227,14 @@ class _WaterScreenState extends State<WaterScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'pw_popular_products'.tr,
-                style: AppFonts.outfit(
-                  color: const Color(0xFF1A1A1A),
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  'pw_popular_products'.tr,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF1A1A1A),
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               SeeAllButton(
@@ -1446,12 +1450,14 @@ class _WaterScreenState extends State<WaterScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'pw_nearby_suppliers'.tr,
-                style: AppFonts.outfit(
-                  color: const Color(0xFF1A1A1A),
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  'pw_nearby_suppliers'.tr,
+                  style: AppFonts.outfit(
+                    color: const Color(0xFF1A1A1A),
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               Row(

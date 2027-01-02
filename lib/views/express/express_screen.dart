@@ -617,12 +617,14 @@ class _ExpressScreenState extends State<ExpressScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            style: AppFonts.outfit(
-              color: const Color(0xFF2C2520),
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
+          Expanded(
+            child: Text(
+              title,
+              style: AppFonts.outfit(
+                color: const Color(0xFF2C2520),
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           showMapIcon
