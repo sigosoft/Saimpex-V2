@@ -19,6 +19,13 @@ const int _food = 1;
 const int _grocery = 2;
 const int _pharmacy = 3;
 const int _water = 4;
+const int _localStore = 11;
+
+/// Whether [orderType] can go back in a cart. The server sends `can_reorder`
+/// for every delivered or cancelled order, also courier, laundry and the other
+/// services, so the Reorder button asks this too.
+bool isReorderableType(int orderType) =>
+    const {_food, _grocery, _pharmacy, _water, _localStore}.contains(orderType);
 
 /// One line of a past order, in the shape its cart's add call takes.
 class _ReorderLine {
@@ -60,7 +67,7 @@ void _closeLoading() {
 ///
 /// Built from existing endpoints, no reorder API: the items come from
 /// `catalog/orderDetail` (food: variant, options, add-ons) or `orderDetails`
-/// (grocery, pharmacy, water: product id), and go in through the same add
+/// (grocery, pharmacy, water, local store: product id), and go in through the same add
 /// calls the store pages use, so prices, stock and hidden items are checked by
 /// the server as usual. A cart holding something else is replaced after the
 /// customer agrees.
@@ -72,9 +79,7 @@ Future<void> reorderOrder(
   String vendorName = '',
 }) async {
   if (_reordering || !GuestGate.ensureLoggedIn()) return;
-  if (orderId < 1 ||
-      vendorId < 1 ||
-      !const {_food, _grocery, _pharmacy, _water}.contains(orderType)) {
+  if (orderId < 1 || vendorId < 1 || !isReorderableType(orderType)) {
     showAppToast('core_reorder_unsupported'.tr);
     return;
   }
@@ -256,6 +261,16 @@ Future<void> _addLine(
       );
     case _grocery:
       await Get.find<GroceryRepository>().addGroceryCartItem(
+        groceryId: vendorId,
+        productId: line.productId,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        language: language,
+      );
+    case _localStore:
+      await Get.find<GroceryRepository>(
+        tag: GroceryRepository.localStoreTag,
+      ).addGroceryCartItem(
         groceryId: vendorId,
         productId: line.productId,
         quantity: line.quantity,

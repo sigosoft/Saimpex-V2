@@ -1065,7 +1065,7 @@ Found on the phone (release v13, dev, test customer 95200021): Le Méchoui du Ks
 - The Home button shows only when the order has `can_reorder = 1` (delivered or cancelled). Uses `reorder_order_id`, `order_type`, `vendor_id` from `homeHub` `recent_orders`.
 - Grocery screen's button uses the same helper, but `groceryHomeV2` sends no recent orders today, so that list stays empty.
 - My Bookings → Reorder (services) unchanged: it opens the service's screen to book again; service bookings have no cart to refill.
-- Order types other than food, grocery, pharmacy and water (courier, express, local store, services) show "This order can't be reordered".
+- Local store orders (type 11) reorder too since 2 Jan 2027, through `cart/localStore/add`; before, the button was there but always refused. The other types (courier, express, gas, services) have no cart to refill, so Home and My Orders hide the button for them (`isReorderableType`), although the server sends `can_reorder = 1`. Checked by `test/reorder_local_store_test.dart` with a stub server; not checked on a phone yet.
 - Strings: `core_reorder_done`, `core_reorder_partial`, `core_reorder_none`, `core_reorder_unsupported` (EN/FR/AR).
 
 ### Shorebird code push (3 Dec)

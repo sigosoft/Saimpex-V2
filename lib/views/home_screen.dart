@@ -1796,7 +1796,8 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 // Only delivered / cancelled orders can be reordered (can_reorder).
-                if (order['canReorder'] == true)
+                if (order['canReorder'] == true &&
+                    isReorderableType((order['orderType'] as int?) ?? 0))
                   GestureDetector(
                     onTap: () => reorderOrder(
                       Get.context!,
