@@ -378,14 +378,7 @@ class _LaundryChoosePickupSheetState extends State<LaundryChoosePickupSheet>
                 size: 16,
               ),
               const SizedBox(width: 6),
-              Text(
-                slots[index].label,
-                style: AppFonts.outfit(
-                  color: const Color(0xFF1A1A1A),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Flexible(child: buildSlotText(index)),
             ],
           ),
         ),

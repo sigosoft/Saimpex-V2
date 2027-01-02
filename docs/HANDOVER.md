@@ -1276,3 +1276,9 @@ Updated 1 Jan 2027 with the latest `main`, plus: times in Mauritania time; no re
 - The food list reloads when the customer returns to the app after 30 s or more.
 - Notifications shown while the app is open reuse the server's `tag`, so they never reach Android's limit of uncleared notifications.
 - The grocery "Order placed" page shows the order number once backend #448 is deployed (`order_code` was missing in the cash and wallet reply).
+
+### Service slot picker: AM and PM (2 Jan 2027)
+- The pickers (car wash, home cleaning, laundry, gas, reschedule) showed "10-12 PM" for 10:00 to 12:00. Now "10 AM-12 PM" (EN), "10h-12h" (FR), "10 ص-12 م" (AR); before it was English in every language.
+- `ServiceSlot.text` is for the screen; `ServiceSlot.label` stays English and is what the carts and `service/book` read.
+- A slot that ends at midnight ("10 PM-12 AM") used to be read as starting at 10 AM; its end is now the next day.
+- Checked by `test/service_slot_label_test.dart`: every half-hour start with 1 to 3 hour slots books the times it was made from.

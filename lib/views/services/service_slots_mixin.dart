@@ -10,27 +10,63 @@ import 'service_booking_submit.dart' show mauritaniaNow;
 
 /// One bookable time window of a provider on a day.
 class ServiceSlot {
-  const ServiceSlot({required this.label, required this.available});
+  const ServiceSlot({
+    required this.label,
+    required this.text,
+    required this.available,
+  });
 
-  /// "10-12 PM" (the form the service carts and [formatServiceSlotLabel]
-  /// read: one AM/PM suffix for the whole window).
+  /// "10 AM-12 PM", always in English: what [formatServiceSlotLabel] and the
+  /// booking read. Not for the screen, see [text].
   final String label;
+
+  /// The slot as the picker shows it, in the app language.
+  final String text;
 
   /// False when the provider is full or the time has passed.
   final bool available;
 }
 
-/// "10-12 PM" for 10:00–12:00, "8:30-10 AM" for 8:30–10:00: the slot label
-/// the service screens expect, built from the server's start and end.
-String serviceSlotLabel(DateTime start, DateTime end) {
-  String part(DateTime time) {
-    final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
-    return time.minute == 0
-        ? '$hour'
-        : '$hour:${time.minute.toString().padLeft(2, '0')}';
-  }
+/// "10" or "8:30" on a 12-hour clock.
+String _clock12(DateTime time) {
+  final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
+  return time.minute == 0
+      ? '$hour'
+      : '$hour:${time.minute.toString().padLeft(2, '0')}';
+}
 
-  return '${part(start)}-${part(end)} ${end.hour >= 12 ? 'PM' : 'AM'}';
+/// "8:30-10 AM" for 8:30–10:00, "10 AM-12 PM" for 10:00–12:00: AM/PM on both
+/// times when they differ.
+String serviceSlotLabel(DateTime start, DateTime end) =>
+    _slotRange12(start, end, am: 'AM', pm: 'PM');
+
+String _slotRange12(
+  DateTime start,
+  DateTime end, {
+  required String am,
+  required String pm,
+}) {
+  final startHalf = start.hour >= 12 ? pm : am;
+  final endHalf = end.hour >= 12 ? pm : am;
+  return startHalf == endHalf
+      ? '${_clock12(start)}-${_clock12(end)} $endHalf'
+      : '${_clock12(start)} $startHalf-${_clock12(end)} $endHalf';
+}
+
+/// The slot in the app language: "10 AM-12 PM", "10h-12h" in French,
+/// "10 ص-12 م" in Arabic.
+String serviceSlotText(DateTime start, DateTime end) {
+  switch (apiLanguageCode()) {
+    case 'fr':
+      String part(DateTime time) => time.minute == 0
+          ? '${time.hour}h'
+          : '${time.hour}h${time.minute.toString().padLeft(2, '0')}';
+      return '${part(start)}-${part(end)}';
+    case 'ar':
+      return _slotRange12(start, end, am: 'pw_am'.tr, pm: 'pw_pm'.tr);
+    default:
+      return serviceSlotLabel(start, end);
+  }
 }
 
 /// True when a slot starting at [start] has not begun yet. Slots are on the
@@ -95,6 +131,7 @@ mixin ServiceSlotsMixin<T extends StatefulWidget> on State<T> {
           loaded.add(
             ServiceSlot(
               label: serviceSlotLabel(start, end),
+              text: serviceSlotText(start, end),
               available:
                   row['available'] != false && serviceSlotStillAhead(start),
             ),
@@ -114,6 +151,21 @@ mixin ServiceSlotsMixin<T extends StatefulWidget> on State<T> {
       });
     }
   }
+
+  /// A chip's time, shrunk when a long one ("10:30 AM-12:30 PM") doesn't fit:
+  /// cutting it would hide the AM/PM.
+  Widget buildSlotText(int index) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      slots[index].text,
+      maxLines: 1,
+      style: AppFonts.outfit(
+        color: const Color(0xFF1A1A1A),
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 
   /// The slot chips two per row, or why there are none.
   Widget buildSlotGrid(Widget Function(int index) chip) {
