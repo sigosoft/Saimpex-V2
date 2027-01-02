@@ -838,7 +838,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
         message.isEmpty ? 'orders_cancelled_title'.tr : message,
         backgroundColor: const Color(0xFFFF5216),
       );
-      _loadRestaurantOrders();
+      // Grocery and local store orders cancel here too.
+      _reloadOrders();
     } on ApiException catch (error) {
       if (!mounted) return;
       showAppToast(error.message, backgroundColor: const Color(0xFFEF4444));
