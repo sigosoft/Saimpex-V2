@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/network/api_constants.dart';
 import '../../widgets/app_back_button.dart';
 
 import 'package:flutter/material.dart';
@@ -327,7 +328,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         paymentUrl ??
         (needsOnlinePayment && orderId != null
             ? _paymentPageUrl(
-                'https://dev.saimpexenterprise.com/pay/masrvi/payment/session?order_id=$orderId',
+                '${Uri.parse(ApiConstants.baseUrl).origin}/pay/masrvi/payment/session?order_id=$orderId',
               )
             : null);
     if (needsOnlinePayment) {
@@ -398,7 +399,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     if (wrongHost && uri.path.contains('/pay/')) {
       return Uri(
         scheme: 'https',
-        host: 'dev.saimpexenterprise.com',
+        host: Uri.parse(ApiConstants.baseUrl).host,
         path: uri.path,
         query: uri.hasQuery ? uri.query : null,
       ).toString();
