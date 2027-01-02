@@ -97,7 +97,13 @@ void main() {
 
     await tester.tap(find.text('Cancel'));
     await _pump(tester);
-    await tester.tap(find.text('Yes, cancel'));
+    await tester.tap(find.text('core_cancel_reason_changed_mind'.tr));
+    await _pump(tester);
+    // The sheet's title and its button have the same text.
+    await tester.tap(find.text('core_cancel_order_title'.tr).last);
+    await _pump(tester);
+    // Back from the "Order cancelled" page that opens over the list.
+    Get.back<void>();
     await _pump(tester);
 
     expect(find.text('Cancel'), findsNothing);
