@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:get/get.dart';
 
 import '../../controllers/home_controller.dart';
@@ -8,6 +9,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/network/api_message.dart';
 import '../../core/network/dio_client.dart';
 import '../../utils/api_language.dart';
+import '../../utils/currency.dart';
 import '../../utils/toast_helper.dart';
 import '../grocery/grocery_details_screen.dart';
 import '../pharmacy/pharmacy_items_screen.dart';
@@ -75,7 +77,7 @@ class ExpressStores {
         for (final vendor in (group['vendors'] as List? ?? const [])) {
           final row = asJsonMap(vendor);
           if (row != null && _verticalEnabled(row['vendor_type'])) {
-            loaded.add(_card(row, label));
+            loaded.add(card(row, label));
           }
         }
       }
@@ -105,7 +107,8 @@ class ExpressStores {
     return slug == null || Get.find<HomeController>().isVerticalEnabled(slug);
   }
 
-  static Map<String, String> _card(Map<String, dynamic> row, String category) {
+  @visibleForTesting
+  static Map<String, String> card(Map<String, dynamic> row, String category) {
     String text(dynamic value) => '${value ?? ''}'.trim();
     final rating = double.tryParse(text(row['rating'])) ?? 0;
     final km = double.tryParse(text(row['distance_km'])) ?? 0;
@@ -113,7 +116,10 @@ class ExpressStores {
         ? text(row['name'])
         : text(row['name_en']);
     // What the cart will charge; an older server only has its own price.
-    final charge = deliveryFeeLabel(row);
+    final charged = num.tryParse(text(row['delivery_fee'])) ?? 0;
+    final charge = charged > 0
+        ? 'st_delivery_amount'.trParams({'amount': moneyText(charged)})
+        : deliveryFeeLabel(row);
     final fee = text(row['delivery_price']);
     return {
       'id': text(row['id']),

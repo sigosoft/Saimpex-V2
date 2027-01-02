@@ -1282,7 +1282,7 @@ Updated 1 Jan 2027 with the latest `main`, plus: times in Mauritania time; no re
 - Courier: the city follows the pickup point (`courierCityOf`, same rule as the server).
 - Select location: Continue waits for "Fetching address…"; it was saved as "Selected Location".
 - Water subscription with cash: "Pay the driver at each delivery" (the server charges each delivery).
-- Express cards show the cart's delivery fee (`delivery_fee` in `expressHome`).
+- Express cards show the delivery fee of the store lists (`delivery_fee` in `expressHome`).
 - Minimum order on the grocery, local store and pharmacy pages (`min_order_value`).
 - Cancelling from My Orders and My Schedules asks the reason.
 - Booking status, place and service name in the app language; Arabic dates read right to left.

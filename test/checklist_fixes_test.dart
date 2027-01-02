@@ -6,6 +6,7 @@ import 'package:saimpex_v2/l10n/app_translations.dart';
 import 'package:saimpex_v2/models/courier_repository.dart';
 import 'package:saimpex_v2/utils/store_labels.dart';
 import 'package:saimpex_v2/views/courier/courier_screen.dart';
+import 'package:saimpex_v2/views/express/express_stores.dart';
 import 'package:saimpex_v2/views/widgets/banner_status_bar.dart';
 import 'package:saimpex_v2/views/widgets/min_order_row.dart';
 import 'package:saimpex_v2/views/widgets/rating_offer_badges.dart';
@@ -65,6 +66,20 @@ void main() {
     expect(text.runes.first, 0x2067);
     expect(text.runes.last, 0x2069);
     expect(text.contains(String.fromCharCode(0x200E)), isFalse);
+  });
+
+  test('express card: the cart fee, else the old price', () {
+    String fee(Map<String, dynamic> row) =>
+        ExpressStores.card(row, 'Food')['points']!;
+    expect(
+      fee({'delivery_fee': 50, 'delivery_price': '100'}),
+      'Delivery 50 MRU',
+    );
+    expect(
+      fee({'delivery_fee': 0, 'free_delivery': true, 'delivery_price': '100'}),
+      'core_free_delivery'.tr,
+    );
+    expect(fee({'delivery_price': '100'}), 'Delivery 100 MRU');
   });
 
   testWidgets('no star without a rating', (tester) async {
