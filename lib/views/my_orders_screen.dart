@@ -592,7 +592,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
       order['vendorId'] is int &&
       (order['vendorId'] as int) > 0 &&
       order['orderType'] is int &&
-      (order['orderType'] as int) > 0 &&
+      isReorderableType(order['orderType'] as int) &&
       _orderId(order) != null;
 
   /// Puts the order's items back in the cart (utils/reorder.dart).
